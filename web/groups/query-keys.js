@@ -6,6 +6,7 @@ export const groupsKeys = {
     // params as given to listGroups: { q, source, parent }.
     list: (params) => ['groups', 'list', params ?? {}],
     sources: () => ['groups', 'sources'],
+    sourceLog: (id) => ['groups', 'sources', id, 'log'],
     detail: (id) => ['groups', 'detail', id],
     effective: (id) => ['groups', 'effective', id],
     history: (id) => ['groups', 'history', id],

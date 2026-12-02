@@ -3,16 +3,16 @@ import { useLocation } from 'wouter';
 import { useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useDebouncedValue } from '@mantine/hooks';
-import { ActionIcon, Badge, Button, Group, Paper, Table, Text, Title, Tooltip } from '@mantine/core';
+import { ActionIcon, Badge, Button, Group, Paper, Stack, Text, Title, Tooltip } from '@mantine/core';
 import { Database, ListTree, Plus, Users } from 'lucide-react';
 import { MasterDetail } from '/helper/master-detail.jsx';
 import { NavTree, TreeFilter, useExpandAll, useTreeExpansion } from '/helper/tree.jsx';
-import { formatDateTime } from '/format-date.js';
 import { LoadError, Loading } from '/helper/query-state.jsx';
 import { useGroupsApi } from '/groups/api-groups.jsx';
 import { groupsKeys } from '/groups/query-keys.js';
 import { GroupDetail } from '/groups/detail.jsx';
 import { CreateGroupModal } from '/groups/list.jsx';
+import { SourcesPanel } from '/groups/sources.jsx';
 
 // Up to this many groups are listed under one node; no group of today's sources holds more than about sixty.
 const LIMIT = 1000;
@@ -137,43 +137,24 @@ function SearchResults({ q, selectedId, onSelect, onReveal }) {
     return <NavTree label={t('groups.browser.search')} nodes={nodes} selectedId={selectedId} onSelect={n => onSelect(n.id)} />;
 }
 
-// SourcesOverview: where the groups come from, and the way to a new one (always in the local source).
+// SourcesOverview: where the groups come from, the way to a new group (always in the local source), and the sources themselves (sources.jsx).
 function SourcesOverview({ sources }) {
     const { t } = useTranslation();
     const [creating, setCreating] = useState(false);
     const local = sources.data?.find(s => s.local);
     return (
-        <Paper p="lg" radius="md" withBorder>
-            <Group justify="space-between" align="flex-start" wrap="wrap">
-                <div>
-                    <Title order={3}>{t('groups.list.title')}</Title>
-                    <Text size="sm" c="dimmed">{t('groups.browser.intro', { source: local?.name ?? '' })}</Text>
-                </div>
-                <Button leftSection={<Plus size={16} />} onClick={() => setCreating(true)}>{t('groups.list.create')}</Button>
-            </Group>
-            {sources.data && (
-                <Table mt="md" striped>
-                    <Table.Thead>
-                        <Table.Tr>
-                            <Table.Th>{t('groups.browser.source')}</Table.Th>
-                            <Table.Th>{t('groups.browser.kind')}</Table.Th>
-                            <Table.Th>{t('groups.browser.groups')}</Table.Th>
-                            <Table.Th>{t('groups.browser.lastSync')}</Table.Th>
-                        </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                        {sources.data.map(s => (
-                            <Table.Tr key={s.name}>
-                                <Table.Td><Text size="sm" fw={500}>{s.name}</Text></Table.Td>
-                                <Table.Td><Text size="sm">{s.local ? t('groups.browser.local') : t('groups.browser.synced', { type: s.type })}</Text></Table.Td>
-                                <Table.Td>{s.groups}</Table.Td>
-                                <Table.Td><Text size="sm">{s.last_synced_at ? formatDateTime(s.last_synced_at) : '–'}</Text></Table.Td>
-                            </Table.Tr>
-                        ))}
-                    </Table.Tbody>
-                </Table>
-            )}
-            {creating && <CreateGroupModal onClose={() => setCreating(false)} />}
-        </Paper>
+        <Stack gap="lg">
+            <Paper p="lg" radius="md" withBorder>
+                <Group justify="space-between" align="flex-start" wrap="wrap">
+                    <div>
+                        <Title order={3}>{t('groups.list.title')}</Title>
+                        <Text size="sm" c="dimmed">{t('groups.browser.intro', { source: local?.name ?? '' })}</Text>
+                    </div>
+                    <Button leftSection={<Plus size={16} />} onClick={() => setCreating(true)}>{t('groups.list.create')}</Button>
+                </Group>
+                {creating && <CreateGroupModal onClose={() => setCreating(false)} />}
+            </Paper>
+            <SourcesPanel sources={sources} />
+        </Stack>
     );
 }

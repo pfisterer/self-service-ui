@@ -16,6 +16,24 @@ function unwrap(res) {
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
 
+// The source operations of role-provider 0.14.0 (/v1/manage/sources/…). Its TypeScript client is not on npm yet, so they go through the same configured client by path, exactly the way the generated functions (manageGetSource, manageCreateSource, …) call it; once @dhbw-cloud/role-provider-client 0.14.0 is published they become named imports like the rest.
+const byPath = (method, url) => (options) => options.client[method]({ url, ...options });
+const manageGetSource = byPath('get', '/v1/manage/sources/{id}');
+const manageCreateSource = byPath('post', '/v1/manage/sources');
+const manageUpdateSource = byPath('put', '/v1/manage/sources/{id}');
+const manageDeleteSource = byPath('delete', '/v1/manage/sources/{id}');
+const manageSyncSource = byPath('post', '/v1/manage/sources/{id}/sync');
+const manageSourceLog = byPath('get', '/v1/manage/sources/{id}/log');
+
+// The body of a source as the service takes it; the type only on creation, it cannot change.
+const sourceBody = ({ name, type, dnEmailRegexp, groupRelationRegexp, reservedNames }) => ({
+    name,
+    ...(type ? { type } : {}),
+    dn_email_regexp: dnEmailRegexp ?? '',
+    group_relation_regexp: groupRelationRegexp ?? '',
+    reserved_names: reservedNames ?? [],
+});
+
 export function useGroupsApi() {
     const client = useClient('groups');
 
@@ -27,8 +45,15 @@ export function useGroupsApi() {
             listGroups: ({ q, source, parent, pathTo, limit } = {}) => call(manageListGroups, {
                 query: Object.fromEntries(Object.entries({ q, source, parent, path_to: pathTo, limit }).filter(([, v]) => v)),
             }),
-            // Admins only: every source with its number of groups, the local one first.
+            // Admins only: every source with its number of groups, last sync, type and reserved names, the local one first.
             listSources: () => call(manageListSources),
+            // Admins only, as the rest of the sources: one source, a new CSV or LDIF source, a change of one, its deletion (its groups pass to the local source), a sync now (keycloak only) and its sync log, newest first. Upload tokens are no part of it: they stay deployment secrets.
+            getSource: (id) => call(manageGetSource, { path: { id } }),
+            createSource: (source) => call(manageCreateSource, { body: sourceBody(source), headers: JSON_HEADERS }),
+            updateSource: (id, source) => call(manageUpdateSource, { path: { id }, body: sourceBody({ ...source, type: undefined }), headers: JSON_HEADERS }),
+            deleteSource: (id) => call(manageDeleteSource, { path: { id } }),
+            syncSource: (id) => call(manageSyncSource, { path: { id } }),
+            sourceLog: (id, limit = 20) => call(manageSourceLog, { path: { id }, query: { limit } }),
             createGroup: ({ id, displayName, description, managers }) =>
                 call(manageCreateGroup, { body: { id, display_name: displayName, description, managers }, headers: JSON_HEADERS }),
             getGroup: (group) => call(manageGetGroup, { path: { group } }),

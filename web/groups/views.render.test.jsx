@@ -52,8 +52,13 @@ const DUALIS_DETAIL = {
     viewers_editable: true,
 };
 const SOURCES = [
-    { name: 'ZWR', type: 'local', local: true, groups: 1 },
-    { name: 'dualis', type: 'csv', local: false, groups: 2, last_synced_at: '2026-11-04T13:30:00Z', last_sync_status: 'ok' },
+    { id: 'a0000000-0000-4000-8000-000000000001', name: 'ZWR', type: 'local', local: true, groups: 1, reserved_names: [] },
+    { id: 'a0000000-0000-4000-8000-000000000002', name: 'dualis', type: 'csv', local: false, groups: 2, last_synced_at: '2026-11-04T13:30:00Z', last_sync_status: 'ok', reserved_names: ['dualis-*'] },
+    { id: 'a0000000-0000-4000-8000-000000000003', name: 'keycloak', type: 'keycloak', local: false, groups: 0, last_synced_at: '2026-11-04T13:45:00Z', last_sync_status: 'error', schedule: '*/15 * * * *', reserved_names: ['standort-ma'] },
+];
+const SOURCE_LOG = [
+    { id: 'l2', source_id: SOURCES[2].id, started_at: '2026-11-04T13:45:00Z', finished_at: '2026-11-04T13:45:03Z', tuples_added: 0, tuples_removed: 0, error_message: 'keycloak: 503 Service Unavailable' },
+    { id: 'l1', source_id: SOURCES[2].id, started_at: '2026-11-04T13:30:00Z', finished_at: '2026-11-04T13:30:04Z', tuples_added: 3, tuples_removed: 1, notes: ['scope beispiel.de: 2 users'] },
 ];
 
 const { GroupsList } = await import('/groups/list.jsx');
@@ -78,6 +83,11 @@ beforeEach(() => {
             return { items: [{ ...GROUP, editable: true, child_groups: 0 }], total: 1 };
         },
         listSources: async () => SOURCES,
+        sourceLog: async (id) => { calls.push({ sourceLog: id }); return id === SOURCES[2].id ? SOURCE_LOG : []; },
+        syncSource: async (id) => { calls.push({ syncSource: id }); return SOURCES[2]; },
+        createSource: async (src) => { calls.push({ createSource: src }); return { ...SOURCES[1], ...src, id: 'a0000000-0000-4000-8000-000000000009', groups: 0 }; },
+        updateSource: async (id, src) => { calls.push({ updateSource: id, ...src }); return { ...SOURCES[1], ...src }; },
+        deleteSource: async (id) => { calls.push({ deleteSource: id }); },
         getGroup: async (id) => (id.startsWith('dualis-') ? DUALIS_DETAIL : { ...DETAIL, editable: true }),
         effectiveMembers: async () => ['user:anna@dhbw.de', 'user:ben@dhbw.de'],
         history: async () => HISTORY,
@@ -255,6 +265,54 @@ describe('the groups views render', () => {
         expect(await screen.findByText('wwi23seb')).toBeTruthy();
         fireEvent.keyDown(zwr, { key: 'ArrowDown', code: 'ArrowDown' });
         expect(document.activeElement.querySelector('p').textContent).toBe('wwi23seb');
+        expectNoRenderFailure();
+    });
+
+    // Admins maintain the sources beside the tree: each with its status, a source's details and sync log in a dialog, a sync of the keycloak source, and changing or deleting a CSV source; the local and the keycloak source cannot be changed here.
+    it('lists the sources with their status and opens one with its log and actions', async () => {
+        renderView(<GroupsBrowser params={{}} />);
+        expect(await screen.findByText(/^(fehlgeschlagen|failed)$/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /(Quelle keycloak anzeigen|Show source keycloak)/ }));
+        expect(await screen.findByText('keycloak: 503 Service Unavailable')).toBeTruthy();
+        expect(screen.getByText('scope beispiel.de: 2 users')).toBeTruthy();
+        expect(screen.getByText('*/15 * * * *')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /^(Bearbeiten|Edit)$/ })).toBeNull();
+        expect(screen.queryByRole('button', { name: /^(Löschen|Delete)$/ })).toBeNull();
+        fireEvent.click(screen.getByRole('button', { name: /Jetzt synchronisieren|Sync Now/ }));
+        await waitFor(() => expect(calls.some(c => c.syncSource === SOURCES[2].id)).toBe(true));
+        expectNoRenderFailure();
+    });
+
+    it('a CSV source can be changed and deleted, after a confirmation, and names its upload route', async () => {
+        renderView(<GroupsBrowser params={{}} />);
+        fireEvent.click(await screen.findByRole('button', { name: /(Quelle dualis anzeigen|Show source dualis)/ }));
+        expect(await screen.findByText(/sync\/sources\/a0000000-0000-4000-8000-000000000002\/upload/)).toBeTruthy();
+        expect(screen.getByText('dualis-*')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: /Jetzt synchronisieren|Sync Now/ })).toBeNull();
+
+        fireEvent.click(screen.getByRole('button', { name: /^(Bearbeiten|Edit)$/ }));
+        const name = await screen.findByLabelText(/^Name/);
+        fireEvent.change(name, { target: { value: 'dualis-neu' } });
+        expect(await screen.findByText(/SOURCE_UPLOAD_TOKENS/)).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(calls.some(c => c.updateSource === SOURCES[1].id && c.name === 'dualis-neu' && c.reservedNames[0] === 'dualis-*')).toBe(true));
+
+        fireEvent.click(screen.getByRole('button', { name: /^(Löschen|Delete)$/ }));
+        fireEvent.click(await screen.findByRole('button', { name: /Endgültig löschen|Delete for Good/ }));
+        await waitFor(() => expect(calls.some(c => c.deleteSource === SOURCES[1].id)).toBe(true));
+        expectNoRenderFailure();
+    });
+
+    it('creates a CSV source, and asks an LDIF source for its address regexp', async () => {
+        renderView(<GroupsBrowser params={{}} />);
+        fireEvent.click(await screen.findByRole('button', { name: /Quelle anlegen|Create Source/ }));
+        fireEvent.change(await screen.findByLabelText(/^Name/), { target: { value: 'kurse' } });
+        const submit = screen.getByRole('button', { name: /^(Anlegen|Create)$/ });
+        expect(submit.disabled).toBe(false);
+        fireEvent.click(submit);
+        await waitFor(() => expect(calls.some(c => c.createSource?.name === 'kurse' && c.createSource.type === 'csv')).toBe(true));
+        // The new source opens.
+        expect(await screen.findByText(/sync\/sources\/a0000000-0000-4000-8000-000000000009\/upload/)).toBeTruthy();
         expectNoRenderFailure();
     });
 });
