@@ -182,5 +182,18 @@
             "badge": "not configured",
             "message": "{{name}} is no longer in the deployment's configuration. The source stays with its groups and memberships, and its upload keeps working. To retire it, the deployment hands its groups to the ones maintained here (ADOPT_SOURCES)."
         }
+    },
+    "groupKind": {
+        "label": "Kind",
+        "hint": "What the group is. Services read a person's course or study programme from it; groups from Dualis and Keycloak bring their kind themselves. ZWR course groups that nest a Dualis course stay without a kind.",
+        "none": "none"
+    },
+    "groupKinds": {
+        "hochschule": "University",
+        "standort": "Location",
+        "fakultaet": "Faculty",
+        "studiendekanat": "Programme office",
+        "studiengang": "Study programme",
+        "kurs": "Course"
     }
 }

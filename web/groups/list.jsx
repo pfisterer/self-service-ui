@@ -10,6 +10,7 @@ import { PrincipalTokenAutocomplete } from '/helper/principal-token-autocomplete
 import { useGroupsApi } from '/groups/api-groups.jsx';
 import { groupsKeys } from '/groups/query-keys.js';
 import { useGroupsMe } from '/groups/use-groups-me.jsx';
+import { KindSelect } from '/groups/detail.jsx';
 import { TokenChips } from '/groups/tokens.jsx';
 
 // The same shape the service accepts (common.GroupIDPattern), checked here so the button says it before the server does.
@@ -95,12 +96,14 @@ export function CreateGroupModal({ onClose }) {
     const [id, setId] = useState('');
     const [displayName, setDisplayName] = useState('');
     const [description, setDescription] = useState('');
+    const [kind, setKind] = useState('');
+    const { kinds } = useGroupsMe();
     const [managers, setManagers] = useState([]);
     const [managerInput, setManagerInput] = useState('');
 
     const normalizedId = id.trim().toLowerCase();
     const create = useApiMutation({
-        mutationFn: () => api.createGroup({ id: normalizedId, displayName: displayName.trim(), description: description.trim(), managers }),
+        mutationFn: () => api.createGroup({ id: normalizedId, displayName: displayName.trim(), description: description.trim(), kind, managers }),
         invalidates: [groupsKeys.all()],
         onSuccess: (g) => { onClose(); navigate(`/${encodeURIComponent(g.id)}`); },
     });
@@ -114,6 +117,7 @@ export function CreateGroupModal({ onClose }) {
                     error={id && !idOk ? t('groups.create.idInvalid') : null} />
                 <TextInput label={t('groups.create.displayName')} value={displayName} onChange={e => setDisplayName(e.currentTarget.value)} />
                 <Textarea label={t('groups.create.description')} autosize minRows={2} value={description} onChange={e => setDescription(e.currentTarget.value)} />
+                {kinds.length > 0 && <KindSelect kinds={kinds} value={kind} onChange={setKind} />}
                 <div>
                     <PrincipalTokenAutocomplete label={t('groups.create.managers')} placeholder={t('groups.managers.placeholder')}
                         value={managerInput} onChange={setManagerInput}

@@ -25,6 +25,8 @@ export function useGroupsMe() {
         visible: Boolean(me?.manages_any || me?.views_any),
         isAdmin: Boolean(me?.admin),
         relations: me?.relations ?? ['member'],
+        // The kinds a group can have (role provider 0.16.0 and later; an older one names none, and the UI then offers no kind). Only admins set one.
+        kinds: me?.kinds ?? [],
         sourceName: me?.source_name ?? '',
     };
 }

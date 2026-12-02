@@ -39,11 +39,13 @@ export function useGroupsApi() {
             getSource: (id) => call(manageGetSource, { path: { id } }),
             syncSource: (id) => call(manageSyncSource, { path: { id } }),
             sourceLog: (id, limit = 20) => call(manageSourceLog, { path: { id }, query: { limit } }),
-            createGroup: ({ id, displayName, description, managers }) =>
-                call(manageCreateGroup, { body: { id, display_name: displayName, description, managers }, headers: JSON_HEADERS }),
+            // kind: one of me.kinds, '' for none; undefined leaves it out (role providers before 0.16.0 know no kind).
+            createGroup: ({ id, displayName, description, kind, managers }) =>
+                call(manageCreateGroup, { body: { id, display_name: displayName, description, managers, ...(kind ? { kind } : {}) }, headers: JSON_HEADERS }),
             getGroup: (group) => call(manageGetGroup, { path: { group } }),
-            updateGroup: (group, { displayName, description }) =>
-                call(manageUpdateGroup, { path: { group }, body: { display_name: displayName, description }, headers: JSON_HEADERS }),
+            // kind undefined leaves the group's kind as it is ('' clears it); only admins may change it.
+            updateGroup: (group, { displayName, description, kind }) =>
+                call(manageUpdateGroup, { path: { group }, body: { display_name: displayName, description, ...(kind !== undefined ? { kind } : {}) }, headers: JSON_HEADERS }),
             deleteGroup: (group) => call(manageDeleteGroup, { path: { group } }),
             // expiresAt: a Date or null for an entry that does not expire.
             addMember: (group, { member, relation, expiresAt }) =>

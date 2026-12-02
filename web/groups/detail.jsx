@@ -22,6 +22,20 @@ export function asToken(raw) {
     return v.includes('@') ? `user:${v.toLowerCase()}` : `group:${v.toLowerCase()}`;
 }
 
+// A group kind as the UI's language names it; one it has no text for is shown as stored.
+export function kindText(t, kind) {
+    return t(`groups.groupKinds.${kind}`, { defaultValue: kind });
+}
+
+// KindSelect offers the configured kinds of a group and "none"; for admins only, since consumers take a person's course or study programme from it.
+export function KindSelect({ kinds, value, onChange }) {
+    const { t } = useTranslation();
+    // "none" is a value of its own: an empty one would read as no selection.
+    const NONE = '__none__';
+    const data = [{ value: NONE, label: t('groups.groupKind.none') }, ...kinds.map(k => ({ value: k, label: kindText(t, k) }))];
+    return <Select label={t('groups.groupKind.label')} description={t('groups.groupKind.hint')} data={data} value={value || NONE} onChange={v => onChange(!v || v === NONE ? '' : v)} allowDeselect={false} />;
+}
+
 // A role as the UI's language names it; one it has no text for is shown as stored.
 export function relationText(t, relation) {
     if (!relation || relation === 'member') return t('groups.relationMember');
@@ -85,6 +99,7 @@ export function GroupDetail({ params, embedded = false }) {
                             <Group gap="xs">
                                 <Title order={3}>{group.id}</Title>
                                 {group.source_name && <Badge variant="light">{group.source_name}</Badge>}
+                                {group.kind && <Badge variant="outline" color="gray">{kindText(t, group.kind)}</Badge>}
                             </Group>
                             {group.display_name && group.display_name !== group.id && <Text fw={500}>{group.display_name}</Text>}
                             {group.description && <Text size="sm" c="dimmed">{group.description}</Text>}
@@ -159,8 +174,11 @@ function EditGroupModal({ group, onClose }) {
     const api = useGroupsApi();
     const [displayName, setDisplayName] = useState(group.display_name === group.id ? '' : group.display_name);
     const [description, setDescription] = useState(group.description ?? '');
+    const { isAdmin, kinds } = useGroupsMe();
+    const mayKind = isAdmin && kinds.length > 0;
+    const [kind, setKind] = useState(group.kind ?? '');
     const save = useApiMutation({
-        mutationFn: () => api.updateGroup(group.id, { displayName: displayName.trim(), description: description.trim() }),
+        mutationFn: () => api.updateGroup(group.id, { displayName: displayName.trim(), description: description.trim(), kind: mayKind ? kind : undefined }),
         invalidates: [groupsKeys.all()],
         onSuccess: onClose,
     });
@@ -169,6 +187,7 @@ function EditGroupModal({ group, onClose }) {
             <Stack gap="sm">
                 <TextInput label={t('groups.create.displayName')} value={displayName} onChange={e => setDisplayName(e.currentTarget.value)} data-autofocus />
                 <Textarea label={t('groups.create.description')} autosize minRows={2} value={description} onChange={e => setDescription(e.currentTarget.value)} />
+                {mayKind && <KindSelect kinds={kinds} value={kind} onChange={setKind} />}
                 <Group justify="flex-end" mt="md">
                     <Button variant="default" onClick={onClose}>{t('groups.cancel')}</Button>
                     <Button loading={save.isPending} onClick={() => save.mutate()}>{t('groups.edit.save')}</Button>

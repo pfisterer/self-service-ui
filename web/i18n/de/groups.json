@@ -182,5 +182,18 @@
             "badge": "nicht konfiguriert",
             "message": "{{name}} steht nicht mehr in der Konfiguration des Deployments. Die Quelle bleibt mit ihren Gruppen und Mitgliedschaften bestehen, und ihr Upload funktioniert weiter. Soll sie wegfallen, übernimmt das Deployment ihre Gruppen in die hier gepflegten (ADOPT_SOURCES)."
         }
+    },
+    "groupKind": {
+        "label": "Art",
+        "hint": "Was die Gruppe ist. Dienste lesen daraus z. B. den Kurs oder Studiengang einer Person; Gruppen aus Dualis und Keycloak bringen ihre Art selbst mit. Kurs-Gruppen des ZWR, die einen Dualis-Kurs einhängen, bleiben ohne Art.",
+        "none": "keine"
+    },
+    "groupKinds": {
+        "hochschule": "Hochschule",
+        "standort": "Standort",
+        "fakultaet": "Fakultät",
+        "studiendekanat": "Studiendekanat",
+        "studiengang": "Studiengang",
+        "kurs": "Kurs"
     }
 }

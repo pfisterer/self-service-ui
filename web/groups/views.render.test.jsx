@@ -1,14 +1,14 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { renderView } from '/test/render-harness.jsx';
 
 // Does each groups view render at all, with data in it? Same question and reasoning as llm/views.render.test.jsx.
 
-const ME = { actor: 'dekan@dhbw.de', admin: true, manages_any: true, may_act_as: true, relations: ['member', 'dozent'], source_name: 'ZWR' };
+const ME = { actor: 'dekan@dhbw.de', admin: true, manages_any: true, may_act_as: true, relations: ['member', 'dozent'], kinds: ['hochschule', 'standort', 'fakultaet', 'studiendekanat', 'studiengang', 'kurs'], source_name: 'ZWR' };
 
 vi.mock('/groups/use-groups-me.jsx', () => ({
-    useGroupsMe: () => ({ query: { isPending: false, isError: false }, me: ME, visible: true, isAdmin: true, relations: ME.relations, sourceName: 'ZWR' }),
+    useGroupsMe: () => ({ query: { isPending: false, isError: false }, me: ME, visible: true, isAdmin: true, relations: ME.relations, kinds: ME.kinds, sourceName: 'ZWR' }),
 }));
 vi.mock('/groups/api-groups.jsx', async (importOriginal) => {
     const actual = await importOriginal();
@@ -38,7 +38,7 @@ const DUALIS_TOP = [
     { id: 'dualis-standort-mannheim', token: 'group:dualis-standort-mannheim', display_name: 'dualis-standort-mannheim', description: 'DHBW Mannheim · alle Kurse · Studierende aus Dualis (Rolle studierende)', source_name: 'dualis', editable: false, child_groups: 1 },
 ];
 const DUALIS_INSIDE = [
-    { id: 'dualis-mannheim-fakultaet-technik', token: 'group:dualis-mannheim-fakultaet-technik', display_name: 'dualis-mannheim-fakultaet-technik', description: 'Fakultät Technik · DHBW Mannheim · Studierende aus Dualis (Rolle studierende)', source_name: 'dualis', editable: false, child_groups: 0 },
+    { id: 'dualis-mannheim-fakultaet-technik', token: 'group:dualis-mannheim-fakultaet-technik', display_name: 'dualis-mannheim-fakultaet-technik', description: 'Fakultät Technik · DHBW Mannheim · Studierende aus Dualis (Rolle studierende)', source_name: 'dualis', kind: 'fakultaet', editable: false, child_groups: 0 },
 ];
 const DUALIS_DETAIL = {
     group: { ...DUALIS_INSIDE[0] },
@@ -90,6 +90,7 @@ beforeEach(() => {
         effectiveMembers: async () => ['user:anna@dhbw.de', 'user:ben@dhbw.de'],
         history: async () => HISTORY,
         searchPrincipals: async () => [],
+        updateGroup: async (id, body) => { calls.push({ updateGroup: id, ...body }); return GROUP; },
     };
     consoleErrors = [];
     vi.spyOn(console, 'error').mockImplementation((...args) => { consoleErrors.push(args.join(' ')); });
@@ -209,6 +210,24 @@ describe('the groups views render', () => {
         expect(screen.getByRole('button', { name: /^(Entfernen|Remove)$/ })).toBeTruthy();
         fireEvent.click(screen.getByRole('tab', { name: /Verwaltung|Managers/ }));
         expect(screen.queryByRole('button', { name: /^(Hinzufügen|Add)$/ })).toBeNull();
+        expectNoRenderFailure();
+    });
+
+    it('a group shows its kind, and an admin sets it when editing', async () => {
+        renderView(<GroupDetail params={{ id: 'dualis-mannheim-fakultaet-technik' }} />);
+        expect(await screen.findByText(/^(Fakultät|Faculty)$/)).toBeTruthy();
+        cleanup();
+        renderView(<GroupDetail params={{ id: 'wwi23seb' }} />);
+        fireEvent.click(await screen.findByRole('button', { name: /^(Bearbeiten|Edit)$/ }));
+        // The dialog's input; the entry rows below have role pickers of their own.
+        const dialog = await screen.findByRole('dialog');
+        const select = within(dialog).getByLabelText(/^(Art|Kind)$/, { selector: 'input' });
+        fireEvent.click(select);
+        const option = () => [...document.querySelectorAll('[role=option]')].find(o => /^(Studiengang|Study programme)$/.test(o.textContent));
+        await waitFor(() => expect(option()).toBeTruthy());
+        fireEvent.click(option());
+        fireEvent.click(within(dialog).getByRole('button', { name: /^(Speichern|Save)$/ }));
+        await waitFor(() => expect(calls.find(c => c.updateGroup)).toMatchObject({ updateGroup: 'wwi23seb', kind: 'studiengang' }));
         expectNoRenderFailure();
     });
 
