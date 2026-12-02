@@ -147,8 +147,7 @@
     },
     "sources": {
         "title": "Sources",
-        "intro": "Where the groups come from: the groups maintained here, the Keycloak sync and the imports by upload (CSV, LDIF). Pick a source for its details, its sync log and what can be done with it.",
-        "create": "Create Source",
+        "intro": "Where the groups come from: the groups maintained here, the Keycloak sync and the imports by upload (CSV, LDIF). The deployment defines the sources; here they can be looked at, and Keycloak can be synced. Pick a source for its details and its sync log.",
         "statusColumn": "Status",
         "open": "Show source {{name}}",
         "status": {
@@ -166,17 +165,9 @@
         "origin": {
             "local": "The groups of this source are maintained here, one by one, in the group pages.",
             "keycloak": "This source reads the sign-ins' attributes from Keycloak on its schedule; schedule and reserved names come from the deployment's configuration. A sync can be started here.",
-            "upload": "This source gets its data only by upload: the sync server sends its file to POST /v1/sync/sources/{{id}}/upload with the upload token the deployment issues for the name {{name}}. Upload tokens are not shown or set here."
+            "upload": "This source gets its data only by upload: the sync server sends its file to POST /v1/sync/sources/{{id}}/upload with the upload token the deployment issues for the name {{name}}. Name, reserved names and upload token are set in the deployment's configuration, not here."
         },
         "syncNow": "Sync Now",
-        "edit": "Edit",
-        "delete": {
-            "button": "Delete",
-            "title": "Delete Source {{name}}?",
-            "confirm": "Delete for Good",
-            "message_one": "{{name}} is deleted with every membership it brought. Its {{count}} group stays, empty, and passes to the groups maintained here.",
-            "message_other": "{{name}} is deleted with every membership it brought. Its {{count}} groups stay, empty, and pass to the groups maintained here."
-        },
         "log": {
             "title": "Sync Log",
             "started": "Started",
@@ -187,19 +178,9 @@
             "running": "running",
             "ok": "ok"
         },
-        "form": {
-            "createTitle": "Create Source",
-            "editTitle": "Edit Source {{name}}",
-            "name": "Name",
-            "nameHint": "Shown next to the source's groups and the key of its upload token in the deployment. Letters, digits, dot, hyphen and underscore.",
-            "nameInvalid": "Only letters, digits, dot, hyphen and underscore, starting with a letter or digit, at most 64 characters.",
-            "renameWarning": "The upload token is issued for the name: after renaming, the deployment's SOURCE_UPLOAD_TOKENS has to name the new one, or the next upload is refused.",
-            "type": "Type",
-            "dnEmailRegexpHint": "Its first capture group is the address, e.g. mail=([^,]+).",
-            "groupRelationRegexpHint": "Optional: turns a group into a role of another group with the named captures group and relation, e.g. ^(?P<group>.+)-(?P<relation>dozent)$.",
-            "reservedNamesHint": "Group names only this source may create; * stands for any characters, e.g. dualis-*.",
-            "uploadHint": "The source gets its data only by upload, with an upload token the deployment issues for its name.",
-            "submit": "Create"
+        "unconfigured": {
+            "badge": "not configured",
+            "message": "{{name}} is no longer in the deployment's configuration. The source stays with its groups and memberships, and its upload keeps working. To retire it, the deployment hands its groups to the ones maintained here (ADOPT_SOURCES)."
         }
     }
 }

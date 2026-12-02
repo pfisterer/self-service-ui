@@ -147,8 +147,7 @@
     },
     "sources": {
         "title": "Quellen",
-        "intro": "Woher die Gruppen kommen: die hier gepflegten Gruppen, der Abgleich mit Keycloak und die Importe per Upload (CSV, LDIF). Eine Quelle wählen für Details, Sync-Protokoll und Aktionen.",
-        "create": "Quelle anlegen",
+        "intro": "Woher die Gruppen kommen: die hier gepflegten Gruppen, der Abgleich mit Keycloak und die Importe per Upload (CSV, LDIF). Die Quellen legt das Deployment fest; hier lassen sie sich ansehen, und Keycloak lässt sich abgleichen. Eine Quelle wählen für Details und Sync-Protokoll.",
         "statusColumn": "Status",
         "open": "Quelle {{name}} anzeigen",
         "status": {
@@ -166,17 +165,9 @@
         "origin": {
             "local": "Die Gruppen dieser Quelle werden hier einzeln auf den Gruppenseiten gepflegt.",
             "keycloak": "Diese Quelle liest die Attribute der Anmeldungen nach ihrem Zeitplan aus Keycloak; Zeitplan und reservierte Namen kommen aus der Konfiguration des Deployments. Ein Abgleich lässt sich hier anstoßen.",
-            "upload": "Diese Quelle bekommt ihre Daten nur per Upload: Der Sync-Server schickt seine Datei an POST /v1/sync/sources/{{id}}/upload, mit dem Upload-Token, das das Deployment für den Namen {{name}} ausstellt. Upload-Tokens werden hier weder angezeigt noch gesetzt."
+            "upload": "Diese Quelle bekommt ihre Daten nur per Upload: Der Sync-Server schickt seine Datei an POST /v1/sync/sources/{{id}}/upload, mit dem Upload-Token, das das Deployment für den Namen {{name}} ausstellt. Name, reservierte Namen und Upload-Token stehen in der Konfiguration des Deployments, nicht hier."
         },
         "syncNow": "Jetzt synchronisieren",
-        "edit": "Bearbeiten",
-        "delete": {
-            "button": "Löschen",
-            "title": "Quelle {{name}} löschen?",
-            "confirm": "Endgültig löschen",
-            "message_one": "{{name}} wird mit allen Mitgliedschaften gelöscht, die sie gebracht hat. Ihre {{count}} Gruppe bleibt leer bestehen und geht an die hier gepflegten Gruppen über.",
-            "message_other": "{{name}} wird mit allen Mitgliedschaften gelöscht, die sie gebracht hat. Ihre {{count}} Gruppen bleiben leer bestehen und gehen an die hier gepflegten Gruppen über."
-        },
         "log": {
             "title": "Sync-Protokoll",
             "started": "Beginn",
@@ -187,19 +178,9 @@
             "running": "läuft",
             "ok": "ok"
         },
-        "form": {
-            "createTitle": "Quelle anlegen",
-            "editTitle": "Quelle {{name}} bearbeiten",
-            "name": "Name",
-            "nameHint": "Steht neben den Gruppen der Quelle und ist der Schlüssel ihres Upload-Tokens im Deployment. Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich.",
-            "nameInvalid": "Nur Buchstaben, Ziffern, Punkt, Bindestrich und Unterstrich, beginnend mit Buchstabe oder Ziffer, höchstens 64 Zeichen.",
-            "renameWarning": "Das Upload-Token gilt für den Namen: Nach dem Umbenennen muss SOURCE_UPLOAD_TOKENS im Deployment den neuen Namen tragen, sonst wird der nächste Upload abgelehnt.",
-            "type": "Typ",
-            "dnEmailRegexpHint": "Die erste Klammergruppe ist die Adresse, z. B. mail=([^,]+).",
-            "groupRelationRegexpHint": "Optional: macht aus einer Gruppe eine Rolle einer anderen Gruppe, über die benannten Gruppen group und relation, z. B. ^(?P<group>.+)-(?P<relation>dozent)$.",
-            "reservedNamesHint": "Gruppennamen, die nur diese Quelle anlegen darf; * steht für beliebige Zeichen, z. B. dualis-*.",
-            "uploadHint": "Die Quelle bekommt ihre Daten nur per Upload, mit einem Upload-Token, das das Deployment für ihren Namen ausstellt.",
-            "submit": "Anlegen"
+        "unconfigured": {
+            "badge": "nicht konfiguriert",
+            "message": "{{name}} steht nicht mehr in der Konfiguration des Deployments. Die Quelle bleibt mit ihren Gruppen und Mitgliedschaften bestehen, und ihr Upload funktioniert weiter. Soll sie wegfallen, übernimmt das Deployment ihre Gruppen in die hier gepflegten (ADOPT_SOURCES)."
         }
     }
 }
