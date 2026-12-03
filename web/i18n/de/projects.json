@@ -291,7 +291,7 @@
     "myProjects": {
         "loadError": "Die Projekte konnten nicht geladen werden",
         "shown": "Gezeigte Projekte: {{shown}}/{{total}}",
-        "noneCanRequest": "Noch keine Projekte. Über „Neues Projekt“ geht es los — Budgets mit „Sofort“ legen es direkt an.",
+        "noneCanRequest": "Noch keine Projekte. Am schnellsten geht es mit „Schnellstart“: ein Projekt mit allem, was sofort verfügbar ist. Über „Neues Projekt“ lässt sich alles selbst wählen.",
         "none": "Noch keine Projekte, und derzeit nimmt kein Budget Anfragen an. Den Zugang zu einem Budget richtet die Lehrkraft oder die Administration ein.",
         "sortLabel": "Sortieren nach",
         "sort_name": "Name",

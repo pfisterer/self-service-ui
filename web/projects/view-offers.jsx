@@ -1,9 +1,8 @@
 import { useState } from 'react';
-import { useQueries, useQueryClient } from '@tanstack/react-query';
-import { useLocation } from 'wouter';
+import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Zap } from 'lucide-react';
-import { Alert, Badge, Box, Button, Card, Group, Modal, SegmentedControl, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core';
+import { Alert, Badge, Box, Button, Card, Group, SegmentedControl, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
@@ -14,8 +13,8 @@ import { useCloudStatus } from './cloud-status.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { formatTerm, TokenBadgeList } from './component-common.jsx';
 import { COLOR, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
-import { offerOf, offerTotals, offeredAvailabilities, quickStartAllocations, quickStartWant, termOf } from './util-offers.js';
-import { AREA_PROJECTS } from './start-link.js';
+import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
+import { QuickStartButton } from './component-quick-start.jsx';
 
 // OffersView (/projects/offers, new layout): "Meine Ressourcen" — what the budgets one may request from offer, added up per kind ("Sofort" and "Mit Antrag, höchstens"), and below, folded, each budget on its own with a button to start a project from it alone. The same budgets as the former "Budgets für neue Projekte" under the project lists: those the viewer may request from and does not manage.
 export function OffersView() {
@@ -150,62 +149,6 @@ export function OffersView() {
                 initialKind={newProject?.kind ?? null}
             />
         </Stack>
-    );
-}
-
-// QuickStartButton ("Schnellstart") creates, after one confirmation, a project of the area with everything the budgets grant the viewer at once (quickStartWant), split over them by the server (planSplit) and created from what is granted at once only, so it starts right away and nothing waits for a manager. The same for every area; the project then opens in the area's list. Hidden where no budget grants anything at once.
-function QuickStartButton({ area, budgets, scope, myProjects }) {
-    const { t } = useTranslation();
-    const api = useNodesApi();
-    const queryClient = useQueryClient();
-    const [, navigate] = useLocation();
-    const [opened, setOpened] = useState(false);
-    const [busy, setBusy] = useState(false);
-    const [error, setError] = useState(null);
-    const want = quickStartWant(budgets, scope, myProjects);
-    if (Object.keys(want).length === 0) return null;
-    const areaName = t(`projects.kind.${area}`);
-
-    async function start() {
-        setBusy(true);
-        setError(null);
-        try {
-            const plan = await api.planSplit({ limit: want, budgetIds: budgets.map(b => b.id) });
-            const allocations = quickStartAllocations(plan);
-            if (allocations.length === 0) throw new Error(t('projects.quickStart.nothing'));
-            const project = await api.createNode({
-                kind: 'project',
-                name: t('projects.quickStart.name', { area: areaName }),
-                reason: t('projects.quickStart.reason'),
-                start_when: 'now',
-                allocations,
-            });
-            await queryClient.invalidateQueries({ queryKey: projectKeys.mine() });
-            setOpened(false);
-            navigate(`~${AREA_PROJECTS[area]}${project?.id ? `?project=${encodeURIComponent(project.id)}` : ''}`);
-        } catch (e) {
-            setError(e?.message || String(e));
-        } finally {
-            setBusy(false);
-        }
-    }
-
-    return (
-        <>
-            <Button leftSection={<Zap size={16} />} onClick={() => { setError(null); setOpened(true); }}>{t('projects.quickStart.button')}</Button>
-            <Modal opened={opened} onClose={() => setOpened(false)} title={t('projects.quickStart.title', { area: areaName })}>
-                <Stack gap="sm">
-                    <Text size="sm">{t('projects.quickStart.intro')}</Text>
-                    <Text size="sm" fw={600}>{resourceSummaryText(t, scope, want)}</Text>
-                    <Text size="xs" c="dimmed">{t('projects.quickStart.hint')}</Text>
-                    {error && <Alert color="red" variant="light">{error}</Alert>}
-                    <Group justify="flex-end">
-                        <Button variant="default" onClick={() => setOpened(false)}>{t('projects.quickStart.cancel')}</Button>
-                        <Button loading={busy} onClick={start}>{t('projects.quickStart.create')}</Button>
-                    </Group>
-                </Stack>
-            </Modal>
-        </>
     );
 }
 

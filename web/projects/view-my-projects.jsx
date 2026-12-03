@@ -13,6 +13,7 @@ import { ProjectPanel, ProjectsBoard, panelTab } from './project-tile.jsx';
 import { OFFERS_PATH } from '/nav-v2.js';
 import { BudgetOffers } from './component-budget-offers.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
+import { QuickStartButton } from './component-quick-start.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { NodeInspectModal } from './modal-inspect.jsx';
@@ -29,7 +30,7 @@ import { useGpuApi } from '/gpu/api-gpu.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
-import { COLOR, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isRetired, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
+import { COLOR, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
 // MyProjectsView lists the projects of one area (cloud, workspaces, llm) the
 // signed-in user owns or shares, and lets them request new ones, propose changes
@@ -195,6 +196,11 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                                 onChange={v => v && setSort(v)}
                                 allowDeselect={false}
                             />
+                        )}
+                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. */}
+                        {area !== 'all' && (
+                            <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
+                                scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         <NewProjectButton kinds={kinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} menu={v2} onPick={(k) => setNewProject({ budget: '', kind: k })} />
                     </Group>
