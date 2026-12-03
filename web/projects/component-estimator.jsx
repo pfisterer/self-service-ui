@@ -220,9 +220,13 @@ function EstimatorLauncher({ kind, offered, budgetId, terminationDate, onApply, 
     );
 }
 
-// estimatorKinds are the areas the estimator offers: the tab's, or every area the form has resources of.
-function estimatorKinds(kind, offered) {
-    return kind ? [kind] : PROJECT_KINDS.filter(k => (offered || []).some(r => kindOfResource(r) === k));
+// ESTIMATE_KINDS are the areas the estimator can work out (the server's estimate knows these); another area (LaTeX) has nothing to estimate.
+const ESTIMATE_KINDS = ['cloud', 'workspaces', 'llm'];
+
+// estimatorKinds are the areas the estimator offers: the tab's, or every area the form has resources of, of those it can estimate.
+export function estimatorKinds(kind, offered) {
+    const kinds = kind ? [kind] : PROJECT_KINDS.filter(k => (offered || []).some(r => kindOfResource(r) === k));
+    return kinds.filter(k => ESTIMATE_KINDS.includes(k));
 }
 
 function EstimatorPanel({ kind, offered, budgetId, terminationDate, onApply, onCancel }) {

@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } 
 import i18n from '/i18n/index.js';
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { fakeNodesApi, fixtureTree, renderView } from '/test/render-harness.jsx';
-import { applicable, budgetVerdict, ESTIMATE_DEFAULTS, estimateInput, formsFromInput } from './component-estimator.jsx';
+import { applicable, budgetVerdict, ESTIMATE_DEFAULTS, estimateInput, estimatorKinds, formsFromInput } from './component-estimator.jsx';
 
 // The estimator in the request dialog: the form from /v1/estimate/options, the free-text field only where the server reads descriptions, the result taken into the fields.
 
@@ -62,6 +62,15 @@ describe('estimateInput', () => {
     it('names the GPU class of a workspace only when one is chosen', () => {
         expect(estimateInput('workspaces', ESTIMATE_DEFAULTS.workspaces, 'typical').workspaces.gpu_class).toBeUndefined();
         expect(estimateInput('workspaces', { ...ESTIMATE_DEFAULTS.workspaces, kind: 'gpu', gpu_class: 'l4' }, 'typical').workspaces).toMatchObject({ kind: 'gpu', gpu_class: 'l4' });
+    });
+});
+
+describe('estimatorKinds', () => {
+    it('offers only the areas it can estimate, never LaTeX', () => {
+        const offered = [{ id: 'cores' }, { id: 'llm-mtokens', area: 'llm' }, { id: 'latex-compile-seconds', area: 'latex' }];
+        expect(estimatorKinds(null, offered)).toEqual(['cloud', 'llm']);
+        expect(estimatorKinds('latex', offered)).toEqual([]);
+        expect(estimatorKinds('llm', offered)).toEqual(['llm']);
     });
 });
 

@@ -3,6 +3,7 @@
         "open": "Öffnen",
         "details": "Details",
         "startWorkspace": "Workspace starten",
+        "openOverleaf": "Overleaf öffnen",
         "requestBudget": "Teilbudget beantragen",
         "approve": "Genehmigen",
         "reject": "Ablehnen",
@@ -411,11 +412,15 @@
         "moveHint": "Aus welchem Budget das Projekt bezahlt wird. Verschieben wirkt sofort beim Speichern; das Ziel braucht freie Kapazität.",
         "accessAiaas": "Mitglieder",
         "accessAiaasHint": "Wer das Projekt nutzt: seine Workspaces und das LLM-Kontingent. Das Kontingent ist ein gemeinsamer Topf, alle Mitglieder verbrauchen daraus. Wer in den gemeinsamen Ordner ~/dhbw/project schreiben darf, legen die Verwaltenden in den Workspace-Einstellungen fest (alle Mitglieder oder nur Verwaltende).",
+        "accessLatex": "Mitglieder",
+        "accessLatexHint": "Wer das Projekt in Overleaf nutzt; für alle gelten seine Übersetzungszeit und, wo freigegeben, die KI im Editor.",
         "accessBoth": "Zugang",
         "accessBothHint": "Wer das Projekt nutzt: in OpenStack mit der gewählten Rolle, dazu seine Workspaces und das gemeinsame LLM-Kontingent. Die Rolle gilt nur für OpenStack; wer in den gemeinsamen Ordner ~/dhbw/project der Workspaces schreiben darf, legen die Verwaltenden in den Workspace-Einstellungen fest.",
         "adminsHintAiaas": "Verwalten das Projekt hier zusammen mit dem Owner: umbenennen, Änderungen beantragen, diese Liste bearbeiten und das Projekt löschen. Workspaces und LLM-Kontingent nutzen sie mit.",
+        "adminsHintLatex": "Verwalten das Projekt hier zusammen mit dem Owner: umbenennen, Änderungen beantragen, diese Liste bearbeiten und das Projekt löschen. In Overleaf nutzen sie es mit.",
         "adminsHintBoth": "Verwalten das Projekt hier zusammen mit dem Owner: umbenennen, Änderungen beantragen, diese Liste bearbeiten und das Projekt löschen. Workspaces und LLM-Kontingent nutzen sie mit, Zugang in OpenStack entsteht dadurch nicht.",
         "nameHintAiaas": "Ein kurzer, wiedererkennbarer Name — so erscheint das Projekt bei Workspaces und LLM.",
+        "nameHintLatex": "Ein kurzer, wiedererkennbarer Name — so erscheint das Projekt in Overleaf.",
         "raise": {
             "button": "Budget „{{name}}“ um {{amount}} vergrößern",
             "missing": "Im Budget „{{name}}“ fehlen dafür {{amount}}. Es lässt sich hier direkt vergrößern; die Eingaben in diesem Dialog bleiben erhalten.",
@@ -724,6 +729,7 @@
         "noArchive": "OpenStack: Das Projekt wird zum Löschen vorgemerkt; seine Maschinen laufen weiter, bis es in OpenStack gelöscht ist.",
         "endsWorkspaces": "Workspaces: Ab sofort startet niemand mehr einen Workspace in diesem Projekt.",
         "endsKeys": "LLM: Die API-Keys des Projekts haben ab sofort kein Kontingent mehr.",
+        "endsLatex": "LaTeX: Die Grenzen des Projekts in Overleaf (Übersetzungszeit, KI im Editor) gelten ab sofort nicht mehr.",
         "deletedAfter_one": "Nach {{count}} Tag wird alles endgültig gelöscht: {{what}}.",
         "deletedAfter_other": "Nach {{count}} Tagen wird alles endgültig gelöscht: {{what}}.",
         "partDeletedAfter_one": "Nach {{count}} Tag wird endgültig gelöscht: {{what}}.",
@@ -902,7 +908,8 @@
         },
         "provider": {
             "openstack": "OpenStack",
-            "aiaas": "KI-Dienst"
+            "aiaas": "KI-Dienst",
+            "latex": "LaTeX"
         },
         "usedOfGranted": "belegt / zugeteilt, Stand des letzten Abgleichs",
         "servers_one": "{{count}} VM",
@@ -1005,6 +1012,17 @@
             "short": "Tokens pro Minute",
             "hint": "Tokens pro Minute für das ganze Projekt, alle Mitglieder und Schlüssel zusammen",
             "unit": "Tokens/min"
+        },
+        "latex-compile-seconds": {
+            "name": "LaTeX-Übersetzungszeit",
+            "short": "Übersetzungszeit",
+            "hint": "so viele Sekunden darf ein Übersetzungslauf in Overleaf höchstens dauern, je Projekt",
+            "unit": "s"
+        },
+        "latex-ai": {
+            "name": "LaTeX: KI im Editor",
+            "short": "KI im Editor",
+            "hint": "der KI-Assistent im Overleaf-Editor"
         },
         "llm-model-all-proxy-models": {
             "name": "LLM: alle Modelle direkt",
@@ -1116,24 +1134,30 @@
         "cloud": "Cloud",
         "workspaces": "Workspaces",
         "llm": "LLM",
+        "latex": "LaTeX",
         "cloudProject": "Neues Cloud-Projekt",
         "workspacesProject": "Neues Workspace-Projekt",
         "llmProject": "Neues LLM-Projekt",
+        "latexProject": "Neues LaTeX-Projekt",
         "cloudHint": "Virtuelle Maschinen, Netze und Speicher in OpenStack.",
         "workspacesHint": "JupyterLab und VS Code im Browser, auf CPU und, je nach Budget, GPU; Dateien und Umgebung gehören zum Projekt.",
         "llmHint": "LLM-Tokens für Chat, API und VS Code, ein gemeinsamer Topf für alle Mitglieder.",
+        "latexHint": "LaTeX-Dokumente gemeinsam in Overleaf schreiben, mit Übersetzungszeit und, je nach Budget, KI im Editor.",
         "heading_cloud": "Cloud-Projekte",
         "heading_workspaces": "Workspace-Projekte",
         "heading_llm": "LLM-Projekte",
+        "heading_latex": "LaTeX-Projekte",
         "noBudget": "Kein Budget bietet gerade Ressourcen für diesen Bereich an.",
         "none": "Keine Projekte in diesem Bereich.",
         "filter_all": "Alle ({{count}})",
         "filter_cloud": "Cloud ({{count}})",
         "filter_workspaces": "Workspaces ({{count}})",
         "filter_llm": "LLM ({{count}})",
+        "filter_latex": "LaTeX ({{count}})",
         "newTitle_cloud": "Neues Cloud-Projekt",
         "newTitle_workspaces": "Neues Workspace-Projekt",
-        "newTitle_llm": "Neues LLM-Projekt"
+        "newTitle_llm": "Neues LLM-Projekt",
+        "newTitle_latex": "Neues LaTeX-Projekt"
     },
     "resourceSections": {
         "quota": "Kontingente",
@@ -1337,6 +1361,7 @@
             "openstack": "In OpenStack öffnen",
             "start": "Workspace starten",
             "keys": "Schlüssel anzeigen",
+            "overleaf": "Overleaf öffnen",
             "decide": "Entscheiden",
             "adopt": "Übernehmen",
             "edit": "Bearbeiten",
@@ -1354,6 +1379,7 @@
             "openstack": "das Projekt im OpenStack-Dashboard",
             "start": "JupyterLab oder VS Code im Browser",
             "keys": "API-Schlüssel für die Sprachmodelle",
+            "overleaf": "LaTeX-Dokumente des Projekts im Browser bearbeiten",
             "decide": "Antrag genehmigen oder ablehnen",
             "adopt": "das importierte Projekt übernehmen",
             "edit": "Zweck, Ressourcen, Laufzeit, Mitglieder",
@@ -1384,6 +1410,7 @@
             "cloud": "Cloud",
             "workspaces": "Workspace",
             "llm": "Sprachmodell",
+            "latex": "LaTeX",
             "none": "Projekt"
         },
         "until": "bis {{date}}",
@@ -1422,6 +1449,7 @@
         "heading_cloud": "Meine Projekte · Cloud",
         "heading_workspaces": "Meine Projekte · Workspaces",
         "heading_llm": "Meine Projekte · Sprachmodelle",
+        "heading_latex": "Meine Projekte · LaTeX",
         "headingHint": "Details und Einstellungen öffnen sich beim Klick auf den Namen eines Projekts.",
         "viewLabel": "Ansicht",
         "viewCards": "Kacheln",
@@ -1464,6 +1492,7 @@
                 "workspaces": "Workspaces",
                 "gpu": "GPU",
                 "llm": "Sprachmodelle",
+                "latex": "LaTeX",
                 "free": "Freigaben"
             },
             "gpuClass": "Klasse",

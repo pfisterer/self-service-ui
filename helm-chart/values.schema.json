@@ -66,6 +66,7 @@
         "groupsUpstream": { "type": "string" },
         "notificationsBaseUrl": { "type": "string" },
         "notificationsUpstream": { "type": "string" },
+        "overleafUrl": { "type": "string" },
         "llmUpstream": { "type": "string" },
         "llmHost": { "type": "string" }
       }

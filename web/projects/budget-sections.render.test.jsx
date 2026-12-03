@@ -6,7 +6,7 @@ import i18n from '/i18n/index.js';
 
 // BudgetResourceSections (new layout): an open section shows its quantities. Mantine's Collapse opens with "expanded"; with any other prop the section stayed shut although its chevron said open.
 
-const { BudgetResourceSections } = await import('/projects/component-budget-sections.jsx');
+const { BudgetResourceSections, SECTION_IDS, sectionOf } = await import('/projects/component-budget-sections.jsx');
 
 afterEach(cleanup);
 
@@ -21,5 +21,13 @@ describe('BudgetResourceSections', () => {
         expect(screen.getByText('Cores').closest('[aria-hidden="true"]')).toBeNull();
         fireEvent.click(header);
         expect(header.getAttribute('aria-expanded')).toBe('false');
+    });
+});
+
+describe('sectionOf', () => {
+    it('puts LaTeX resources into a section of their own, its availability with the others', () => {
+        expect(sectionOf({ id: 'latex-compile-seconds', area: 'latex', kind: 'rate' })).toBe('latex');
+        expect(sectionOf({ id: 'latex-ai', area: 'latex', kind: 'bool' })).toBe('free');
+        expect(SECTION_IDS).toContain('latex');
     });
 });

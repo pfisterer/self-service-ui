@@ -5,16 +5,16 @@ import { Badge, Box, Checkbox, Collapse, Group, Paper, Stack, Table, Text, Unsty
 import { ResourceBar } from './component-common.jsx';
 import { UNLIMITED_QUOTA, gpuClassResource, isAvailability, kindOfResource, resourceName } from './util-project.jsx';
 
-// BudgetResourceSections (new layout) is a budget's resources in sections — Cloud, Workspaces, GPU, Sprachmodelle, Freigaben — each folded to one line that sums it up. Every quantity is one bar of two tones (what is used, and what is handed out but not used), the GPU classes one small table, the availabilities chips. Rows nothing is granted, handed out or used of are left out unless "leere Zeilen anzeigen" is ticked.
+// BudgetResourceSections (new layout) is a budget's resources in sections — Cloud, Workspaces, GPU, Sprachmodelle, LaTeX, Freigaben — each folded to one line that sums it up. Every quantity is one bar of two tones (what is used, and what is handed out but not used), the GPU classes one small table, the availabilities chips. Rows nothing is granted, handed out or used of are left out unless "leere Zeilen anzeigen" is ticked.
 
-export const SECTION_IDS = ['cloud', 'workspaces', 'gpu', 'llm', 'free'];
+export const SECTION_IDS = ['cloud', 'workspaces', 'gpu', 'llm', 'latex', 'free'];
 
 // sectionOf sorts a resource into its section.
 export function sectionOf(r) {
     if (isAvailability(r)) return 'free';
     if (gpuClassResource(r)) return 'gpu';
     const kind = kindOfResource(r);
-    return kind === 'cloud' || kind === 'workspaces' || kind === 'llm' ? kind : 'cloud';
+    return ['cloud', 'workspaces', 'llm', 'latex'].includes(kind) ? kind : 'cloud';
 }
 
 // barFigures are a quantity's numbers on a budget, as NodeUsageBars (component-common.jsx) takes them from the server's rollup.

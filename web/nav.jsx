@@ -5,6 +5,7 @@ import { useGroupsMe } from '/groups/use-groups-me.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { useDnsPolicyStatus } from '/dyndns/use-policy.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
+import { useLatexArea } from '/latex-area.jsx';
 import { navSectionsV2 } from '/nav-v2.js';
 
 // The whole navigation as data, in one place: the header renders it two ways
@@ -40,12 +41,14 @@ export function useNav() {
     const { hasPolicy, adminEvents, ownEvents } = useDnsPolicyStatus();
     // Which of the AI service's areas are visible, and how (ai-areas.jsx, shared with the footer).
     const { llm, workspaces, llmArea } = useAiAreasVisible();
+    // The LaTeX area the same way, from the viewer's projects and the budgets in reach (latex-area.jsx).
+    const latexArea = useLatexArea();
     // Only for whoever maintains a group (or admins), as the role provider answers.
     const groups = useGroupsMe();
 
     // The new layout (gate ui-v2): its own, shorter menu (nav-v2.js); the classic one below otherwise.
     const sections = uiV2 ? navSectionsV2(t, {
-        cloudProjects: cloudProjectsEnabled, dnsZones: dnsZonesEnabled, workspaces, llmArea, llm,
+        cloudProjects: cloudProjectsEnabled, dnsZones: dnsZonesEnabled, workspaces, llmArea, latexArea, llm,
         isRoot, pending, hasBudgets, canRequestBudgets, hasPolicy, adminEvents, ownEvents, groupsVisible: !!groups.visible,
     }) : [
         { id: 'home', label: t('nav.home'), href: '/', items: [] },
@@ -96,6 +99,8 @@ export function useNav() {
                 llm.isAdmin && { label: t('nav.llmModels'), href: '/llm/models' },
             ].filter(Boolean),
         } : llmArea === 'offer' && { id: 'llm', label: t('nav.llm'), base: '/llm', items: [{ label: t('nav.projects'), href: '/llm/projects' }] },
+        // LaTeX (Overleaf): its projects, for whoever has one or may get one from a budget in reach; the editor itself opens from each project ("Overleaf öffnen").
+        cloudProjectsEnabled && latexArea && { id: 'latex', label: t('nav.latex'), base: '/latex', items: [{ label: t('nav.projects'), href: '/latex/projects' }] },
         dnsZonesEnabled && {
             id: 'dyndns',
             label: t('nav.dnsZones'),

@@ -43,6 +43,8 @@ import { ClientProvider } from './providers/client.jsx';
 // inside the latter) load as separate chunks only when their route is visited.
 const CloudSection = lazy(() =>
     import('./projects/projects.jsx').then(m => ({ default: m.CloudSection })));
+const LatexSection = lazy(() =>
+    import('./projects/projects.jsx').then(m => ({ default: m.LatexSection })));
 const BudgetsSection = lazy(() =>
     import('./projects/projects.jsx').then(m => ({ default: m.BudgetsSection })));
 const ProjectsStart = lazy(() =>
@@ -167,6 +169,7 @@ function AppRoutes() {
                     {dnsZonesEnabled && <Route path="/dyndns" component={DynamicDnsManagement} nest />}
                     {cloudProjectsEnabled && <Route path="/cloud" component={CloudSection} nest />}
                     {cloudProjectsEnabled && <Route path="/budgets" component={BudgetsSection} nest />}
+                    {cloudProjectsEnabled && <Route path="/latex" component={LatexSection} nest />}
                     {/* The start page for a project of an area (/projects/start?for=…). */}
                     {cloudProjectsEnabled && <Route path="/projects" component={ProjectsStart} nest />}
                     {llmEnabled && <Route path="/llm" component={LlmManagement} nest />}

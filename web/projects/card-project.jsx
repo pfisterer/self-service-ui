@@ -6,6 +6,7 @@ import { useAuth } from '/providers/auth.jsx';
 import { useTranslation } from 'react-i18next';
 import { Link } from 'wouter';
 import { useProjectConfig } from './projects.jsx';
+import { overleafUrl } from '/features.js';
 import { formatDate } from '../format-date.js';
 import { ProjectResources } from './component-project-resources.jsx';
 import { LlmLimitHints } from './component-llm-limits.jsx';
@@ -82,6 +83,8 @@ export function ProjectCard({ node, resources, perspective = 'owner', onAction, 
     const releasable = holder || (allocations.length > 0 && allocations.every(a => managesAllocation(a, managedIds, isRoot)));
     // An LLM project that is still in use: say when its limits keep it from working (no tokens, rates too low).
     const llmHints = projectKinds(node, resources).includes('llm') && !isRetired(node) && !isRejected && !deletionRequested(node);
+    // A LaTeX project that runs is worked on in Overleaf (overleafUrl from the UI's configuration, else no link).
+    const overleaf = overleafUrl && (node.status === 'approved' || node.status === 'change_pending') && !deletionRequested(node) && projectKinds(node, resources).includes('latex') ? overleafUrl : null;
 
     // What OpenStack measures where that exceeds the limit above. This is the
     // number the budget is actually charged, so leaving it off turns the
@@ -329,6 +332,11 @@ export function ProjectCard({ node, resources, perspective = 'owner', onAction, 
                 {start && (
                     <Button fullWidth mt="xs" variant="filled" size="xs" component={Link} href={start}>
                         <Play size="13" style={{ marginRight: 4 }} />{t('projects.actions.startWorkspace')}
+                    </Button>
+                )}
+                {overleaf && (
+                    <Button fullWidth mt="xs" variant="filled" size="xs" component="a" href={overleaf} target="_blank" rel="noopener noreferrer">
+                        <ExternalLink size="13" style={{ marginRight: 4 }} />{t('projects.actions.openOverleaf')}
                     </Button>
                 )}
             </Card.Section>

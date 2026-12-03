@@ -28,6 +28,10 @@ describe('tileActions', () => {
 
     it('shows the keys of an LLM project', () => {
         expect(tileActions({ kind: 'llm', can: OWNER, keys: true }).primary).toBe('keys');
+        // A LaTeX project opens in Overleaf, where its URL is configured; without one it is edited like any other.
+        expect(tileActions({ kind: 'latex', can: OWNER, overleaf: 'https://latex.example' }).primary).toBe('overleaf');
+        expect(tileActions({ kind: 'latex', can: OWNER }).primary).toBe('edit');
+        expect(tileActions({ kind: 'cloud', can: OWNER, overleaf: 'https://latex.example' }).primary).toBe('edit');
     });
 
     it('offers the models and limits of an LLM project to those who may change it, in the menu and so in the side panel\'s "Mehr"', () => {

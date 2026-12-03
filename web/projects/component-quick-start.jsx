@@ -41,7 +41,7 @@ export function QuickStartButton({ area, budgets, scope, myProjects }) {
                 start_when: 'now',
                 allocations,
             });
-            // The LLM and Workspaces menus appear once the viewer is a member of a project of the area (useAiAreasVisible): ask the AI service again.
+            // The LLM and Workspaces menus appear once the viewer is a member of a project of the area (useAiAreasVisible): ask the AI service again; the LaTeX menu follows the viewer's projects (useLatexArea).
             await Promise.all([projectKeys.mine(), llmKeys.me()].map(queryKey => queryClient.invalidateQueries({ queryKey })));
             setOpened(false);
             navigate(`~${AREA_PROJECTS[area]}${project?.id ? `?project=${encodeURIComponent(project.id)}` : ''}`);

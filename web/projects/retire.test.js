@@ -23,6 +23,18 @@ describe('releaseConsequences', () => {
         expect(out.some(s => s.includes('OpenStack'))).toBe(false);
     });
 
+    it('ends a LaTeX project alone at once, with nothing deleted later and the budget freed', () => {
+        const out = releaseConsequences(t, 'de', afterGrace, { cloud: false, lab: false, llm: false, latex: true });
+        expect(out).toEqual([t('projects.retire.endsNow'), t('projects.retire.endsLatex'), t('projects.retire.chargeNothingNow')]);
+    });
+
+    it('names LaTeX beside the other parts of a project', () => {
+        const out = releaseConsequences(t, 'de', afterGrace, { cloud: false, lab: false, llm: true, latex: true });
+        expect(out).toContain(t('projects.retire.endsLatex'));
+        expect(out).toContain(t('projects.retire.deletedAfter', { count: 30, what: t('projects.retire.what.llm') }));
+        expect(out).toContain(t('projects.retire.chargeUntilGone'));
+    });
+
     it('tells each part apart when only some go by themselves', () => {
         const out = releaseConsequences(t, 'de', { ...afterGrace, delete: 'on-request' }, { cloud: true, lab: true, llm: false });
         expect(out).toContain(t('projects.retire.keptOnRequest', { what: t('projects.retire.what.cloud') }));

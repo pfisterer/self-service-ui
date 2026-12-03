@@ -35,6 +35,14 @@
             "b": "OpenAI-compatible endpoint for VS Code and your own programs",
             "c": "Prompts are neither logged nor passed on",
             "open": "Open the LLM Service"
+        },
+        "latex": {
+            "title": "LaTeX",
+            "lead": "Write LaTeX documents together in the browser, with Overleaf.",
+            "a": "Work on theses, papers and lecture notes together",
+            "b": "Compiled on DHBW servers, nothing to install",
+            "c": "Depending on the budget, with an AI assistant in the editor",
+            "open": "Open the LaTeX projects"
         }
     },
     "acme": "Certificates for the names handed out here come <1>only from the DHBW ACME server</1> (<2>{{host}}</2>); public CAs such as Let's Encrypt do not work for them. The server is free, has no rate limits and also issues certificates for services reachable only inside the DHBW network."

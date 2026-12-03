@@ -15,7 +15,7 @@ export function ProjectLink() {
     const config = useProjectConfig();
     const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => api.listMine(), enabled: !!api && !!projectId });
     if (projectId && (!api || !config || mine.isPending)) return <Loading />;
-    const to = linkTarget({ params, mine: mine.data?.items ?? [], resources: config?.resources ?? [], sections: { cloud: cloudProjectsEnabled, workspaces: llmEnabled, llm: llmEnabled } });
+    const to = linkTarget({ params, mine: mine.data?.items ?? [], resources: config?.resources ?? [], sections: { cloud: cloudProjectsEnabled, workspaces: llmEnabled, llm: llmEnabled, latex: cloudProjectsEnabled } });
     // "~" leaves the /projects nest: the target is an address of the whole app.
     return <Redirect to={`~${to}`} replace />;
 }

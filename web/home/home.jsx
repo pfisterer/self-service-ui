@@ -1,11 +1,12 @@
 import { Link } from 'wouter';
 import { Container, Stack, Title, Text, Paper, Button, ThemeIcon, SimpleGrid, List, Group } from '@mantine/core';
-import { Globe, ShieldCheck, ArrowRight, FolderKanban, Sparkles, SquareTerminal } from 'lucide-react';
+import { Globe, ShieldCheck, ArrowRight, FolderKanban, Sparkles, SquareTerminal, FileText } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 import { cloudProjectsEnabled, dnsZonesEnabled } from '/features.js';
 import { hasWorkspaces } from '/gpu/access.js';
 import { useLlmMe } from '/llm/use-llm-me.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
+import { useLatexArea } from '/latex-area.jsx';
 
 // First-run friendly landing page: what this portal offers, one card per
 // service, each with the one button that gets someone started there. Most
@@ -30,6 +31,8 @@ export function Home() {
     const withLlm = !!llmMe && (hasAccess || offered.includes('llm'));
     // Like the menu: member of a project with workspaces (or admin), or a budget in reach offers one.
     const withWorkspaces = !!llmMe && (hasWorkspaces(llmMe, isAdmin) || offered.includes('workspaces'));
+    // Like the menu: with a LaTeX project, or with a budget in reach to get one (latex-area.jsx).
+    const withLatex = !!useLatexArea();
 
     const services = [
         cloudProjectsEnabled && {
@@ -49,6 +52,12 @@ export function Home() {
             icon: Sparkles,
             color: 'grape',
             to: hasAccess ? '/llm/overview' : '/llm/projects',
+        },
+        withLatex && {
+            key: 'latex',
+            icon: FileText,
+            color: 'indigo',
+            to: '/latex/projects',
         },
         dnsZonesEnabled && {
             key: 'dns',

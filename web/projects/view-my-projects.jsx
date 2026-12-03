@@ -32,7 +32,7 @@ import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
 import { COLOR, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
-// MyProjectsView lists the projects of one area (cloud, workspaces, llm) the
+// MyProjectsView lists the projects of one area (cloud, workspaces, llm, latex) the
 // signed-in user owns or shares, and lets them request new ones, propose changes
 // and release finished projects; below them the budgets offering that area.
 // Each section of the menu shows its own (see nav.jsx). A project of several

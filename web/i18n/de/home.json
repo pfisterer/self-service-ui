@@ -35,6 +35,14 @@
             "b": "OpenAI-kompatibler Endpunkt für VS Code und eigene Programme",
             "c": "Prompts werden nicht protokolliert und nicht weitergegeben",
             "open": "Zum LLM-Dienst"
+        },
+        "latex": {
+            "title": "LaTeX",
+            "lead": "LaTeX-Dokumente gemeinsam im Browser schreiben, mit Overleaf.",
+            "a": "Abschlussarbeiten, Artikel und Skripte zusammen bearbeiten",
+            "b": "Übersetzen auf Servern der DHBW, ohne eigene Installation",
+            "c": "Je nach Budget mit KI-Assistent im Editor",
+            "open": "Zu den LaTeX-Projekten"
         }
     },
     "acme": "Zertifikate für die hier vergebenen Namen kommen <1>nur vom ACME-Server der DHBW</1> (<2>{{host}}</2>), öffentliche CAs wie Let's Encrypt funktionieren dafür nicht. Der Server ist kostenlos, hat keine Rate-Limits und stellt auch Zertifikate für Dienste aus, die nur im DHBW-Netz erreichbar sind."

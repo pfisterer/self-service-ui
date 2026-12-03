@@ -14,6 +14,7 @@ export const PROJECT_FILTERS = [
     { kind: 'cloud', path: '/projects/cloud' },
     { kind: 'workspaces', path: '/projects/workspaces' },
     { kind: 'llm', path: '/projects/llm' },
+    { kind: 'latex', path: '/projects/latex' },
 ];
 
 export const OFFERS_PATH = '/projects/offers';
@@ -21,14 +22,14 @@ export const TLS_PATH = '/dyndns/tls';
 // DNS_ADMIN_PATH is the zones' administration in the new layout: under "Verwaltung", with the other things few people need.
 export const DNS_ADMIN_PATH = '/admin/dns/administration';
 
-// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
+// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the LaTeX area (latexArea, the same values, latex-area.jsx; it has no tools of its own, only its filter), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
 export function navSectionsV2(t, ctx) {
     const {
-        cloudProjects = false, dnsZones = false, workspaces = false, llmArea = false, llm = {},
+        cloudProjects = false, dnsZones = false, workspaces = false, llmArea = false, latexArea = false, llm = {},
         isRoot = false, pending = 0, hasBudgets = false, canRequestBudgets = false,
         hasPolicy = false, adminEvents = 0, ownEvents = 0, groupsVisible = false,
     } = ctx || {};
-    const shows = { all: true, cloud: true, workspaces: !!workspaces, llm: !!llmArea };
+    const shows = { all: true, cloud: true, workspaces: !!workspaces, llm: !!llmArea, latex: !!latexArea };
     const sections = [
         cloudProjects && {
             id: 'projects',
@@ -97,6 +98,8 @@ const MOVED = [
     ['/cloud', '/projects/cloud', true],
     ['/workspaces/projects', '/projects/workspaces', false],
     ['/llm/projects', '/projects/llm', false],
+    ['/latex/projects', '/projects/latex', false],
+    ['/latex', '/projects/latex', true],
     ['/workspaces/gpus', '/admin/workspaces/gpus', false],
     ['/llm/fleet', '/admin/llm/fleet', false],
     ['/llm/models', '/admin/llm/models', false],

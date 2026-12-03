@@ -39,14 +39,15 @@ export function RetireModal({ opened, onClose, onDone, node, mode = 'release' })
     const offerDelete = mode === 'release' && deletesOnRequest(retirement) && !immediately;
     const deleting = mode === 'delete' || deleteNow || immediately;
 
-    // A workspaces or LLM project lives at the AI service instead of OpenStack; a project may have both. A project holding nothing is told the cloud's story, as before.
+    // A workspaces or LLM project lives at the AI service instead of OpenStack, a LaTeX one in Overleaf; a project may have several. A project holding nothing is told the cloud's story, as before.
     const kinds = projectKinds(node, config?.resources);
     const cloud = kinds.length === 0 || kinds.includes('cloud');
     const lab = kinds.includes('workspaces');
     const llm = kinds.includes('llm');
+    const latex = kinds.includes('latex');
     const consequences = deleting
-        ? [cloud && t('projects.retire.deleteWhat'), lab && t('projects.retire.deleteWorkspaces'), llm && t('projects.retire.deleteKeys'), t('projects.retire.deleteAfter')].filter(Boolean)
-        : releaseConsequences(t, i18n.language, retirement, { cloud, lab, llm });
+        ? [cloud && t('projects.retire.deleteWhat'), lab && t('projects.retire.deleteWorkspaces'), llm && t('projects.retire.deleteKeys'), latex && t('projects.retire.endsLatex'), t('projects.retire.deleteAfter')].filter(Boolean)
+        : releaseConsequences(t, i18n.language, retirement, { cloud, lab, llm, latex });
 
     return (
         <ConfirmModal
@@ -77,18 +78,21 @@ export function RetireModal({ opened, onClose, onDone, node, mode = 'release' })
 // releaseConsequences: what deleting a project leads to here, one sentence per
 // step — it ends at once, what that means for each of its parts, when it is
 // deleted for good, and what it costs its budget meanwhile.
-export function releaseConsequences(t, language, r, { cloud, lab, llm }) {
+export function releaseConsequences(t, language, r, { cloud, lab, llm, latex = false }) {
     const out = [t('projects.retire.endsNow')];
     if (cloud) out.push(t(r.archive ? 'projects.retire.archive' : 'projects.retire.noArchive'));
     if (lab) out.push(t('projects.retire.endsWorkspaces'));
     if (llm) out.push(t('projects.retire.endsKeys'));
+    // LaTeX: its limits in Overleaf end; nothing of it is deleted later here.
+    if (latex) out.push(t('projects.retire.endsLatex'));
 
     // When each part goes for good: OpenStack by the reconciler's mode, the Lab/AI part by its own grace days.
     const cloudDays = r.delete === 'after-grace' ? (r.deleteGraceDays || 30) : 0;
     const labDays = r.aiaasDeleteGraceDays || 0;
     const parts = [cloud && 'cloud', lab && 'workspaces', llm && 'llm'].filter(Boolean);
     const timed = (p) => (p === 'cloud' ? cloudDays : labDays) > 0;
-    if (parts.every(timed)) {
+    // No parts (a LaTeX project alone): nothing is deleted later.
+    if (parts.length > 0 && parts.every(timed)) {
         const count = Math.max(...parts.map(p => (p === 'cloud' ? cloudDays : labDays)));
         out.push(t('projects.retire.deletedAfter', { count, what: listOf(language, parts.map(p => t(`projects.retire.what.${p}`))) }));
     } else {
@@ -101,7 +105,8 @@ export function releaseConsequences(t, language, r, { cloud, lab, llm }) {
     }
 
     // The budget: a deleted project keeps holding it until it is gone for good (released is charged), an archived one only its storage; deleting it for good at once frees it.
-    if (!cloud) out.push(t(r.chargeReleased ? 'projects.retire.chargeUntilGone' : 'projects.retire.chargeNothingNow'));
+    if (parts.length === 0) out.push(t('projects.retire.chargeNothingNow'));
+    else if (!cloud) out.push(t(r.chargeReleased ? 'projects.retire.chargeUntilGone' : 'projects.retire.chargeNothingNow'));
     else if (r.archive) out.push(t(r.chargeArchived ? 'projects.retire.chargeStorage' : 'projects.retire.chargeNothing'));
     else if (r.chargeReleased) out.push(t('projects.retire.chargeUntilGone'));
     return out;

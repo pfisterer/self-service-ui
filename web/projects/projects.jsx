@@ -83,7 +83,7 @@ function ProjectsShell({ page, children }) {
     );
 }
 
-// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects).
+// AreaProjects is the project list of one area, for the sections Workspaces, LLM and LaTeX (mounted there under /projects).
 export function AreaProjects({ area }) {
     return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} /></ProjectsShell>;
 }
@@ -101,6 +101,16 @@ export function CloudSection() {
                 <Route><Redirect to="/projects" replace /></Route>
             </Switch>
         </ProjectsShell>
+    );
+}
+
+// LatexSection (/latex): the LaTeX projects; the editor is Overleaf, opened from each project.
+export function LatexSection() {
+    return (
+        <Switch>
+            <Route path="/projects"><AreaProjects area="latex" /></Route>
+            <Route><Redirect to="/projects" replace /></Route>
+        </Switch>
     );
 }
 

@@ -33,6 +33,9 @@ export const groupsEnabled = Boolean(window?.appconfig?.groupsBaseUrl);
 // The notification service (pfisterer/notifications), reached through this UI's proxy: its settings page in the account menu and the bell in the header (notifications/bell.jsx). Empty notificationsBaseUrl leaves both out.
 export const notificationsEnabled = Boolean(window?.appconfig?.notificationsBaseUrl);
 
+// Overleaf, where the LaTeX projects are worked on: the link "Overleaf öffnen" on a LaTeX project and in the LaTeX section. Empty leaves it out; the LaTeX area itself comes from the catalogue of the projects API (resources of area latex), not from here.
+export const overleafUrl = window?.appconfig?.overleafUrl || '';
+
 // At least one API has to be there for a token to be issuable at all.
 export const apiTokensEnabled = dnsZonesEnabled || cloudProjectsEnabled || llmEnabled;
 

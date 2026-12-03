@@ -50,6 +50,19 @@ describe('quick start', () => {
         const scoped = [{ ...tokens, default: 2 }, { ...rpm, default: 60 }];
         expect(quickStartWant([budget, pool, { ...budget, id: 'x', auto_approve: null }], scoped, mine(60))).toEqual({ 'llm-mtokens': 8, 'llm-rpm': 60 });
     });
+    it('gives a LaTeX project the compile time a budget grants at once; the AI in the editor is an availability and comes with its default', () => {
+        const compile = { id: 'latex-compile-seconds', kind: 'rate', area: 'latex', default: 180, max: 600 };
+        const ai = { id: 'latex-ai', kind: 'bool', area: 'latex', default: 1 };
+        const latex = { id: 'l', status: 'approved', limit: { 'latex-compile-seconds': 300, 'latex-ai': 1 }, usage: {}, auto_approve: { per_requester_limit: { 'latex-compile-seconds': 240, 'latex-ai': 1 } } };
+        const latexPool = { id: 'lp', status: 'approved', limit: { 'latex-compile-seconds': 600 }, usage: {}, auto_approve: {} };
+        expect(quickStartWant([latex], [compile, ai], [])).toEqual({ 'latex-compile-seconds': 240 });
+        // A rate is not added up over budgets, and a pool gives only the default.
+        expect(quickStartWant([latex, latexPool], [compile], [])).toEqual({ 'latex-compile-seconds': 240 });
+        expect(quickStartWant([latexPool], [compile], [])).toEqual({ 'latex-compile-seconds': 180 });
+        // "Meine Ressourcen": the largest rate one budget gives at once (the pool's room), not a sum.
+        expect(offerTotals([latex, latexPool], [compile], [])['latex-compile-seconds']).toEqual({ now: 600, ask: 600 });
+        expect(offerTotals([latex, { ...latex, id: 'l2' }], [compile], [])['latex-compile-seconds']).toEqual({ now: 240, ask: 300 });
+    });
     it('creates only what is granted at once', () => {
         const plan = { parts: [{ budget_id: 'b', limit: { a: 5, b: 1 }, auto_approved: { a: 5 }, termination_date: '2027-01-01' }, { budget_id: 'c', limit: { a: 3 }, auto_approved: {} }] };
         expect(quickStartAllocations(plan)).toEqual([{ budget_id: 'b', limit: { a: 5 }, termination_date: '2027-01-01' }]);

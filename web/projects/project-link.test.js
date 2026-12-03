@@ -10,6 +10,11 @@ describe('linkTarget', () => {
         expect(linkTarget({ params: p('project=p_1'), mine, resources: RES, sections: { cloud: true } })).toBe('/cloud/projects?project=p_1');
         expect(linkTarget({ params: p('project=p_1'), mine, resources: RES, sections: { workspaces: true } })).toBe('/workspaces/projects?project=p_1');
     });
+    it('opens a LaTeX project in the LaTeX list', () => {
+        const res = [...RES, { id: 'latex-compile-seconds', area: 'latex', kind: 'rate' }];
+        const mine = [{ id: 'p_3', limit: { 'latex-compile-seconds': 180 } }];
+        expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true, latex: true } })).toBe('/latex/projects?project=p_3');
+    });
     it('opens every other node in Budgets', () => {
         expect(linkTarget({ params: p('project=p_2'), mine: [], sections: { cloud: true } })).toBe('/budgets/p_2');
         expect(linkTarget({ params: p('budget=b_1') })).toBe('/budgets/b_1');

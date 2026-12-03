@@ -8,6 +8,7 @@ import { formatDate } from '../format-date.js';
 import { useProjectConfig } from './projects.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
+import { overleafUrl } from '/features.js';
 import { MemberSummary, PersonBadge } from './component-common.jsx';
 import { AttributesView, hasAttributes } from './component-node-attributes.jsx';
 import { AllocationList, allocationNode } from './component-allocations.jsx';
@@ -50,8 +51,10 @@ export function useTileModel(node, ctx) {
     const releasable = holder || (allocations.length > 0 && allocations.every(a => managesAllocation(a, managedIds, isRoot)));
     const openstackUrl = openstackProjectUrl(config?.openstackDashboardUrl, node);
     const usage = !!openstackSide(node).external_id;
+    // A LaTeX project is worked on in Overleaf, once it runs (overleafUrl from the UI's configuration, else no link).
+    const overleaf = overleafUrl && (node.status === 'approved' || node.status === 'change_pending') && !deletionRequested(node) ? overleafUrl : null;
     const actions = tileActions({
-        kind, can, openstackUrl, start, keys: kind === 'llm' && llmArea === 'member' && node.status === 'approved',
+        kind, can, openstackUrl, start, keys: kind === 'llm' && llmArea === 'member' && node.status === 'approved', overleaf,
         jobs: !!jobsHref, llm: projectKinds(node, allResources).includes('llm'), decide: !!decideOn, releasable, usage, memberView,
     });
     const limit = node.limit || {};
@@ -76,7 +79,7 @@ export function useTileModel(node, ctx) {
     // The purpose, unless it already is the title (a project without a name is called by its purpose).
     const description = node.reason && node.reason !== title ? node.reason : '';
     return {
-        node, kind, kinds, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, start, jobsHref,
+        node, kind, kinds, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref,
         owner: ownerEmail(node), allocations, summary: resourceSummaryText(t, resources, limit),
     };
 }
@@ -85,12 +88,13 @@ export function useTileModel(node, ctx) {
 export function useTileActs(model, { onAction, onOpen }) {
     const [, navigate] = useLocation();
     const clipboard = useClipboard({ timeout: 1500 });
-    const { node, decideOn, openstackUrl, start, jobsHref } = model;
+    const { node, decideOn, openstackUrl, overleaf, start, jobsHref } = model;
     const run = (id) => {
         switch (id) {
             case 'openstack': window.open(openstackUrl, '_blank', 'noopener'); break;
             case 'start': navigate(`~/workspaces${start}`); break;
             case 'keys': navigate('~/llm/keys'); break;
+            case 'overleaf': window.open(overleaf, '_blank', 'noopener'); break;
             case 'jobs': navigate(`~${jobsHref}`); break;
             case 'decide': onAction?.('decide', decideOn ? allocationNode(decideOn, node) : node); break;
             case 'edit': onAction?.('change', node); break;

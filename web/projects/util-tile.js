@@ -2,7 +2,7 @@
 
 import { USAGE_HIGH, UNLIMITED_QUOTA, isAvailability, resourcesOfKinds } from './util-project.jsx';
 
-// tileKind is the kind the tile speaks for: the filter of the page when the project is of that kind, else the first kind the project is (cloud, workspaces, llm), else null (a project that holds nothing yet).
+// tileKind is the kind the tile speaks for: the filter of the page when the project is of that kind, else the first kind the project is (cloud, workspaces, llm, latex), else null (a project that holds nothing yet).
 export function tileKind(kinds, filter) {
     if (filter && filter !== 'all' && kinds.includes(filter)) return filter;
     return kinds[0] ?? null;
@@ -17,21 +17,23 @@ export const LIMITS_TAB = 'resources-llm';
 //   openstackUrl  where the project opens in OpenStack, else null
 //   start         where a workspace of it starts, else null
 //   keys          whether the viewer has LLM keys to show (an LLM project they work in)
+//   overleaf      where a LaTeX project is worked on (Overleaf), else null
 //   jobs          whether the project allows batch jobs
 //   llm           whether the project has LLM resources (models, tokens, rate limits), whatever kind the tile speaks for
 //   decide        whether a decision of the viewer waits on it
 //   releasable    whether the viewer may give the whole project back (holders, or managers of every paying budget)
 //   usage         whether a consumption history exists (a cloud project)
 //   memberView    whether the viewer only works in it (no history, no members list)
-// It returns { primary, secondary, menu }: primary and secondary are action ids or null, menu a list of { id, danger }. The ids: openstack, start, keys, decide, adopt, edit, details, usage, jobs, limits, members, history, link, release, delete-for-good.
+// It returns { primary, secondary, menu }: primary and secondary are action ids or null, menu a list of { id, danger }. The ids: openstack, start, keys, overleaf, decide, adopt, edit, details, usage, jobs, limits, members, history, link, release, delete-for-good.
 export function tileActions(facts) {
-    const { kind, can = {}, openstackUrl = null, start = null, keys = false, jobs = false, llm = false, decide = false, releasable = false, usage = false, memberView = false } = facts || {};
+    const { kind, can = {}, openstackUrl = null, start = null, keys = false, overleaf = null, jobs = false, llm = false, decide = false, releasable = false, usage = false, memberView = false } = facts || {};
     const editOrDetails = can.change ? 'edit' : 'details';
     // What the project is for, by kind: the one thing most people come for.
     const own = kind === 'cloud' && openstackUrl ? 'openstack'
         : kind === 'workspaces' && start ? 'start'
             : kind === 'llm' && keys ? 'keys'
-                : null;
+                : kind === 'latex' && overleaf ? 'overleaf'
+                    : null;
     // A decision that waits on the viewer comes first: it is why they look at the tile.
     const primary = decide ? 'decide' : can.adopt ? 'adopt' : own ?? editOrDetails;
     const secondary = primary === editOrDetails ? (usage ? 'usage' : null) : editOrDetails;

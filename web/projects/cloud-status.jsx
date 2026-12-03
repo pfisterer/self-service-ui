@@ -16,7 +16,7 @@ import { featureOn, UI_V2 } from './feature-gates.js';
 //              running budgets; somebody who only draws from them finds them
 //              on "My Projects", and the entry is left out (see nav.jsx).
 //   canRequestBudgets whether a budget offered to the user takes sub-budget requests (allow_sub_budget_requests): the budget view is where those are made and followed, so the entry is shown for them too.
-//   offered    the kinds (cloud, workspaces, llm) a budget in reach (managed, or
+//   offered    the kinds (cloud, workspaces, llm, latex) a budget in reach (managed, or
 //              one the user may request from) offers resources of. Without one,
 //              the LLM or workspace section has nothing to offer somebody who has
 //              no project there: the way to a project would lead nowhere.

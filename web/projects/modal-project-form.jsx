@@ -180,7 +180,7 @@ function RaiseBudgetOffer({ plan, resources, chainComplete, onRaise, compact = f
 // shown and changeable before it is sent) or paid by one budget picked here, as
 // before; opened from a budget's card it is that budget.
 //
-// initialKind: the kind of a new project ('cloud', 'workspaces', 'llm', see
+// initialKind: the kind of a new project ('cloud', 'workspaces', 'llm', 'latex', see
 // PROJECT_KINDS) — the list's filter when it was opened from there. The kind
 // decides which budgets and resources the form offers; a project is of the
 // kind whose resources it holds, so changing one keeps to the kinds it is
@@ -700,8 +700,10 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const memberKinds = kindsFor(kind);
     const withAi = isLab(memberKinds);
     const aiOnly = withAi && !memberKinds.includes('cloud');
-    const accessKey = aiOnly ? 'accessAiaas' : withAi ? 'accessBoth' : 'access';
-    const adminsHintKey = aiOnly ? 'adminsHintAiaas' : withAi ? 'adminsHintBoth' : 'adminsHint';
+    // A LaTeX project alone: its members work in Overleaf, nothing in OpenStack or the AI service.
+    const latexOnly = memberKinds.length > 0 && memberKinds.every(k => k === 'latex');
+    const accessKey = latexOnly ? 'accessLatex' : aiOnly ? 'accessAiaas' : withAi ? 'accessBoth' : 'access';
+    const adminsHintKey = latexOnly ? 'adminsHintLatex' : aiOnly ? 'adminsHintAiaas' : withAi ? 'adminsHintBoth' : 'adminsHint';
 
     const detailsTab = (
         <Stack>
@@ -787,7 +789,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
 
             <TextInput
                 label={t('projects.projectForm.name')}
-                description={aiOnly ? t('projects.projectForm.nameHintAiaas') : t('projects.projectForm.nameHint')}
+                description={latexOnly ? t('projects.projectForm.nameHintLatex') : aiOnly ? t('projects.projectForm.nameHintAiaas') : t('projects.projectForm.nameHint')}
                 placeholder={t('projects.projectForm.namePlaceholder')}
                 required={!isAdopt}
                 disabled={isAdopt}

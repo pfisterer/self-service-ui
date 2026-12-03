@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 // per kind ("+ Cloud project", "+ Lab/AI project"). A kind no budget in reach
 // offers stays visible but disabled, with the reason on hover — first-time
 // users should see that it exists. onPick(kind) gets the kind ('cloud',
-// 'workspaces', 'llm', see PROJECT_KINDS), or null when the catalogue has no kinds to tell
+// 'workspaces', 'llm', 'latex', see PROJECT_KINDS), or null when the catalogue has no kinds to tell
 // apart (then it is the one "New project" button of before).
 //
 // available: the kinds a budget in reach offers; omitted = all of `kinds`.

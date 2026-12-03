@@ -215,9 +215,9 @@ export function holdsResourceOf(node, resources, provider, ownOnly = false) {
 
 // The kinds of project the UI tells apart, one per area of the catalogue (the
 // `area` of every resource): cloud (OpenStack, virtual machines), workspaces and
-// LLM (both carried out by the AI service). The tree knows no kinds — a project
+// LLM (both carried out by the AI service), and LaTeX (Overleaf, its compile time and AI in the editor). The tree knows no kinds — a project
 // is of every kind it holds resources of, so one may be several.
-export const PROJECT_KINDS = ['cloud', 'workspaces', 'llm'];
+export const PROJECT_KINDS = ['cloud', 'workspaces', 'llm', 'latex'];
 // The kinds the AI service carries out.
 export const LAB_KINDS = ['workspaces', 'llm'];
 

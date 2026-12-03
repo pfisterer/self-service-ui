@@ -53,6 +53,15 @@ describe('navSectionsV2', () => {
         expect(items(s, 'projects')).toContain('/projects/workspaces');
     });
 
+    it('adds LaTeX as a filter of the projects for a member or an offer, and no section of its own', () => {
+        for (const latexArea of ['member', 'offer']) {
+            const s = navSectionsV2(t, { ...STUDENT, latexArea });
+            expect(items(s, 'projects')).toEqual(['/projects/all', '/projects/cloud', '/projects/workspaces', '/projects/llm', '/projects/latex', '/projects/offers']);
+            expect(ids(s)).toEqual(['projects', 'workspaces', 'llm', 'dyndns']);
+        }
+        expect(items(navSectionsV2(t, { ...STUDENT, latexArea: null }), 'projects')).not.toContain('/projects/latex');
+    });
+
     it('has the TLS certificates beside the zones, the administration only with a rule', () => {
         expect(items(navSectionsV2(t, STUDENT), 'dyndns')).toEqual(['/dyndns/zones', '/dyndns/tls']);
         // The zones' administration is under "Verwaltung", not next to the zones.
@@ -74,6 +83,8 @@ describe('legacyRedirect', () => {
         expect(legacyRedirect('/cloud')).toBe('/projects/cloud');
         expect(legacyRedirect('/workspaces/projects')).toBe('/projects/workspaces');
         expect(legacyRedirect('/llm/projects', 'project=x')).toBe('/projects/llm?project=x');
+        expect(legacyRedirect('/latex/projects', '?project=p1')).toBe('/projects/latex?project=p1');
+        expect(legacyRedirect('/latex')).toBe('/projects/latex');
     });
 
     it('moves budgets, groups, fleets and models below /admin, with what is below them', () => {
