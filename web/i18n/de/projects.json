@@ -1475,5 +1475,16 @@
     "rate": {
         "perProject": "bis {{amount}} je Projekt",
         "unlimited": "je Projekt unbegrenzt"
+    },
+    "quickStart": {
+        "button": "Schnellstart",
+        "title": "Schnellstart: {{area}}",
+        "intro": "Legt ein Projekt mit allem an, was die Budgets sofort und ohne Antrag geben:",
+        "hint": "Es startet sofort. Name, Mitglieder und Laufzeit lassen sich danach am Projekt ändern; mehr Ressourcen gibt es dort mit Antrag.",
+        "create": "Projekt anlegen",
+        "cancel": "Abbrechen",
+        "name": "{{area}} (Schnellstart)",
+        "reason": "Schnellstart",
+        "nothing": "Kein Budget gibt gerade etwas sofort."
     }
 }

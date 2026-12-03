@@ -56,3 +56,27 @@ export function termOf(budgets) {
     const all = budgets || [];
     return { now: longest(all.filter(hasAutoApprove)), ask: longest(all) };
 }
+
+// quickStartWant is what the quick start ("Schnellstart") asks for in one area: everything the budgets grant the viewer at once, per quantity of scope. A budget with a share per person gives what is left of the viewer's share (autoApproveHeadroom); a pool (no share per person) only the catalogue's defaults within its room, never the whole pool, which would take what a team shares. Counts add up over the budgets, a rate (isRate) takes the largest. Budgets without auto-approve give nothing. The split (POST /v1/nodes/split) then places it, most specific budget first.
+export function quickStartWant(budgets, scope, myProjects) {
+    const want = {};
+    for (const b of budgets || []) {
+        if (!hasAutoApprove(b)) continue;
+        const head = autoApproveHeadroom(b, scope, myProjects) || {};
+        for (const r of scope || []) {
+            if (isAvailability(r)) continue;
+            let v = head[r.id] ?? 0;
+            if (isPoolAutoApprove(b)) v = Math.min(r.default ?? 0, v);
+            if (!Number.isFinite(v) || v <= 0) continue;
+            want[r.id] = isRate(r) ? Math.max(want[r.id] ?? 0, v) : (want[r.id] ?? 0) + v;
+        }
+    }
+    return want;
+}
+
+// quickStartAllocations turns a split plan into the allocations the quick start creates: only what each budget grants at once (auto_approved), so nothing of it waits for a manager. Empty when no budget grants anything.
+export function quickStartAllocations(plan) {
+    return (plan?.parts || [])
+        .map(p => ({ budget_id: p.budget_id, limit: Object.fromEntries(Object.entries(p.auto_approved || {}).filter(([, v]) => v !== 0)), termination_date: p.termination_date || undefined }))
+        .filter(a => Object.keys(a.limit).length > 0);
+}

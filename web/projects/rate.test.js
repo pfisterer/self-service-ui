@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { autoApproveHeadroom, changeOutcome, freeAmount, headroomExhaustedBy, projectNeed, requestOutcome } from './util-project.jsx';
-import { offerOf, offerTotals } from './util-offers.js';
+import { offerOf, offerTotals, quickStartAllocations, quickStartWant } from './util-offers.js';
 
 // A count (tokens) and a rate (requests per minute, a cap per project) as the catalogue sends them.
 const tokens = { id: 'llm-mtokens', kind: 'window', window: '30d' };
@@ -40,5 +40,18 @@ describe('rates are caps per project', () => {
         const other = { ...budget, id: 'c', limit: { 'llm-mtokens': 100, 'llm-rpm': 30 }, usage: {}, auto_approve: { per_requester_limit: { 'llm-mtokens': 5, 'llm-rpm': 30 } } };
         expect(offerTotals([budget, other], resources, [])['llm-rpm']).toEqual({ now: 60, ask: 60 });
         expect(offerTotals([budget, other], resources, [])['llm-mtokens'].now).toBe(15);
+    });
+});
+
+
+describe('quick start', () => {
+    const pool = { id: 'p', status: 'approved', limit: { 'llm-mtokens': 500, 'llm-rpm': 100 }, usage: {}, auto_approve: {} };
+    it('takes the person share of every instant budget, from a pool only the defaults', () => {
+        const scoped = [{ ...tokens, default: 2 }, { ...rpm, default: 60 }];
+        expect(quickStartWant([budget, pool, { ...budget, id: 'x', auto_approve: null }], scoped, mine(60))).toEqual({ 'llm-mtokens': 8, 'llm-rpm': 60 });
+    });
+    it('creates only what is granted at once', () => {
+        const plan = { parts: [{ budget_id: 'b', limit: { a: 5, b: 1 }, auto_approved: { a: 5 }, termination_date: '2027-01-01' }, { budget_id: 'c', limit: { a: 3 }, auto_approved: {} }] };
+        expect(quickStartAllocations(plan)).toEqual([{ budget_id: 'b', limit: { a: 5 }, termination_date: '2027-01-01' }]);
     });
 });

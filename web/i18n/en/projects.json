@@ -1475,5 +1475,16 @@
     "rate": {
         "perProject": "up to {{amount}} per project",
         "unlimited": "no cap per project"
+    },
+    "quickStart": {
+        "button": "Quick start",
+        "title": "Quick start: {{area}}",
+        "intro": "Creates a project with everything your budgets give you right away, without a request:",
+        "hint": "It starts at once. Name, members and term can be changed on the project afterwards; more resources are requested there.",
+        "create": "Create project",
+        "cancel": "Cancel",
+        "name": "{{area}} (quick start)",
+        "reason": "Quick start",
+        "nothing": "No budget grants anything right away at the moment."
     }
 }
