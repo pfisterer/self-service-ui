@@ -1483,7 +1483,9 @@
         "hint": "Es startet sofort. Name, Mitglieder und Laufzeit lassen sich danach am Projekt ändern; mehr Ressourcen gibt es dort mit Antrag.",
         "create": "Projekt anlegen",
         "cancel": "Abbrechen",
-        "name": "{{area}} (Schnellstart)",
+        "name": "{{area}}-Quickstart",
+        "nameLabel": "Name (optional)",
+        "nameHint": "Leer lassen für „{{name}}“.",
         "reason": "Schnellstart",
         "nothing": "Kein Budget gibt gerade etwas sofort."
     }

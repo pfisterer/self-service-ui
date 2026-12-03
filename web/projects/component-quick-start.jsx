@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { Zap } from 'lucide-react';
-import { Alert, Button, Group, Modal, Stack, Text } from '@mantine/core';
+import { Alert, Button, Group, Modal, Stack, Text, TextInput } from '@mantine/core';
 import { llmKeys } from '/llm/query-keys.js';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
@@ -20,9 +20,12 @@ export function QuickStartButton({ area, budgets, scope, myProjects }) {
     const [opened, setOpened] = useState(false);
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
+    const [name, setName] = useState('');
     const want = quickStartWant(budgets, scope, myProjects);
     if (Object.keys(want).length === 0) return null;
     const areaName = t(`projects.kind.${area}`);
+    // The name is optional: left empty, the project is called after the area ("Cloud-Quickstart").
+    const defaultName = t('projects.quickStart.name', { area: areaName });
 
     async function start() {
         setBusy(true);
@@ -33,7 +36,7 @@ export function QuickStartButton({ area, budgets, scope, myProjects }) {
             if (allocations.length === 0) throw new Error(t('projects.quickStart.nothing'));
             const project = await api.createNode({
                 kind: 'project',
-                name: t('projects.quickStart.name', { area: areaName }),
+                name: name.trim() || defaultName,
                 reason: t('projects.quickStart.reason'),
                 start_when: 'now',
                 allocations,
@@ -51,11 +54,20 @@ export function QuickStartButton({ area, budgets, scope, myProjects }) {
 
     return (
         <>
-            <Button leftSection={<Zap size={16} />} onClick={() => { setError(null); setOpened(true); }}>{t('projects.quickStart.button')}</Button>
+            <Button leftSection={<Zap size={16} />} onClick={() => { setError(null); setName(''); setOpened(true); }}>{t('projects.quickStart.button')}</Button>
             <Modal opened={opened} onClose={() => setOpened(false)} title={t('projects.quickStart.title', { area: areaName })}>
                 <Stack gap="sm">
                     <Text size="sm">{t('projects.quickStart.intro')}</Text>
                     <Text size="sm" fw={600}>{resourceSummaryText(t, scope, want)}</Text>
+                    <TextInput
+                        label={t('projects.quickStart.nameLabel')}
+                        description={t('projects.quickStart.nameHint', { name: defaultName })}
+                        placeholder={defaultName}
+                        value={name}
+                        onChange={e => setName(e.currentTarget.value)}
+                        onKeyDown={e => { if (e.key === 'Enter' && !busy) start(); }}
+                        data-autofocus
+                    />
                     <Text size="xs" c="dimmed">{t('projects.quickStart.hint')}</Text>
                     {error && <Alert color="red" variant="light">{error}</Alert>}
                     <Group justify="flex-end">

@@ -1483,7 +1483,9 @@
         "hint": "It starts at once. Name, members and term can be changed on the project afterwards; more resources are requested there.",
         "create": "Create project",
         "cancel": "Cancel",
-        "name": "{{area}} (quick start)",
+        "name": "{{area}}-Quickstart",
+        "nameLabel": "Name (optional)",
+        "nameHint": "Leave empty for “{{name}}”.",
         "reason": "Quick start",
         "nothing": "No budget grants anything right away at the moment."
     }
