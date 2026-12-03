@@ -24,7 +24,7 @@ import { useWorkspaceSettings, workspaceSettingsItems } from '/gpu/workspace-set
 import { ProjectId } from '/gpu/project-id.jsx';
 import { withCurrentParent } from './component-budget-select.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
-import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, idsAbove, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
+import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, idsAbove, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
 import { nodeExtraTabs } from './modal-inspect.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { ExternalGroups } from './component-external-groups.jsx';
@@ -538,7 +538,9 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     // What the project's budget leaves for it per quantity, shown under each field, and the quantities asking for more than that — the refusal names them instead of leaving the person to guess. For an active project that is what it holds plus what the budget has free: its own share is in the budget's use already.
     const held = isChange && (node.status === 'approved' || node.status === 'change_pending') ? (node.limit || {}) : {};
     const budgetRoom = outcomeBudget ? roomIn(outcomeBudget, offered) : null;
-    const newRoom = budgetRoom ? Object.fromEntries(Object.entries(budgetRoom).map(([id, free]) => [id, free + (held[id] ?? 0)])) : null;
+    // A rate is held per project, not used up: its room is the budget's value, whatever the project has now.
+    const rateIds = new Set(offered.filter(isRate).map(r => r.id));
+    const newRoom = budgetRoom ? Object.fromEntries(Object.entries(budgetRoom).map(([id, free]) => [id, free + (rateIds.has(id) ? 0 : (held[id] ?? 0))])) : null;
     const over = newRoom ? offered
         .filter(r => !isAvailability(r) && (quota?.[r.id] ?? 0) > (newRoom[r.id] ?? Infinity))
         .map(r => ({ ...r, asked: quota[r.id], free: newRoom[r.id] })) : [];

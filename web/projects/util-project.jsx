@@ -293,6 +293,11 @@ export function isAvailability(resource) {
     return resource?.kind === 'bool';
 }
 
+// A rate is a cap per project (kind 'rate': the AI service's requests and tokens per minute). It is not taken from a pool: every project under a budget may have the budget's value, however many there are, and a person's auto-approve limit holds per project, not over their projects together. The server counts no use of it (openstack-management-api common.KindRate).
+export function isRate(resource) {
+    return resource?.kind === 'rate';
+}
+
 // visibleResources narrows the catalogue to what is in scope at one node.
 //
 // The server decides this and sends it as `available_resources`: everything at
@@ -391,6 +396,12 @@ export function resourceAmount(t, r, amount) {
     return unit ? `${amount} ${unit} ${resourceName(t, r)}` : `${amount} ${resourceName(t, r)}`;
 }
 
+// resourceAmountOnly is an amount with its unit and without the name: "60 req/min".
+export function resourceAmountOnly(t, r, amount) {
+    const unit = resourceUnitName(t, r);
+    return unit ? `${amount} ${unit}` : String(amount);
+}
+
 // resourceLabel is how a resource is named next to a value: its name, its unit,
 // and for an amount per window the window — "GPU hours (h per 30 days)".
 export function resourceLabel(t, r) {
@@ -434,11 +445,13 @@ export function usedAmount(node, resourceId) {
     return Object.values(usage).reduce((sum, s) => sum + (s?.limit?.[resourceId] ?? 0), 0);
 }
 
-// Remaining free capacity of a budget for one resource; Infinity when uncapped.
-export function freeAmount(node, resourceId) {
-    const cap = node?.limit?.[resourceId];
+// Remaining free capacity of a budget for one resource; Infinity when uncapped. `resource` is the resource or its id; for a rate (isRate) it is the budget's value itself, which no project uses up.
+export function freeAmount(node, resource) {
+    const id = typeof resource === 'string' ? resource : resource?.id;
+    const cap = node?.limit?.[id];
     if (cap === UNLIMITED_QUOTA || cap === undefined || cap === null) return Infinity;
-    return cap - usedAmount(node, resourceId);
+    if (typeof resource === 'object' && isRate(resource)) return cap;
+    return cap - usedAmount(node, id);
 }
 
 // roomIn is what a budget still has free, per quantity — the most a request
@@ -446,7 +459,7 @@ export function freeAmount(node, resourceId) {
 export function roomIn(budget, resources) {
     return Object.fromEntries((resources || [])
         .filter(r => !isAvailability(r))
-        .map(r => [r.id, freeAmount(budget, r.id)]));
+        .map(r => [r.id, freeAmount(budget, r)]));
 }
 
 // defaultsWithin fills a request with the catalogue's defaults, each capped to
@@ -472,7 +485,7 @@ export function defaultsWithin(resources, room) {
 export function quotaFits(budget, requestedQuota, resources) {
     return (resources || [])
         .filter(r => !isAvailability(r))
-        .every(r => (requestedQuota?.[r.id] ?? 0) <= freeAmount(budget, r.id));
+        .every(r => (requestedQuota?.[r.id] ?? 0) <= freeAmount(budget, r));
 }
 
 // mostSpecificFirst orders the budgets a person may request from deepest first, keeping the server's order among equals: a course or programme budget (Kurs, Studiengang) before the base budget of the site (Grundversorgung), so the picker preselects the one meant for this person and the offers start with it. A person sees every budget whose own requesters name one of their groups; without this, the lowest id came first.
@@ -514,8 +527,9 @@ export function autoApproveHeadroom(budget, resources, myProjects) {
         // "How much of this is left for you" means nothing for an availability;
         // it is granted or it is not, and the per-requester cap does not divide.
         if (isAvailability(r)) continue;
-        const personal = pool ? Infinity : Math.max(0, (perRequester[r.id] ?? 0) - (mine[r.id] || 0));
-        const free = freeAmount(budget, r.id);
+        // A rate is the person's limit per project; their other projects take nothing from it.
+        const personal = pool ? Infinity : Math.max(0, (perRequester[r.id] ?? 0) - (isRate(r) ? 0 : (mine[r.id] || 0)));
+        const free = freeAmount(budget, r);
         out[r.id] = Math.max(0, Math.min(personal, free));
     }
     return out;
@@ -530,7 +544,7 @@ function activeUsageUnder(budget, resources, myProjects) {
         for (const a of project?.allocations || []) {
             if (a.budget_id !== budget.id || !PAYING_ALLOCATION_STATUSES.includes(a.status)) continue;
             for (const r of resources || []) {
-                if (isAvailability(r)) continue;
+                if (isAvailability(r) || isRate(r)) continue;
                 mine[r.id] = (mine[r.id] || 0) + (a.limit?.[r.id] || 0);
             }
         }
@@ -549,7 +563,8 @@ export function requestedBy(node, email) {
 // (a share of zero) — the one case where "nothing" is the honest answer.
 export function headroomExhaustedBy(budget, resources, myProjects) {
     if (!hasAutoApprove(budget)) return null;
-    const counted = (resources || []).filter(r => !isAvailability(r));
+    // A rate is never used up, so it never exhausts a share or a budget.
+    const counted = (resources || []).filter(r => !isAvailability(r) && !isRate(r));
     if (!isPoolAutoApprove(budget)) {
         const perRequester = budget.auto_approve.per_requester_limit || {};
         const granted = counted.filter(r => (perRequester[r.id] ?? 0) > 0);
@@ -557,7 +572,7 @@ export function headroomExhaustedBy(budget, resources, myProjects) {
         const mine = activeUsageUnder(budget, counted, myProjects);
         if (granted.every(r => (mine[r.id] || 0) >= perRequester[r.id])) return 'share';
     }
-    return counted.some(r => freeAmount(budget, r.id) <= 0) ? 'budget' : null;
+    return counted.some(r => freeAmount(budget, r) <= 0) ? 'budget' : null;
 }
 
 // beyondAutoApproveRefused reports whether the budget refuses requests its
@@ -655,8 +670,10 @@ export function changeOutcome({ node, budget, quota, terminationDate, resources,
     if (!grows && !extendsEnd) return 'instant';
     if (manages) {
         // Only the growth needs room: the project holds its current size already. Without the budget in view the server decides.
-        const fits = !budget || counted.every(r =>
-            Math.max(0, (quota?.[r.id] ?? 0) - (current[r.id] ?? 0)) <= freeAmount(budget, r.id));
+        // A rate is checked whole against the budget's value, never as growth.
+        const fits = !budget || counted.every(r => isRate(r)
+            ? (quota?.[r.id] ?? 0) <= freeAmount(budget, r)
+            : Math.max(0, (quota?.[r.id] ?? 0) - (current[r.id] ?? 0)) <= freeAmount(budget, r));
         return fits ? 'direct' : 'refused';
     }
     const beyond = beyondAutoApproveRefused(budget) ? 'blocked' : 'approval';
@@ -671,7 +688,7 @@ export function changeOutcome({ node, budget, quota, terminationDate, resources,
         // form would not have offered it).
         const headroom = autoApproveHeadroom(budget, resources, myProjects);
         const fits = counted.every(r =>
-            (quota?.[r.id] ?? 0) - (current[r.id] ?? 0) <= (headroom[r.id] ?? 0));
+            (quota?.[r.id] ?? 0) - (isRate(r) ? 0 : (current[r.id] ?? 0)) <= (headroom[r.id] ?? 0));
         if (!fits) return beyond;
     }
     // A budget may leave extensions to its managers: they wait, but are not
@@ -706,13 +723,15 @@ export function canRaise(budget, myBudgetIds, isRoot = false) {
     return idsAbove(budget).some(id => mine.has(id));
 }
 
-// projectNeed is what a project asks its budgets to have free, per quantity, positive amounts only: a new or still pending project all it asks for, an active one only its growth — what it holds already is counted in the budgets' use.
+// projectNeed is what a project asks its budgets to have free, per quantity, positive amounts only: a new or still pending project all it asks for, an active one only its growth — what it holds already is counted in the budgets' use. A rate that grows needs its whole new value (budgets hold it per project).
 export function projectNeed({ isChange, node, quota, resources }) {
     const held = isChange && (node?.status === 'approved' || node?.status === 'change_pending') ? (node.limit || {}) : {};
     const out = {};
     for (const r of resources || []) {
         if (isAvailability(r)) continue;
-        const v = (quota?.[r.id] ?? 0) - (held[r.id] ?? 0);
+        // A rate that grows needs the budget's value to hold all of it, not the difference.
+        const asked = quota?.[r.id] ?? 0;
+        const v = isRate(r) ? (asked > (held[r.id] ?? 0) ? asked : 0) : asked - (held[r.id] ?? 0);
         if (v > 0) out[r.id] = v;
     }
     return out;
@@ -725,7 +744,7 @@ export function budgetShortfall(budget, need, resources) {
         if (isAvailability(r)) continue;
         const n = need?.[r.id] ?? 0;
         if (n <= 0) continue;
-        const free = freeAmount(budget, r.id);
+        const free = freeAmount(budget, r);
         if (n > free) out[r.id] = n - free;
     }
     return out;

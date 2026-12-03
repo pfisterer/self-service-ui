@@ -30,7 +30,7 @@ function BudgetOfferCard({ budget, resources, kinds = [], myProjects, onNewProje
     // person's remaining share. Without it, it is what the budget still has.
     const available = instant
         ? autoApproveHeadroom(budget, scope, myProjects)
-        : Object.fromEntries(scope.map(r => [r.id, freeAmount(budget, r.id)]));
+        : Object.fromEntries(scope.map(r => [r.id, freeAmount(budget, r)]));
     const summary = resourceSummaryText(t, scope, printable(available));
     // Zero for a reason: "nothing" read as if there never had been anything.
     const exhausted = instant && !summary ? headroomExhaustedBy(budget, scope, myProjects) : null;

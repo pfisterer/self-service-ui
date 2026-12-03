@@ -12,7 +12,7 @@ import { useProjectConfig } from './projects.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { formatTerm, TokenBadgeList } from './component-common.jsx';
-import { COLOR, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
+import { COLOR, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
 import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
 
 // OffersView (/projects/offers, new layout): "Meine Ressourcen" — what the budgets one may request from offer, added up per kind ("Sofort" and "Mit Antrag, höchstens"), and below, folded, each budget on its own with a button to start a project from it alone. The same budgets as the former "Budgets für neue Projekte" under the project lists: those the viewer may request from and does not manage.
@@ -49,7 +49,9 @@ export function OffersView() {
     const amount = (r, v) => {
         if (v === Infinity || v === UNLIMITED_QUOTA) return t('projects.v2.offers.unlimited');
         const unit = resourceUnitName(t, r);
-        return unit ? `${v} ${unit}` : String(v);
+        const text = unit ? `${v} ${unit}` : String(v);
+        // A rate is not an amount to take from: the most one project may have.
+        return isRate(r) ? t('projects.rate.perProject', { amount: text }) : text;
     };
     const rows = scope.filter(r => totals[r.id] && (totals[r.id].ask > 0 || totals[r.id].now > 0));
     const avail = offeredAvailabilities(budgets, resources, current);

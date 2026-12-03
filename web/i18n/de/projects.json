@@ -443,7 +443,9 @@
         "grantedOrNot": "Muss gewährt oder nicht gewährt sein",
         "range": "Erlaubt ist ein Wert zwischen {{min}} und {{max}}",
         "defaultValue": "Standard: {{value}}",
-        "takeAll": "alles übernehmen"
+        "takeAll": "alles übernehmen",
+        "ratePerProject": "bis {{free}} je Projekt erlaubt das Budget",
+        "rateExceeds": "Mehr als die {{free}} je Projekt, die das Budget erlaubt: eine verwaltende Person müsste es erst erhöhen."
     },
     "reject": {
         "changeNote": "Nur die vorgeschlagene Änderung wird verworfen — das Projekt läuft mit seinen jetzigen Ressourcen weiter.",
@@ -1469,5 +1471,9 @@
             "gpuHours": "GPU-h je Zeitraum",
             "gpuUsed": "genutzt"
         }
+    },
+    "rate": {
+        "perProject": "bis {{amount}} je Projekt",
+        "unlimited": "je Projekt unbegrenzt"
     }
 }

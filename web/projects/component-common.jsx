@@ -6,7 +6,7 @@ import { ActionIcon, Anchor, Badge, Box, Button, Checkbox, Group, NumberInput, P
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { COLOR, UNLIMITED_QUOTA, endDate, formatRoleLabel, isAvailability, limitDelta, nodeChanges, resourceBarSegments, usageState, statusDescription, statusLabel, statusStyle, resourceAmount, resourceLabel, resourceName } from './util-project.jsx';
+import { COLOR, UNLIMITED_QUOTA, endDate, formatRoleLabel, isAvailability, limitDelta, nodeChanges, resourceBarSegments, usageState, statusDescription, statusLabel, statusStyle, resourceAmount, resourceLabel, resourceName, isRate, resourceAmountOnly } from './util-project.jsx';
 import { tokenDisplay, tokenEmail, useTokenLabels } from './token-labels.jsx';
 import { formatDate } from '../format-date.js';
 
@@ -332,12 +332,14 @@ export function NodeUsageBars({ resources, node, incomingQuota = null }) {
     // Only what is granted (or unlimited), used or asked for: a catalogue with a pair of resources per GPU class would otherwise list every 0 / 0.
     const shown = (r) => (node.limit?.[r.id] ?? 0) !== 0 || (usage.approved?.limit?.[r.id] ?? 0) > 0 || (usage.change_pending?.limit?.[r.id] ?? 0) > 0
         || (usage.released?.limit?.[r.id] ?? 0) > 0 || (usage.archived?.limit?.[r.id] ?? 0) > 0 || (incomingQuota?.[r.id] ?? 0) > 0 || (inUse[r.id] ?? 0) > 0;
-    const quantities = resources.filter(r => !isAvailability(r) && shown(r));
+    // A rate is a cap per project: no bar of what is taken, just the most each project may have.
+    const rates = resources.filter(r => isRate(r) && (node.limit?.[r.id] ?? 0) !== 0);
+    const quantities = resources.filter(r => !isAvailability(r) && !isRate(r) && shown(r));
     const granted = resources.filter(r => isAvailability(r) && node.limit?.[r.id] === 1);
 
     return (
         <Stack gap="xs">
-            {quantities.length === 0 && granted.length === 0 && <NothingGranted />}
+            {quantities.length === 0 && granted.length === 0 && rates.length === 0 && <NothingGranted />}
             {quantities.map(r => {
                 // Only what the deployment charges shows up under these keys.
                 const retired = (usage.released?.limit?.[r.id] ?? 0) + (usage.archived?.limit?.[r.id] ?? 0);
@@ -354,8 +356,21 @@ export function NodeUsageBars({ resources, node, incomingQuota = null }) {
                     />
                 );
             })}
+            {rates.map(r => <RateLine key={r.id} resource={r} value={node.limit[r.id]} />)}
             <AvailabilityBadges resources={granted} />
         </Stack>
+    );
+}
+
+// RateLine is a rate of a budget: "LLM requests per minute: up to 60 per project".
+function RateLine({ resource, value }) {
+    const { t } = useTranslation();
+    return (
+        <Text size="xs">
+            <Text span fw={500} size="xs">{resourceName(t, resource)}</Text>
+            {': '}
+            {value === UNLIMITED_QUOTA ? t('projects.rate.unlimited') : t('projects.rate.perProject', { amount: resourceAmountOnly(t, resource, value) })}
+        </Text>
     );
 }
 

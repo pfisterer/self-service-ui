@@ -443,7 +443,9 @@
         "grantedOrNot": "Must be granted or not granted",
         "range": "Enter a value between {{min}} and {{max}}",
         "defaultValue": "Default: {{value}}",
-        "takeAll": "take all"
+        "takeAll": "take all",
+        "ratePerProject": "the budget allows up to {{free}} per project",
+        "rateExceeds": "More than the {{free}} per project the budget allows: a manager would have to raise it first."
     },
     "reject": {
         "changeNote": "Only the proposed change is discarded — the project keeps running with its current resources.",
@@ -1469,5 +1471,9 @@
             "gpuHours": "GPU h per Window",
             "gpuUsed": "Used"
         }
+    },
+    "rate": {
+        "perProject": "up to {{amount}} per project",
+        "unlimited": "no cap per project"
     }
 }

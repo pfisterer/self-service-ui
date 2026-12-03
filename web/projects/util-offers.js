@@ -1,10 +1,10 @@
 // "Meine Ressourcen" (new layout): what the budgets a person may request from offer them, added up per resource. Plain functions, tested without rendering.
 
-import { autoApproveHeadroom, beyondAutoApproveRefused, freeAmount, hasAutoApprove, isAvailability, isPoolAutoApprove, kindOfResource, visibleResources } from './util-project.jsx';
+import { autoApproveHeadroom, beyondAutoApproveRefused, freeAmount, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, visibleResources } from './util-project.jsx';
 
 // offerOf is what one budget offers the viewer, per quantity of its scope (availabilities aside):
 //   now  what a request gets at once (auto-approve: the viewer's remaining share, for a pool the budget's free room); 0 without auto-approve
-//   ask  the most a request can be granted at all: the budget's free room, or for a budget that refuses what its auto-approve does not cover only `now`
+//   ask  the most a request can be granted at all: the budget's free room (for a rate its value per project), or for a budget that refuses what its auto-approve does not cover only `now`
 // A budget passing on its parent's limit (inherits_limit) has no cap of its own: ask is Infinity there. Values may be Infinity (uncapped).
 export function offerOf(budget, resources, myProjects) {
     const scope = visibleResources(resources, budget).filter(r => !isAvailability(r));
@@ -14,19 +14,22 @@ export function offerOf(budget, resources, myProjects) {
     const out = {};
     for (const r of scope) {
         const now = instant ? (head[r.id] ?? 0) : 0;
-        const free = budget.inherits_limit ? Infinity : Math.max(0, freeAmount(budget, r.id));
+        const free = budget.inherits_limit ? Infinity : Math.max(0, freeAmount(budget, r));
         out[r.id] = { now, ask: Math.max(now, refused ? now : free) };
     }
     return out;
 }
 
-// offerTotals adds offerOf up over the budgets, per resource id: { now, ask }. Only resources at least one budget offers appear.
+// offerTotals adds offerOf up over the budgets, per resource id: { now, ask }. Only resources at least one budget offers appear. A rate (isRate) is a cap per project, not an amount that adds up: its total is the largest any one budget offers.
 export function offerTotals(budgets, resources, myProjects) {
+    const rates = new Set((resources || []).filter(isRate).map(r => r.id));
     const totals = {};
     for (const b of budgets || []) {
         for (const [id, v] of Object.entries(offerOf(b, resources, myProjects))) {
             const tot = totals[id] ?? { now: 0, ask: 0 };
-            totals[id] = { now: tot.now + v.now, ask: tot.ask + v.ask };
+            totals[id] = rates.has(id)
+                ? { now: Math.max(tot.now, v.now), ask: Math.max(tot.ask, v.ask) }
+                : { now: tot.now + v.now, ask: tot.ask + v.ask };
         }
     }
     return totals;

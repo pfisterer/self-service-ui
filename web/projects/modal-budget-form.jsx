@@ -243,7 +243,7 @@ export function BudgetFormModal({ opened, onClose, onDone, resources, mode, pare
     const sourceBudget = isEdit ? null : scopeFor(form.values.parentId);
     const headroom = sourceBudget
         ? Object.fromEntries(offered.filter(r => !isAvailability(r))
-            .map(r => [r.id, freeAmount(sourceBudget, r.id)]))
+            .map(r => [r.id, freeAmount(sourceBudget, r)]))
         : null;
     // "296/300 Cores · 1584/1600 GB RAM (GB)" — free of total, capped resources
     // only: a share of an uncapped budget says nothing.
@@ -253,7 +253,7 @@ export function BudgetFormModal({ opened, onClose, onDone, resources, mode, pare
             .map(r => {
                 const cap = sourceBudget.limit?.[r.id];
                 if (cap === UNLIMITED_QUOTA || cap === undefined || cap === null) return null;
-                const free = freeAmount(sourceBudget, r.id);
+                const free = freeAmount(sourceBudget, r);
                 return resourceAmount(t, r, `${free}/${cap}`);
             })
             .filter(Boolean)

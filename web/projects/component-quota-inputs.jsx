@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Anchor, Badge, Checkbox, Grid, Group, NumberInput, Paper, Stack, Switch, Text, TextInput } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
-import { UNLIMITED_QUOTA, gpuClassResource, groupResources, isAvailability, resourceHint, resourceLabel, resourceName, resourceShortName, resourceUnit } from './util-project.jsx';
+import { UNLIMITED_QUOTA, gpuClassResource, groupResources, isAvailability, isRate, resourceHint, resourceLabel, resourceName, resourceShortName, resourceUnit } from './util-project.jsx';
 import { UsageMeter, grantUseText, syncErrorText } from './component-project-resources.jsx';
 
 // Above this many fields the list stops being scannable and gets a filter. The
@@ -243,7 +243,7 @@ function QuantityField({ providerDefaults, emptyIsZero, resource: r, name, value
                 error={error}
                 description={isUnlimited || extra || name ? undefined : resourceHint(t, r) || undefined}
             />
-            <HeadroomShare free={free} value={isUnlimited ? UNLIMITED_QUOTA : current}
+            <HeadroomShare free={free} rate={isRate(r)} value={isUnlimited ? UNLIMITED_QUOTA : current}
                 onTake={disabled ? undefined : () => onChange(r.id, typeof r.max === 'number' && r.max > 0 ? Math.min(free, r.max) : free)} />
             <UsageMeter used={used} limit={typeof total === 'number' ? total : undefined} window={r.window} />
             <SyncErrorLine resource={r} error={syncError} />
@@ -266,10 +266,18 @@ function QuantityField({ providerDefaults, emptyIsZero, resource: r, name, value
 // says nothing). "No cap" wanting more than a finite free amount is the one
 // combination that must speak up even at value 0.
 // onTake, when set, offers to take all of it with one click — a choice, not a default: filled in from the start, the first request would claim the whole budget, and an approver would see every request at its maximum.
-function HeadroomShare({ free, value, onTake }) {
+// A rate (rate) is no share of anything: the budget allows up to `free` per project, whatever other projects have.
+function HeadroomShare({ free, value, onTake, rate = false }) {
     const { t } = useTranslation();
     if (free === undefined || free === null || !Number.isFinite(free)) return null;
     const v = value === UNLIMITED_QUOTA ? Infinity : (typeof value === 'number' ? value : 0);
+    if (rate) {
+        return (
+            <Text size="xs" c={v > free ? 'red.8' : 'dimmed'}>
+                {t(v > free ? 'projects.quotaInputs.rateExceeds' : 'projects.quotaInputs.ratePerProject', { free })}
+            </Text>
+        );
+    }
     if (v > free) {
         return (
             <Text size="xs" c="red.8">
