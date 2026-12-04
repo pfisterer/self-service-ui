@@ -101,9 +101,11 @@ export function NotificationSettings() {
                         <Text size="xs" c="dimmed">{t('notifications.types.text')}</Text>
                         {(types.data?.types ?? []).map(ty => (
                             <Group key={ty.type} justify="space-between" wrap="wrap" gap="xs">
-                                <Checkbox size="sm" checked={!unsubscribed.has(ty.type)} onChange={(e) => toggleType(ty.type, e.currentTarget.checked)}
+                                {/* A mandatory type (e.g. the warning before a deletion) always goes out at once: the service ignores unsubscribing from it, so the box stays ticked and locked. */}
+                                <Checkbox size="sm" checked={ty.mandatory || !unsubscribed.has(ty.type)} disabled={ty.mandatory} onChange={(e) => toggleType(ty.type, e.currentTarget.checked)}
+                                    description={ty.mandatory ? t('notifications.types.mandatory') : undefined}
                                     label={<Group gap={6}>{ty.name}<Badge size="xs" variant="light" color="gray">{t(`notifications.classes.${ty.class}.short`)}</Badge></Group>} />
-                                {ty.modes?.length > 0 && !unsubscribed.has(ty.type) && (
+                                {!ty.mandatory && ty.modes?.length > 0 && !unsubscribed.has(ty.type) && (
                                     <SegmentedControl size="xs" value={typeMode(ty)} onChange={(m) => setTypeMode(ty.type, m)} aria-label={ty.name}
                                         data={[...ty.modes, ...(typeMode(ty) === 'off' ? ['off'] : [])].map(m => ({ value: m, label: t(`notifications.modes.${m}`), disabled: m === 'off' }))} />
                                 )}

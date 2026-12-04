@@ -37,7 +37,8 @@
     },
     "types": {
         "title": "Kinds",
-        "text": "Unticked kinds send no more mail, not even in the summary. For some kinds you can also choose whether they come at once or in the summary."
+        "text": "Unticked kinds send no more mail, not even in the summary. For some kinds you can also choose whether they come at once or in the summary.",
+        "mandatory": "Cannot be unsubscribed from, always sent at once (e.g. warnings before a deletion)."
     },
     "save": "Save",
     "saved": "Saved",

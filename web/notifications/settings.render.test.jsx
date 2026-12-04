@@ -6,7 +6,7 @@ import { renderView } from '/test/render-harness.jsx';
 import { NotificationSettings } from './settings.jsx';
 
 const PREFS = { recipient: 'person@example.edu', is_default: true, language: 'de', classes: { action: 'immediate', disruption: 'immediate', info: 'digest' }, digest: 'weekly', unsubscribed: [] };
-const TYPES = { types: [{ type: 'approval.waiting', class: 'action', name: 'Request awaiting a decision' }, { type: 'approval.decided', class: 'info', name: 'Request decided', modes: ['immediate', 'digest'], default_mode: 'immediate' }], modes: { action: ['immediate', 'digest'], disruption: ['immediate', 'digest', 'off'], info: ['digest', 'off'] } };
+const TYPES = { types: [{ type: 'approval.waiting', class: 'action', name: 'Request awaiting a decision' }, { type: 'approval.decided', class: 'info', name: 'Request decided', modes: ['immediate', 'digest'], default_mode: 'immediate' }, { type: 'overleaf.project.deletion_pending', class: 'action', name: 'Overleaf project will be deleted', mandatory: true }], modes: { action: ['immediate', 'digest'], disruption: ['immediate', 'digest', 'off'], info: ['digest', 'off'] } };
 
 const RECENT = [{ id: 7, type: 'allocation.expired', class: 'action', title: 'Allocation expired: Course project', text: 'The allocation from the budget “DSKI” has expired.', url: `${window.location.origin}/projects?project=p_1`, status: 'sent', created_at: '2026-11-25T09:00:00Z', open: true }];
 
@@ -38,6 +38,16 @@ describe('NotificationSettings', () => {
         const put = JSON.parse(calls.find(c => c.method === 'PUT').body);
         expect(put.unsubscribed).toEqual(['approval.waiting']);
         expect(put.recipient).toBeUndefined();
+    });
+
+    it('keeps a mandatory type ticked and locked', async () => {
+        await i18n.changeLanguage('en');
+        stubFetch([]);
+        renderView(<NotificationSettings />);
+        const box = await screen.findByRole('checkbox', { name: /Overleaf project will be deleted/ });
+        expect(box.checked).toBe(true);
+        expect(box.disabled).toBe(true);
+        expect(screen.getByText(/Cannot be unsubscribed from/)).toBeTruthy();
     });
 
     it('lets a type with a mode of its own be collected in the summary', async () => {

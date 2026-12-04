@@ -37,7 +37,8 @@
     },
     "types": {
         "title": "Arten",
-        "text": "Ohne Haken kommt zu dieser Art keine Mail mehr, auch nicht in der Zusammenfassung. Bei einzelnen Arten lässt sich außerdem wählen, ob sie sofort oder in der Zusammenfassung kommen."
+        "text": "Ohne Haken kommt zu dieser Art keine Mail mehr, auch nicht in der Zusammenfassung. Bei einzelnen Arten lässt sich außerdem wählen, ob sie sofort oder in der Zusammenfassung kommen.",
+        "mandatory": "Kann nicht abbestellt werden, kommt immer sofort (z. B. Warnungen vor dem Löschen)."
     },
     "save": "Speichern",
     "saved": "Gespeichert",
