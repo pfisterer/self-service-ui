@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { Button, Group, Text } from '@mantine/core';
+import { Button, Group, Stack, Text } from '@mantine/core';
 import { FileText, SquareArrowOutUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cloudProjectsEnabled, overleafUrl } from '/features.js';
@@ -80,7 +80,7 @@ export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
     const access = overleafAccess(budgets, resources, isRoot);
     if (!access) return null;
     return (
-        <Group gap="sm" align="center">
+        <Stack gap="xs" align="flex-start">
             <Group gap={6} wrap="nowrap" align="center">
                 <FileText size={16} style={{ flexShrink: 0 }} />
                 <Text size="sm">
@@ -92,6 +92,6 @@ export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
                     {t('projects.overleafAccess.open')}
                 </Button>
             )}
-        </Group>
+        </Stack>
     );
 }
