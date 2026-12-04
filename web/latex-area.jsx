@@ -7,9 +7,9 @@ import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { projectKeys } from '/projects/query-keys.js';
-import { catalogKinds, isRetired, projectKinds, ROOT_NODE_ID, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
+import { catalogKinds, hasAutoApprove, isPoolAutoApprove, isRetired, projectKinds, ROOT_NODE_ID, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
 
-// latexArea decides how the LaTeX area shows, like the AI service's areas (ai-areas.jsx): "member" (a project of the viewer holds LaTeX resources, one from before access came from the budgets), "offer" (a budget in reach offers LaTeX, which is the access to Overleaf itself, shown as one line, OverleafAccessLine) or null (hidden, also wherever the catalogue has no LaTeX resources, e.g. when the gate latex is closed to the viewer). Unlike Workspaces and LLM there is no service of its own to ask: membership is the viewer's projects in the projects API.
+// latexArea decides how the LaTeX area shows, like the AI service's areas (ai-areas.jsx): "member" (a project of the viewer holds LaTeX resources, one from before access came from the budgets), "offer" (a budget in reach offers LaTeX; whether that is access to Overleaf, an auto-approve budget granting it at once, shows the one line OverleafAccessLine) or null (hidden, also wherever the catalogue has no LaTeX resources, e.g. when the gate latex is closed to the viewer). Unlike Workspaces and LLM there is no service of its own to ask: membership is the viewer's projects in the projects API.
 export function latexArea({ resources = [], mine = [], offered = [] } = {}) {
     if (!catalogKinds(resources).includes('latex')) return null;
     if (mine.some(n => !isRetired(n) && projectKinds(n, resources).includes('latex'))) return 'member';
@@ -43,22 +43,33 @@ function offeredValue(budget, resources, id, ceiling) {
     return v === UNLIMITED_QUOTA || ((v === undefined || v === null) && budget?.id === ROOT_NODE_ID) ? ceiling : 0;
 }
 
-// overleafAccess is what the budgets in reach (managed or requestable, approved) give in Overleaf, by the same rule as os-mgt-api's GET /v1/areas/latex/access, which Overleaf asks at login: { compileSeconds, ai }, the most generous over the budgets (unlimited = the catalogue's max), or null without access. The gate latex is already in resources: closed, the portal's config has no LaTeX resources (withGatedAreas), and the answer is null.
-export function overleafAccess(budgets = [], resources = []) {
+// grantedAtOnce is what one budget grants of a resource without a decision, as os-mgt-api reads it (latex.AccessOf): nothing without auto-approve; else its offer (offeredValue), capped by the per-person limit of the policy where it has one (unlimited there leaves the offer, a missing key is 0).
+function grantedAtOnce(budget, resources, id, ceiling) {
+    if (!hasAutoApprove(budget)) return 0;
+    const offer = offeredValue(budget, resources, id, ceiling);
+    if (offer <= 0 || isPoolAutoApprove(budget)) return offer;
+    const share = budget.auto_approve.per_requester_limit?.[id];
+    if (share === UNLIMITED_QUOTA) return offer;
+    return share > 0 ? Math.min(offer, share) : 0;
+}
+
+// overleafAccess is what the viewer gets in Overleaf, by the same rule as os-mgt-api's GET /v1/areas/latex/access, which Overleaf asks at login: a root admin always (the catalogue's max, AI on); anybody else by the approved budgets with auto-approve they may request from (eligible), what those grant at once, the most generous value (unlimited = the catalogue's max) and the AI from any of them. { compileSeconds, ai }, or null without access, and wherever the portal's config has no LaTeX resources (the gate latex closed to the viewer: the area and this line stay hidden).
+export function overleafAccess(budgets = [], resources = [], isRoot = false) {
     const compile = (resources || []).find(r => r?.id === COMPILE);
     if (!compile) return null;
     const ceiling = compile.max > 0 ? compile.max : Math.max(compile.default || 0, DEFAULT_COMPILE_SECONDS);
+    const withAi = (resources || []).some(r => r?.id === AI);
+    if (isRoot) return { compileSeconds: ceiling, ai: withAi };
     const live = (budgets || []).filter(b => b && (!b.status || b.status === 'approved'));
-    const compileSeconds = Math.max(0, ...live.map(b => offeredValue(b, resources, COMPILE, ceiling)));
+    const compileSeconds = Math.max(0, ...live.map(b => grantedAtOnce(b, resources, COMPILE, ceiling)));
     if (compileSeconds <= 0) return null;
-    const ai = (resources || []).some(r => r?.id === AI) && live.some(b => offeredValue(b, resources, AI, 1) > 0);
-    return { compileSeconds, ai };
+    return { compileSeconds, ai: withAi && live.some(b => grantedAtOnce(b, resources, AI, 1) > 0) };
 }
 
-// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf (overleafUrl from the UI's configuration); nothing without access.
-export function OverleafAccessLine({ budgets, resources }) {
+// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf (overleafUrl from the UI's configuration); nothing without access. budgets: the ones the viewer may request from (eligible); isRoot: a root admin, not acting for anybody.
+export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
     const { t } = useTranslation();
-    const access = overleafAccess(budgets, resources);
+    const access = overleafAccess(budgets, resources, isRoot);
     if (!access) return null;
     return (
         <Group gap={6} wrap="nowrap" align="center">

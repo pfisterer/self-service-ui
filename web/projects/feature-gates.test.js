@@ -19,6 +19,8 @@ describe('feature gates', () => {
         expect(closed.resources.map(r => r.id)).toEqual(['cores', 'llm-rpm']);
         expect(withGatedAreas({ resources, features: { [LATEX]: true } }).resources).toHaveLength(4);
         expect(withGatedAreas({ resources }).resources).toHaveLength(4);
+        expect(closed.budgetResources).toHaveLength(4);
+        expect(withGatedAreas({ resources }).budgetResources).toHaveLength(4);
         expect(withGatedAreas(null)).toBe(null);
     });
 });

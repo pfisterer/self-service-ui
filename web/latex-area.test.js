@@ -31,24 +31,34 @@ describe('latexArea', () => {
 });
 
 describe('overleafAccess', () => {
-    const budget = (limit, scope, status = 'approved') => ({ kind: 'budget', status, limit, available_resources: scope });
+    const POOL = {};
+    const budget = (limit, scope, { policy = POOL, status = 'approved', id = 'b' } = {}) => ({ id, kind: 'budget', status, limit, available_resources: scope, ...(policy ? { auto_approve: policy } : {}) });
 
-    it('is null without a budget offering compile time', () => {
+    it('is null without an auto-approve budget granting compile time', () => {
         expect(overleafAccess([], RES)).toBeNull();
         expect(overleafAccess([budget({ cores: 4 }, ['cores'])], RES)).toBeNull();
         expect(overleafAccess([budget({ 'latex-compile-seconds': 0, 'latex-ai': 1 }, ['latex-ai'])], RES)).toBeNull();
         expect(overleafAccess([budget({ 'latex-ai': 1 }, ['latex-ai'])], RES)).toBeNull();
     });
 
-    it('takes the most generous budget, the AI from any of them', () => {
+    it('gives nothing where a request waits for a decision, even with LaTeX inherited', () => {
+        expect(overleafAccess([budget({ 'latex-compile-seconds': -1, 'latex-ai': 1 }, ['latex-compile-seconds', 'latex-ai'], { policy: null })], RES)).toBeNull();
+    });
+
+    it('takes the most generous auto-approve budget, the AI from any of them', () => {
         const got = overleafAccess([budget({ 'latex-compile-seconds': 120 }, ['latex-compile-seconds']), budget({ 'latex-compile-seconds': 300, 'latex-ai': 0 }, ['latex-compile-seconds']), budget({ 'latex-ai': 1 }, ['latex-ai'])], RES);
         expect(got).toEqual({ compileSeconds: 300, ai: true });
         expect(overleafAccess([budget({ 'latex-compile-seconds': 240, 'latex-ai': 0 }, ['latex-compile-seconds'])], RES)).toEqual({ compileSeconds: 240, ai: false });
     });
 
+    it('caps by the per-person limit of the policy, a missing key there being 0', () => {
+        expect(overleafAccess([budget({ 'latex-compile-seconds': -1, 'latex-ai': -1 }, ['latex-compile-seconds', 'latex-ai'], { policy: { per_requester_limit: { 'latex-compile-seconds': 200, 'latex-ai': 1 } } })], RES)).toEqual({ compileSeconds: 200, ai: true });
+        expect(overleafAccess([budget({ 'latex-compile-seconds': -1 }, ['latex-compile-seconds'], { policy: { per_requester_limit: { cores: 2 } } })], RES)).toBeNull();
+    });
+
     it('reads unlimited, and the root naming nothing, as the catalogue max, and caps above it', () => {
         expect(overleafAccess([budget({ 'latex-compile-seconds': -1, 'latex-ai': -1 }, ['latex-compile-seconds', 'latex-ai'])], RES)).toEqual({ compileSeconds: 600, ai: true });
-        expect(overleafAccess([{ ...budget({ cores: -1 }, ['cores', 'latex-compile-seconds', 'latex-ai']), id: 'root' }], RES)).toEqual({ compileSeconds: 600, ai: true });
+        expect(overleafAccess([budget({ cores: -1 }, ['cores', 'latex-compile-seconds', 'latex-ai'], { id: 'root' })], RES)).toEqual({ compileSeconds: 600, ai: true });
         expect(overleafAccess([budget({ 'latex-compile-seconds': 900 }, ['latex-compile-seconds'])], RES)).toEqual({ compileSeconds: 600, ai: false });
     });
 
@@ -57,8 +67,13 @@ describe('overleafAccess', () => {
         expect(overleafAccess([budget({ cores: 4 }, ['cores', 'latex-compile-seconds'])], RES)).toBeNull();
     });
 
+    it('gives a root admin the catalogue max and the AI', () => {
+        expect(overleafAccess([], RES, true)).toEqual({ compileSeconds: 600, ai: true });
+        expect(overleafAccess([], [CORES], true)).toBeNull();
+    });
+
     it('counts only approved budgets, and nothing where the gate took the LaTeX resources out', () => {
-        expect(overleafAccess([budget({ 'latex-compile-seconds': 300 }, ['latex-compile-seconds'], 'pending')], RES)).toBeNull();
+        expect(overleafAccess([budget({ 'latex-compile-seconds': 300 }, ['latex-compile-seconds'], { status: 'pending' })], RES)).toBeNull();
         expect(overleafAccess([budget({ 'latex-compile-seconds': 300 }, ['latex-compile-seconds'])], [CORES])).toBeNull();
     });
 });

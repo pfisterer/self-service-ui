@@ -65,7 +65,7 @@ export function OffersView() {
         return (
             <Stack>
                 <Title order={3}>{t('projects.v2.offers.title')}</Title>
-                <OverleafAccessLine budgets={[...myBudgets, ...eligible]} resources={resources} />
+                <OverleafAccessLine budgets={eligible} resources={resources} isRoot={cloudStatus.isRoot} />
                 <Alert color={COLOR.attention} variant="light">{t('projects.myProjects.none')}</Alert>
             </Stack>
         );
@@ -77,7 +77,7 @@ export function OffersView() {
                 <Title order={3}>{t('projects.v2.offers.title')}</Title>
                 <Text size="sm" c="dimmed">{t('projects.v2.offers.intro')}</Text>
             </div>
-            <OverleafAccessLine budgets={[...myBudgets, ...eligible]} resources={resources} />
+            <OverleafAccessLine budgets={eligible} resources={resources} isRoot={cloudStatus.isRoot} />
             {kinds.length > 1 && (
                 <SegmentedControl w="fit-content" value={current} onChange={setKind} aria-label={t('projects.kind.label')}
                     data={kinds.map(k => ({ value: k, label: t(`projects.v2.kind.${k}`) }))} />

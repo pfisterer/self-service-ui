@@ -731,7 +731,8 @@ export function MyBudgetsView({ params }) {
                 opened={!!budgetForm}
                 onClose={() => setBudgetForm(null)}
                 onDone={refresh}
-                resources={resources}
+                // The whole catalogue, LaTeX included where its gate hides the area (budgetResources, withGatedAreas): what an auto-approve budget grants of it is the access to Overleaf.
+                resources={config.budgetResources ?? resources}
                 mode={budgetForm?.mode}
                 parent={budgetForm?.parent}
                 node={budgetForm?.node}

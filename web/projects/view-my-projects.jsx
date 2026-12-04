@@ -220,7 +220,7 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
             )}
 
             {/* LaTeX: what the budgets give in Overleaf, in one line (only where the gate latex lets the area through). */}
-            {area === 'latex' && <OverleafAccessLine budgets={[...myBudgets, ...eligibleBudgets]} resources={resources} />}
+            {area === 'latex' && <OverleafAccessLine budgets={eligibleBudgets} resources={resources} isRoot={cloudStatus.isRoot} />}
 
             {shown.length === 0 && area !== 'latex' && (
                 canRequest ? (
