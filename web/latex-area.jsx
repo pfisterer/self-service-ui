@@ -7,7 +7,7 @@ import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { projectKeys } from '/projects/query-keys.js';
-import { catalogKinds, isRetired, projectKinds, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
+import { catalogKinds, isRetired, projectKinds, ROOT_NODE_ID, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
 
 // latexArea decides how the LaTeX area shows, like the AI service's areas (ai-areas.jsx): "member" (a project of the viewer holds LaTeX resources, one from before access came from the budgets), "offer" (a budget in reach offers LaTeX, which is the access to Overleaf itself, shown as one line, OverleafAccessLine) or null (hidden, also wherever the catalogue has no LaTeX resources, e.g. when the gate latex is closed to the viewer). Unlike Workspaces and LLM there is no service of its own to ask: membership is the viewer's projects in the projects API.
 export function latexArea({ resources = [], mine = [], offered = [] } = {}) {
@@ -35,12 +35,12 @@ const COMPILE = 'latex-compile-seconds';
 const AI = 'latex-ai';
 const DEFAULT_COMPILE_SECONDS = 180;
 
-// offeredValue is what one budget offers of a resource, as os-mgt-api reads it (latex.AccessOf): in its scope (available_resources), its value capped at ceiling; unlimited, or unnamed (the root), is the ceiling; 0 is no offer.
+// offeredValue is what one budget offers of a resource, as os-mgt-api reads it (latex.AccessOf): in its scope (available_resources), its value capped at ceiling; unlimited is the ceiling, unnamed too but only at the root; anywhere else a missing key is 0, a hard cap of a budget's own limit (a budget inheriting its parent's limit arrives with that limit already), so no offer.
 function offeredValue(budget, resources, id, ceiling) {
     if (!visibleResources(resources, budget).some(r => r.id === id)) return 0;
     const v = budget?.limit?.[id];
     if (v > 0) return Math.min(v, ceiling);
-    return v === UNLIMITED_QUOTA || v === undefined || v === null ? ceiling : 0;
+    return v === UNLIMITED_QUOTA || ((v === undefined || v === null) && budget?.id === ROOT_NODE_ID) ? ceiling : 0;
 }
 
 // overleafAccess is what the budgets in reach (managed or requestable, approved) give in Overleaf, by the same rule as os-mgt-api's GET /v1/areas/latex/access, which Overleaf asks at login: { compileSeconds, ai }, the most generous over the budgets (unlimited = the catalogue's max), or null without access. The gate latex is already in resources: closed, the portal's config has no LaTeX resources (withGatedAreas), and the answer is null.

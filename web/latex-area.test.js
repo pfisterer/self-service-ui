@@ -48,8 +48,13 @@ describe('overleafAccess', () => {
 
     it('reads unlimited, and the root naming nothing, as the catalogue max, and caps above it', () => {
         expect(overleafAccess([budget({ 'latex-compile-seconds': -1, 'latex-ai': -1 }, ['latex-compile-seconds', 'latex-ai'])], RES)).toEqual({ compileSeconds: 600, ai: true });
-        expect(overleafAccess([budget({ cores: -1 }, ['cores', 'latex-compile-seconds', 'latex-ai'])], RES)).toEqual({ compileSeconds: 600, ai: true });
+        expect(overleafAccess([{ ...budget({ cores: -1 }, ['cores', 'latex-compile-seconds', 'latex-ai']), id: 'root' }], RES)).toEqual({ compileSeconds: 600, ai: true });
         expect(overleafAccess([budget({ 'latex-compile-seconds': 900 }, ['latex-compile-seconds'])], RES)).toEqual({ compileSeconds: 600, ai: false });
+    });
+
+    it('reads a missing key of a budget with its own limit as 0, also without available_resources (older server)', () => {
+        expect(overleafAccess([budget({ cores: 4 }, undefined)], RES)).toBeNull();
+        expect(overleafAccess([budget({ cores: 4 }, ['cores', 'latex-compile-seconds'])], RES)).toBeNull();
     });
 
     it('counts only approved budgets, and nothing where the gate took the LaTeX resources out', () => {
