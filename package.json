@@ -1,6 +1,6 @@
 {
   "name": "dynamic-zones-ui",
-  "version": "0.8.239",
+  "version": "0.8.240",
   "type": "module",
   "scripts": {
     "dev": "npx vite",
