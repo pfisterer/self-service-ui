@@ -4,8 +4,8 @@ import { useClient } from '/providers/client.jsx';
 // Named imports, as in llm/api-llm.jsx: an operation missing from the client fails the build, not the browser.
 import {
     manageAddManager, manageAddMember, manageAddViewer, manageChangeRelation, manageCreateGroup, manageDeleteGroup, manageEffectiveMembers,
-    manageGetGroup, manageGetMe, manageHistory, manageListGroups, manageListSources, manageRemoveManager, manageRemoveMember, manageRemoveViewer,
-    manageSearchPrincipals, manageUpdateGroup,
+    manageGetGroup, manageGetMe, manageGetSource, manageHistory, manageListGroups, manageListSources, manageRemoveManager, manageRemoveMember,
+    manageRemoveViewer, manageSearchPrincipals, manageSourceLog, manageSyncSource, manageUpdateGroup,
 } from '@dhbw-cloud/role-provider-client';
 
 // useGroupsApi is the one place that knows the transport of the groups section: the role provider's /v1/manage, reached through the UI's own proxy. Every call returns clean data or throws an Error carrying the server's message and status.
@@ -15,12 +15,6 @@ function unwrap(res) {
 }
 
 const JSON_HEADERS = { 'Content-Type': 'application/json' };
-
-// The source operations of role-provider 0.14.0 and later (/v1/manage/sources/…; since 0.15.0 read-only plus the keycloak sync, the sources come from the deployment). Its TypeScript client is not on npm yet, so they go through the same configured client by path, exactly the way the generated functions (manageGetSource, manageSyncSource, …) call it; once @dhbw-cloud/role-provider-client is published with them they become named imports like the rest.
-const byPath = (method, url) => (options) => options.client[method]({ url, ...options });
-const manageGetSource = byPath('get', '/v1/manage/sources/{id}');
-const manageSyncSource = byPath('post', '/v1/manage/sources/{id}/sync');
-const manageSourceLog = byPath('get', '/v1/manage/sources/{id}/log');
 
 export function useGroupsApi() {
     const client = useClient('groups');
