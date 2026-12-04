@@ -1015,6 +1015,12 @@
             "hint": "so viele Sekunden darf ein Übersetzungslauf in Overleaf höchstens dauern, je Projekt",
             "unit": "s"
         },
+        "latex-storage-mb": {
+            "name": "LaTeX-Speicher",
+            "short": "Speicher",
+            "hint": "so viel darf eine Person in Overleaf höchstens speichern, in MB",
+            "unit": "MB"
+        },
         "latex-ai": {
             "name": "LaTeX: KI im Editor",
             "short": "KI im Editor",
@@ -1502,6 +1508,8 @@
     "overleafAccess": {
         "line": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf.",
         "lineAi": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf, mit KI im Editor.",
+        "lineStorage": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf und {{mb}} MB Speicher.",
+        "lineStorageAi": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf und {{mb}} MB Speicher, mit KI im Editor.",
         "open": "Overleaf öffnen"
     },
     "quickStart": {

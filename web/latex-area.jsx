@@ -30,10 +30,15 @@ export function useLatexArea() {
     return latexArea({ resources, mine: mine.data?.items ?? [], offered });
 }
 
-// The resources of the area (os-mgt-api, provider latex) and the compile time it presets where the catalogue names no max.
+// The resources of the area (os-mgt-api, provider latex) and the compile time and storage it presets where the catalogue names no max.
 const COMPILE = 'latex-compile-seconds';
 const AI = 'latex-ai';
+const STORAGE = 'latex-storage-mb';
 const DEFAULT_COMPILE_SECONDS = 180;
+const DEFAULT_STORAGE_MB = 1024;
+
+// ceilingOf is what unlimited stands for with a resource: its max in the catalogue, else its default but at least fallback.
+const ceilingOf = (r, fallback) => (r.max > 0 ? r.max : Math.max(r.default || 0, fallback));
 
 // offeredValue is what one budget offers of a resource, as os-mgt-api reads it (latex.AccessOf): in its scope (available_resources), its value capped at ceiling; unlimited is the ceiling, unnamed too but only at the root; anywhere else a missing key is 0, a hard cap of a budget's own limit (a budget inheriting its parent's limit arrives with that limit already), so no offer.
 function offeredValue(budget, resources, id, ceiling) {
@@ -53,20 +58,23 @@ function grantedAtOnce(budget, resources, id, ceiling) {
     return share > 0 ? Math.min(offer, share) : 0;
 }
 
-// overleafAccess is what the viewer gets in Overleaf, by the same rule as os-mgt-api's GET /v1/areas/latex/access, which Overleaf asks at login: a root admin always (the catalogue's max, AI on); anybody else by the approved budgets with auto-approve they may request from (eligible), what those grant at once, the most generous value (unlimited = the catalogue's max) and the AI from any of them. { compileSeconds, ai }, or null without access, and wherever the portal's config has no LaTeX resources (the gate latex closed to the viewer: the area and this line stay hidden).
+// overleafAccess is what the viewer gets in Overleaf, by the same rule as os-mgt-api's GET /v1/areas/latex/access, which Overleaf asks at login: a root admin always (the catalogue's max, AI on); anybody else by the approved budgets with auto-approve they may request from (eligible), what those grant at once, the most generous value (unlimited = the catalogue's max) and the AI from any of them; the storage (latex-storage-mb, MB) read like the compile time, the most generous value, without deciding access (0 where none grants it). { compileSeconds, ai, storageMb }, or null without access, and wherever the portal's config has no LaTeX resources (the gate latex closed to the viewer: the area and this line stay hidden).
 export function overleafAccess(budgets = [], resources = [], isRoot = false) {
     const compile = (resources || []).find(r => r?.id === COMPILE);
     if (!compile) return null;
-    const ceiling = compile.max > 0 ? compile.max : Math.max(compile.default || 0, DEFAULT_COMPILE_SECONDS);
+    const ceiling = ceilingOf(compile, DEFAULT_COMPILE_SECONDS);
     const withAi = (resources || []).some(r => r?.id === AI);
-    if (isRoot) return { compileSeconds: ceiling, ai: withAi };
+    const storage = (resources || []).find(r => r?.id === STORAGE);
+    const storageCeiling = storage ? ceilingOf(storage, DEFAULT_STORAGE_MB) : 0;
+    if (isRoot) return { compileSeconds: ceiling, ai: withAi, storageMb: storageCeiling };
     const live = (budgets || []).filter(b => b && (!b.status || b.status === 'approved'));
     const compileSeconds = Math.max(0, ...live.map(b => grantedAtOnce(b, resources, COMPILE, ceiling)));
     if (compileSeconds <= 0) return null;
-    return { compileSeconds, ai: withAi && live.some(b => grantedAtOnce(b, resources, AI, 1) > 0) };
+    const storageMb = storage ? Math.max(0, ...live.map(b => grantedAtOnce(b, resources, STORAGE, storageCeiling))) : 0;
+    return { compileSeconds, ai: withAi && live.some(b => grantedAtOnce(b, resources, AI, 1) > 0), storageMb };
 }
 
-// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf (overleafUrl from the UI's configuration); nothing without access. budgets: the ones the viewer may request from (eligible); isRoot: a root admin, not acting for anybody.
+// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf (overleafUrl from the UI's configuration), naming the storage where some is granted; nothing without access. budgets: the ones the viewer may request from (eligible); isRoot: a root admin, not acting for anybody.
 export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
     const { t } = useTranslation();
     const access = overleafAccess(budgets, resources, isRoot);
@@ -75,7 +83,7 @@ export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
         <Group gap={6} wrap="nowrap" align="center">
             <FileText size={16} style={{ flexShrink: 0 }} />
             <Text size="sm">
-                {t(access.ai ? 'projects.overleafAccess.lineAi' : 'projects.overleafAccess.line', { seconds: access.compileSeconds })}
+                {t(`projects.overleafAccess.${access.storageMb > 0 ? 'lineStorage' : 'line'}${access.ai ? 'Ai' : ''}`, { seconds: access.compileSeconds, mb: access.storageMb })}
                 {overleafUrl && <>{' '}<Anchor href={overleafUrl} target="_blank" rel="noopener noreferrer">{t('projects.overleafAccess.open')}</Anchor></>}
             </Text>
         </Group>

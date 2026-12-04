@@ -27,6 +27,7 @@ describe('BudgetResourceSections', () => {
 describe('sectionOf', () => {
     it('puts LaTeX resources into a section of their own, its availability with the others', () => {
         expect(sectionOf({ id: 'latex-compile-seconds', area: 'latex', kind: 'rate' })).toBe('latex');
+        expect(sectionOf({ id: 'latex-storage-mb', area: 'latex', kind: 'rate' })).toBe('latex');
         expect(sectionOf({ id: 'latex-ai', area: 'latex', kind: 'bool' })).toBe('free');
         expect(SECTION_IDS).toContain('latex');
     });
