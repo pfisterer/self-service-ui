@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
-import { Anchor, Group, Text } from '@mantine/core';
-import { FileText } from 'lucide-react';
+import { Button, Group, Text } from '@mantine/core';
+import { FileText, SquareArrowOutUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { cloudProjectsEnabled, overleafUrl } from '/features.js';
 import { useAuth } from '/providers/auth.jsx';
@@ -80,12 +80,18 @@ export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
     const access = overleafAccess(budgets, resources, isRoot);
     if (!access) return null;
     return (
-        <Group gap={6} wrap="nowrap" align="center">
-            <FileText size={16} style={{ flexShrink: 0 }} />
-            <Text size="sm">
-                {t(`projects.overleafAccess.${access.storageMb > 0 ? 'lineStorage' : 'line'}${access.ai ? 'Ai' : ''}`, { seconds: access.compileSeconds, mb: access.storageMb })}
-                {overleafUrl && <>{' '}<Anchor href={overleafUrl} target="_blank" rel="noopener noreferrer">{t('projects.overleafAccess.open')}</Anchor></>}
-            </Text>
+        <Group gap="sm" align="center">
+            <Group gap={6} wrap="nowrap" align="center">
+                <FileText size={16} style={{ flexShrink: 0 }} />
+                <Text size="sm">
+                    {t(`projects.overleafAccess.${access.storageMb > 0 ? 'lineStorage' : 'line'}${access.ai ? 'Ai' : ''}`, { seconds: access.compileSeconds, mb: access.storageMb })}
+                </Text>
+            </Group>
+            {overleafUrl && (
+                <Button component="a" href={overleafUrl} target="_blank" rel="noopener noreferrer" size="xs" rightSection={<SquareArrowOutUpRight size={14} />}>
+                    {t('projects.overleafAccess.open')}
+                </Button>
+            )}
         </Group>
     );
 }

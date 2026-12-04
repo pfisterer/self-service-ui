@@ -1510,7 +1510,7 @@
         "lineAi": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf, mit KI im Editor.",
         "lineStorage": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf und {{mb}} MB Speicher.",
         "lineStorageAi": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf und {{mb}} MB Speicher, mit KI im Editor.",
-        "open": "Overleaf öffnen"
+        "open": "Overleaf LaTeX-Service öffnen"
     },
     "quickStart": {
         "button": "Schnellstart",

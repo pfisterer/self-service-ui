@@ -1510,7 +1510,7 @@
         "lineAi": "Overleaf (LaTeX): access granted, up to {{seconds}} s compile time per run, with AI in the editor.",
         "lineStorage": "Overleaf (LaTeX): access granted, up to {{seconds}} s compile time per run and {{mb}} MB of storage.",
         "lineStorageAi": "Overleaf (LaTeX): access granted, up to {{seconds}} s compile time per run and {{mb}} MB of storage, with AI in the editor.",
-        "open": "Open Overleaf"
+        "open": "Open Overleaf LaTeX-Service"
     },
     "quickStart": {
         "button": "Quick start",
