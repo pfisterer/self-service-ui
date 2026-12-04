@@ -15,6 +15,7 @@ import {
     triggerAdminReconcile, updateCatalogEntry, updateNode, withdrawCatalogEntry,
 } from '@dhbw-cloud/os-mgt-client';
 import { normalizeObjectResponse } from './util-project.jsx';
+import { withGatedAreas } from './feature-gates.js';
 
 // planProjectSplit (POST /v1/nodes/split, allocation_leaves) written the way the generated client writes its operations, because the client this UI takes from npm (0.8.73) predates it; once a client with planProjectSplit is taken, the named import replaces it.
 const planProjectSplit = (options) => options.client.post({
@@ -102,8 +103,9 @@ export function useNodesApi() {
 
         return {
             // ── Configuration ────────────────────────────────────────────
+            // The resources of an area whose gate is closed for the viewer are left out here, once for every view (withGatedAreas).
             getConfig: async () =>
-                unwrapObject(await getConfig({ client })),
+                withGatedAreas(unwrapObject(await getConfig({ client }))),
 
             // ── Reading the tree ─────────────────────────────────────────
             getNode: async (id) =>

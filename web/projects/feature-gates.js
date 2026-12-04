@@ -12,3 +12,12 @@ export function featureOpen(config, name) {
 export function featureOn(config, name) {
     return config?.features?.[name] === true;
 }
+
+// LATEX is the gate of the area LaTeX (Overleaf): closed for a viewer, the portal knows no LaTeX resources for them, so neither the menu, the project lists, the forms nor "Meine Ressourcen" show the area. Open unless configured (featureOpen); on production at first only for the root admins (FEATURE_GATES={"latex":["group:root-admin"]}), because budgets that inherit the root's limit would otherwise offer it too.
+export const LATEX = 'latex';
+
+// withGatedAreas is the config as the portal uses it: the resources of an area whose gate is closed for the viewer are left out.
+export function withGatedAreas(config) {
+    if (!config || featureOpen(config, LATEX) || !Array.isArray(config.resources)) return config;
+    return { ...config, resources: config.resources.filter(r => r?.area !== LATEX) };
+}
