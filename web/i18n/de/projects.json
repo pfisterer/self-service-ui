@@ -412,15 +412,11 @@
         "moveHint": "Aus welchem Budget das Projekt bezahlt wird. Verschieben wirkt sofort beim Speichern; das Ziel braucht freie Kapazität.",
         "accessAiaas": "Mitglieder",
         "accessAiaasHint": "Wer das Projekt nutzt: seine Workspaces und das LLM-Kontingent. Das Kontingent ist ein gemeinsamer Topf, alle Mitglieder verbrauchen daraus. Wer in den gemeinsamen Ordner ~/dhbw/project schreiben darf, legen die Verwaltenden in den Workspace-Einstellungen fest (alle Mitglieder oder nur Verwaltende).",
-        "accessLatex": "Mitglieder",
-        "accessLatexHint": "Wer das Projekt in Overleaf nutzt; für alle gelten seine Übersetzungszeit und, wo freigegeben, die KI im Editor.",
         "accessBoth": "Zugang",
         "accessBothHint": "Wer das Projekt nutzt: in OpenStack mit der gewählten Rolle, dazu seine Workspaces und das gemeinsame LLM-Kontingent. Die Rolle gilt nur für OpenStack; wer in den gemeinsamen Ordner ~/dhbw/project der Workspaces schreiben darf, legen die Verwaltenden in den Workspace-Einstellungen fest.",
         "adminsHintAiaas": "Verwalten das Projekt hier zusammen mit dem Owner: umbenennen, Änderungen beantragen, diese Liste bearbeiten und das Projekt löschen. Workspaces und LLM-Kontingent nutzen sie mit.",
-        "adminsHintLatex": "Verwalten das Projekt hier zusammen mit dem Owner: umbenennen, Änderungen beantragen, diese Liste bearbeiten und das Projekt löschen. In Overleaf nutzen sie es mit.",
         "adminsHintBoth": "Verwalten das Projekt hier zusammen mit dem Owner: umbenennen, Änderungen beantragen, diese Liste bearbeiten und das Projekt löschen. Workspaces und LLM-Kontingent nutzen sie mit, Zugang in OpenStack entsteht dadurch nicht.",
         "nameHintAiaas": "Ein kurzer, wiedererkennbarer Name — so erscheint das Projekt bei Workspaces und LLM.",
-        "nameHintLatex": "Ein kurzer, wiedererkennbarer Name — so erscheint das Projekt in Overleaf.",
         "raise": {
             "button": "Budget „{{name}}“ um {{amount}} vergrößern",
             "missing": "Im Budget „{{name}}“ fehlen dafür {{amount}}. Es lässt sich hier direkt vergrößern; die Eingaben in diesem Dialog bleiben erhalten.",
@@ -1138,11 +1134,10 @@
         "cloudProject": "Neues Cloud-Projekt",
         "workspacesProject": "Neues Workspace-Projekt",
         "llmProject": "Neues LLM-Projekt",
-        "latexProject": "Neues LaTeX-Projekt",
         "cloudHint": "Virtuelle Maschinen, Netze und Speicher in OpenStack.",
         "workspacesHint": "JupyterLab und VS Code im Browser, auf CPU und, je nach Budget, GPU; Dateien und Umgebung gehören zum Projekt.",
         "llmHint": "LLM-Tokens für Chat, API und VS Code, ein gemeinsamer Topf für alle Mitglieder.",
-        "latexHint": "LaTeX-Dokumente gemeinsam in Overleaf schreiben, mit Übersetzungszeit und, je nach Budget, KI im Editor.",
+        "latexHint": "LaTeX-Dokumente gemeinsam in Overleaf schreiben. Den Zugang gibt das Budget, ein Projekt braucht es dafür nicht mehr; hier stehen die LaTeX-Projekte von früher.",
         "heading_cloud": "Cloud-Projekte",
         "heading_workspaces": "Workspace-Projekte",
         "heading_llm": "LLM-Projekte",
@@ -1156,8 +1151,7 @@
         "filter_latex": "LaTeX ({{count}})",
         "newTitle_cloud": "Neues Cloud-Projekt",
         "newTitle_workspaces": "Neues Workspace-Projekt",
-        "newTitle_llm": "Neues LLM-Projekt",
-        "newTitle_latex": "Neues LaTeX-Projekt"
+        "newTitle_llm": "Neues LLM-Projekt"
     },
     "resourceSections": {
         "quota": "Kontingente",
@@ -1504,6 +1498,11 @@
     "rate": {
         "perProject": "bis {{amount}} je Projekt",
         "unlimited": "je Projekt unbegrenzt"
+    },
+    "overleafAccess": {
+        "line": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf.",
+        "lineAi": "Overleaf (LaTeX): Zugang vorhanden, bis zu {{seconds}} s Kompilierzeit je Lauf, mit KI im Editor.",
+        "open": "Overleaf öffnen"
     },
     "quickStart": {
         "button": "Schnellstart",

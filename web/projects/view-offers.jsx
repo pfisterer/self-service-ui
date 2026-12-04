@@ -12,9 +12,10 @@ import { useProjectConfig } from './projects.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { formatTerm, TokenBadgeList } from './component-common.jsx';
-import { COLOR, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
+import { COLOR, NEW_PROJECT_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
 import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
 import { QuickStartButton } from './component-quick-start.jsx';
+import { OverleafAccessLine } from '/latex-area.jsx';
 
 // OffersView (/projects/offers, new layout): "Meine Ressourcen" — what the budgets one may request from offer, added up per kind ("Sofort" and "Mit Antrag, höchstens"), and below, folded, each budget on its own with a button to start a project from it alone. The same budgets as the former "Budgets für neue Projekte" under the project lists: those the viewer may request from and does not manage.
 export function OffersView() {
@@ -42,7 +43,8 @@ export function OffersView() {
     const myBudgets = myBudgetsQuery.data?.items ?? [];
     const managed = new Set(myBudgets.map(b => b.id));
     const eligible = eligibleQuery.data?.items ?? [];
-    const kinds = catalogKinds(resources).filter(k => eligible.some(b => !managed.has(b.id) && budgetKinds(b, resources).includes(k)));
+    // LaTeX is no project kind any more: its access is the one line above the table (OverleafAccessLine).
+    const kinds = catalogKinds(resources).filter(k => NEW_PROJECT_KINDS.includes(k) && eligible.some(b => !managed.has(b.id) && budgetKinds(b, resources).includes(k)));
     const current = kind && kinds.includes(kind) ? kind : kinds[0];
     const budgets = mostSpecificFirst(eligible).filter(b => !managed.has(b.id) && budgetKinds(b, resources).includes(current));
     const scope = resourcesOfKinds(resources, [current]).filter(r => kindOfResource(r) === current && !isAvailability(r));
@@ -63,6 +65,7 @@ export function OffersView() {
         return (
             <Stack>
                 <Title order={3}>{t('projects.v2.offers.title')}</Title>
+                <OverleafAccessLine budgets={[...myBudgets, ...eligible]} resources={resources} />
                 <Alert color={COLOR.attention} variant="light">{t('projects.myProjects.none')}</Alert>
             </Stack>
         );
@@ -74,6 +77,7 @@ export function OffersView() {
                 <Title order={3}>{t('projects.v2.offers.title')}</Title>
                 <Text size="sm" c="dimmed">{t('projects.v2.offers.intro')}</Text>
             </div>
+            <OverleafAccessLine budgets={[...myBudgets, ...eligible]} resources={resources} />
             {kinds.length > 1 && (
                 <SegmentedControl w="fit-content" value={current} onChange={setKind} aria-label={t('projects.kind.label')}
                     data={kinds.map(k => ({ value: k, label: t(`projects.v2.kind.${k}`) }))} />

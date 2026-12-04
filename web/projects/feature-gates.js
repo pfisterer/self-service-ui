@@ -13,7 +13,7 @@ export function featureOn(config, name) {
     return config?.features?.[name] === true;
 }
 
-// LATEX is the gate of the area LaTeX (Overleaf): closed for a viewer, the portal knows no LaTeX resources for them, so neither the menu, the project lists, the forms nor "Meine Ressourcen" show the area. Open unless configured (featureOpen); on production at first only for the root admins (FEATURE_GATES={"latex":["group:root-admin"]}), because budgets that inherit the root's limit would otherwise offer it too.
+// LATEX is the gate of the area LaTeX (Overleaf): closed for a viewer, the portal knows no LaTeX resources for them, so neither the menu, the project lists, the forms nor "Meine Ressourcen" show the area or the line on Overleaf access; os-mgt-api answers Overleaf's access question by the same gate. Open unless configured (featureOpen); on production at first only for the root admins (FEATURE_GATES={"latex":["group:root-admin"]}), because budgets that inherit the root's limit would otherwise offer it too.
 export const LATEX = 'latex';
 
 // withGatedAreas is the config as the portal uses it: the resources of an area whose gate is closed for the viewer are left out.

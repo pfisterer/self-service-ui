@@ -218,6 +218,8 @@ export function holdsResourceOf(node, resources, provider, ownOnly = false) {
 // LLM (both carried out by the AI service), and LaTeX (Overleaf, its compile time and AI in the editor). The tree knows no kinds — a project
 // is of every kind it holds resources of, so one may be several.
 export const PROJECT_KINDS = ['cloud', 'workspaces', 'llm', 'latex'];
+// NEW_PROJECT_KINDS are the kinds a new project may be of. LaTeX is not among them: access to Overleaf comes from the budgets themselves (os-mgt-api GET /v1/areas/latex/access, behind the gate latex), so no LaTeX project is created any more; existing ones still show and can be deleted.
+export const NEW_PROJECT_KINDS = PROJECT_KINDS.filter(k => k !== 'latex');
 // The kinds the AI service carries out.
 export const LAB_KINDS = ['workspaces', 'llm'];
 

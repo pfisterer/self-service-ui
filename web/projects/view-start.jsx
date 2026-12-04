@@ -7,7 +7,7 @@ import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
 import { useProjectConfig } from './projects.jsx';
-import { autoApproveHeadroom, defaultsWithin, fundedBy, isAvailability, kindOfResource, latestProjectEnd, endDay, PROJECT_KINDS, resourceSummaryText, roomIn, visibleResources } from './util-project.jsx';
+import { autoApproveHeadroom, defaultsWithin, fundedBy, isAvailability, kindOfResource, latestProjectEnd, endDay, NEW_PROJECT_KINDS, resourceSummaryText, roomIn, visibleResources } from './util-project.jsx';
 import { AREA_PROJECTS } from './start-link.js';
 import { safeBack } from './safe-back.js';
 
@@ -23,7 +23,7 @@ export function StartView() {
     const queryClient = useQueryClient();
     const params = new URLSearchParams(useSearch());
     // The area the project is for (?for=workspaces|llm|cloud).
-    const area = PROJECT_KINDS.includes(params.get('for')) ? params.get('for') : 'workspaces';
+    const area = NEW_PROJECT_KINDS.includes(params.get('for')) ? params.get('for') : 'workspaces';
     const back = safeBack(params.get('back'));
 
     const [eligibleQuery, mineQuery] = useQueries({

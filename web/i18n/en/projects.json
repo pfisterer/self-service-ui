@@ -412,15 +412,11 @@
         "moveHint": "The budget the project is paid from. Moving takes effect when saved; the target needs free capacity.",
         "accessAiaas": "Members",
         "accessAiaasHint": "Who uses the project: its workspaces and its LLM quota. The quota is one shared pool all members draw from. Who may write the shared folder ~/dhbw/project is set by the managers in the workspace settings (all members or only managers).",
-        "accessLatex": "Members",
-        "accessLatexHint": "Who uses the project in Overleaf; its compile time and, where granted, the AI in the editor apply to all of them.",
         "accessBoth": "Access",
         "accessBothHint": "Who uses the project: in OpenStack with the chosen role, plus its workspaces and the shared LLM quota. The role applies to OpenStack only; who may write the workspaces' shared folder ~/dhbw/project is set by the managers in the workspace settings.",
         "adminsHintAiaas": "Administer the project here together with the owner: rename it, request changes, edit this list and delete it. They use its workspaces and LLM quota too.",
-        "adminsHintLatex": "Administer the project here together with the owner: rename it, request changes, edit this list and delete it. They use it in Overleaf too.",
         "adminsHintBoth": "Administer the project here together with the owner: rename it, request changes, edit this list and delete it. They use its workspaces and LLM quota too; this gives no access in OpenStack.",
         "nameHintAiaas": "A short, recognizable name — this is how the project appears in workspaces and LLM.",
-        "nameHintLatex": "A short, recognizable name — this is how the project appears in Overleaf.",
         "raise": {
             "button": "Raise Budget “{{name}}” by {{amount}}",
             "missing": "Budget “{{name}}” lacks {{amount}} for this. It can be raised right here; the entries in this dialog are kept.",
@@ -1138,11 +1134,10 @@
         "cloudProject": "New Cloud Project",
         "workspacesProject": "New Workspace Project",
         "llmProject": "New LLM Project",
-        "latexProject": "New LaTeX Project",
         "cloudHint": "Virtual machines, networks and storage in OpenStack.",
         "workspacesHint": "JupyterLab and VS Code in the browser, on CPU and, depending on the budget, GPU; files and environment belong to the project.",
         "llmHint": "LLM tokens for chat, API and VS Code, one pool shared by all members.",
-        "latexHint": "Write LaTeX documents together in Overleaf, with compile time and, depending on the budget, AI in the editor.",
+        "latexHint": "Write LaTeX documents together in Overleaf. Access comes from the budget, no project is needed any more; the LaTeX projects from before are listed here.",
         "heading_cloud": "Cloud Projects",
         "heading_workspaces": "Workspace Projects",
         "heading_llm": "LLM Projects",
@@ -1156,8 +1151,7 @@
         "filter_latex": "LaTeX ({{count}})",
         "newTitle_cloud": "New Cloud Project",
         "newTitle_workspaces": "New Workspace Project",
-        "newTitle_llm": "New LLM Project",
-        "newTitle_latex": "New LaTeX Project"
+        "newTitle_llm": "New LLM Project"
     },
     "resourceSections": {
         "quota": "Quotas",
@@ -1504,6 +1498,11 @@
     "rate": {
         "perProject": "up to {{amount}} per project",
         "unlimited": "no cap per project"
+    },
+    "overleafAccess": {
+        "line": "Overleaf (LaTeX): access granted, up to {{seconds}} s compile time per run.",
+        "lineAi": "Overleaf (LaTeX): access granted, up to {{seconds}} s compile time per run, with AI in the editor.",
+        "open": "Open Overleaf"
     },
     "quickStart": {
         "button": "Quick start",

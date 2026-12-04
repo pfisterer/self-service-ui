@@ -24,7 +24,7 @@ import { useWorkspaceSettings, workspaceSettingsItems } from '/gpu/workspace-set
 import { ProjectId } from '/gpu/project-id.jsx';
 import { withCurrentParent } from './component-budget-select.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
-import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, idsAbove, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
+import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, idsAbove, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, NEW_PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
 import { nodeExtraTabs } from './modal-inspect.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { ExternalGroups } from './component-external-groups.jsx';
@@ -180,8 +180,8 @@ function RaiseBudgetOffer({ plan, resources, chainComplete, onRaise, compact = f
 // shown and changeable before it is sent) or paid by one budget picked here, as
 // before; opened from a budget's card it is that budget.
 //
-// initialKind: the kind of a new project ('cloud', 'workspaces', 'llm', 'latex', see
-// PROJECT_KINDS) — the list's filter when it was opened from there. The kind
+// initialKind: the kind of a new project ('cloud', 'workspaces', 'llm', see
+// NEW_PROJECT_KINDS; never 'latex') — the list's filter when it was opened from there. The kind
 // decides which budgets and resources the form offers; a project is of the
 // kind whose resources it holds, so changing one keeps to the kinds it is
 // (both for a project from before the split).
@@ -373,8 +373,10 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const openEndLocked = isChange && !!(base.termination_date || node.termination_date);
     // A new project's kind: the one asked for, else the first the preselected
     // budget offers; its budget: the one asked for, else the first offering it.
+    // Never LaTeX (NEW_PROJECT_KINDS): Overleaf comes from the budgets, without a project.
+    const creatable = catalog.filter(k => NEW_PROJECT_KINDS.includes(k));
     const initialKind_ = isChange || isAdopt || catalog.length < 2 ? null
-        : (initialKind ?? (budgetById(initialBudgetId) && budgetKinds(budgetById(initialBudgetId), resources)[0]) ?? catalog[0]);
+        : ([initialKind, budgetById(initialBudgetId) && budgetKinds(budgetById(initialBudgetId), resources).find(k => creatable.includes(k)), creatable[0]].find(k => k && creatable.includes(k)) ?? null);
     const initialParentId = isChange ? null
         : (initialBudgetId ?? [...myBudgets, ...mostSpecificFirst(requestable)].find(b => offersKind(b, initialKind_))?.id ?? null);
     // How a new project is paid for: split over the budgets in reach where there are several, by the one budget it was opened from, or by one picked.
@@ -700,10 +702,8 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const memberKinds = kindsFor(kind);
     const withAi = isLab(memberKinds);
     const aiOnly = withAi && !memberKinds.includes('cloud');
-    // A LaTeX project alone: its members work in Overleaf, nothing in OpenStack or the AI service.
-    const latexOnly = memberKinds.length > 0 && memberKinds.every(k => k === 'latex');
-    const accessKey = latexOnly ? 'accessLatex' : aiOnly ? 'accessAiaas' : withAi ? 'accessBoth' : 'access';
-    const adminsHintKey = latexOnly ? 'adminsHintLatex' : aiOnly ? 'adminsHintAiaas' : withAi ? 'adminsHintBoth' : 'adminsHint';
+    const accessKey = aiOnly ? 'accessAiaas' : withAi ? 'accessBoth' : 'access';
+    const adminsHintKey = aiOnly ? 'adminsHintAiaas' : withAi ? 'adminsHintBoth' : 'adminsHint';
 
     const detailsTab = (
         <Stack>
@@ -789,7 +789,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
 
             <TextInput
                 label={t('projects.projectForm.name')}
-                description={latexOnly ? t('projects.projectForm.nameHintLatex') : aiOnly ? t('projects.projectForm.nameHintAiaas') : t('projects.projectForm.nameHint')}
+                description={aiOnly ? t('projects.projectForm.nameHintAiaas') : t('projects.projectForm.nameHint')}
                 placeholder={t('projects.projectForm.namePlaceholder')}
                 required={!isAdopt}
                 disabled={isAdopt}

@@ -30,7 +30,8 @@ import { useGpuApi } from '/gpu/api-gpu.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
-import { COLOR, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
+import { OverleafAccessLine } from '/latex-area.jsx';
+import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
 // MyProjectsView lists the projects of one area (cloud, workspaces, llm, latex) the
 // signed-in user owns or shares, and lets them request new ones, propose changes
@@ -135,8 +136,10 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
     const eligibleBudgets = eligibleQuery.data?.items ?? [];
     // A project can be started where a budget in reach offers the area: one the
     // viewer manages or may request from.
-    const offersArea = (b) => budgetKinds(b, resources).some(k => kinds.includes(k));
-    const availableKinds = kinds.filter(k => [...myBudgets, ...eligibleBudgets].some(b => budgetKinds(b, resources).includes(k)));
+    // The kinds a new project may be of here: never LaTeX (NEW_PROJECT_KINDS), whose access comes from the budgets; the LaTeX list only shows the projects of before and that access.
+    const newKinds = kinds.filter(k => NEW_PROJECT_KINDS.includes(k));
+    const offersArea = (b) => budgetKinds(b, resources).some(k => newKinds.includes(k));
+    const availableKinds = newKinds.filter(k => [...myBudgets, ...eligibleBudgets].some(b => budgetKinds(b, resources).includes(k)));
     // The list also holds projects the viewer only administers. What counts
     // against a per-person share is what they OWN — the server sums by owner —
     // so only those go into the arithmetic below.
@@ -198,11 +201,13 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                             />
                         )}
                         {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. */}
-                        {area !== 'all' && (
+                        {area !== 'all' && newKinds.length > 0 && (
                             <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
-                        <NewProjectButton kinds={kinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} menu={v2} onPick={(k) => setNewProject({ budget: '', kind: k })} />
+                        {newKinds.length > 0 && (
+                            <NewProjectButton kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} menu={v2} onPick={(k) => setNewProject({ budget: '', kind: k })} />
+                        )}
                     </Group>
                 </Group>
 
@@ -214,7 +219,10 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                 </Alert>
             )}
 
-            {shown.length === 0 && (
+            {/* LaTeX: what the budgets give in Overleaf, in one line (only where the gate latex lets the area through). */}
+            {area === 'latex' && <OverleafAccessLine budgets={[...myBudgets, ...eligibleBudgets]} resources={resources} />}
+
+            {shown.length === 0 && area !== 'latex' && (
                 canRequest ? (
                     <Alert color={COLOR.info} variant="light">
                         {t('projects.myProjects.noneCanRequest')}
@@ -264,7 +272,7 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                 budgets={offers}
                 resources={areaResources}
                 myProjects={ownProjects}
-                kinds={kinds}
+                kinds={newKinds}
                 onNewProject={(b, k) => setNewProject({ budget: b.id, kind: k })}
                 onRequestBudget={(b) => setBudgetRequestFrom(b)}
             />}

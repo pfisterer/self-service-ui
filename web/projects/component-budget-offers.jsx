@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { FactRow, formatTerm, NodeUsageBars, TokenBadgeList } from './component-common.jsx';
 import {
     autoApproveHeadroom, beyondAutoApproveRefused, COLOR, expiryTone, expiryValue, freeAmount, hasAutoApprove, headroomExhaustedBy,
-    budgetKinds, isAvailability, isPoolAutoApprove, resourceSummaryText, UNLIMITED_QUOTA, visibleResources,
+    budgetKinds, NEW_PROJECT_KINDS, isAvailability, isPoolAutoApprove, resourceSummaryText, UNLIMITED_QUOTA, visibleResources,
 } from './util-project.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
 
@@ -97,7 +97,7 @@ function BudgetOfferCard({ budget, resources, kinds = [], myProjects, onNewProje
             </Stack>
 
             <Group gap="xs" grow>
-                <NewProjectButton size="xs" kinds={kinds.length > 1 ? budgetKinds(budget, resources) : kinds}
+                <NewProjectButton size="xs" kinds={kinds.length > 1 ? budgetKinds(budget, resources).filter(k => NEW_PROJECT_KINDS.includes(k)) : kinds}
                     onPick={(k) => onNewProject(budget, k)} />
                 {takesBudgetRequests && onRequestBudget && (
                     <Button size="xs" variant="light" leftSection={<Inbox size="14" />} onClick={() => onRequestBudget(budget)}>
