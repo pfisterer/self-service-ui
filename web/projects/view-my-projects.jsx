@@ -30,10 +30,9 @@ import { useGpuApi } from '/gpu/api-gpu.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
-import { OverleafAccessLine } from '/latex-area.jsx';
 import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
-// MyProjectsView lists the projects of one area (cloud, workspaces, llm, latex) the
+// MyProjectsView lists the projects of one area (cloud, workspaces, llm; in the new layout also all) the
 // signed-in user owns or shares, and lets them request new ones, propose changes
 // and release finished projects; below them the budgets offering that area.
 // Each section of the menu shows its own (see nav.jsx). A project of several
@@ -136,7 +135,7 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
     const eligibleBudgets = eligibleQuery.data?.items ?? [];
     // A project can be started where a budget in reach offers the area: one the
     // viewer manages or may request from.
-    // The kinds a new project may be of here: never LaTeX (NEW_PROJECT_KINDS), whose access comes from the budgets; the LaTeX list only shows the projects of before and that access.
+    // The kinds a new project may be of here: never LaTeX (NEW_PROJECT_KINDS), whose access comes from the budgets; its projects from before show under "Alle".
     const newKinds = kinds.filter(k => NEW_PROJECT_KINDS.includes(k));
     const offersArea = (b) => budgetKinds(b, resources).some(k => newKinds.includes(k));
     const availableKinds = newKinds.filter(k => [...myBudgets, ...eligibleBudgets].some(b => budgetKinds(b, resources).includes(k)));
@@ -219,10 +218,7 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                 </Alert>
             )}
 
-            {/* LaTeX: what the budgets give in Overleaf, in one line (only where the gate latex lets the area through). */}
-            {area === 'latex' && <OverleafAccessLine budgets={eligibleBudgets} resources={resources} isRoot={cloudStatus.isRoot} />}
-
-            {shown.length === 0 && area !== 'latex' && (
+            {shown.length === 0 && (
                 canRequest ? (
                     <Alert color={COLOR.info} variant="light">
                         {t('projects.myProjects.noneCanRequest')}

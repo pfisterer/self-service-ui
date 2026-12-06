@@ -8,13 +8,12 @@
 //
 // Who sees what follows the same conditions as the classic navigation (nav.jsx): an entry nobody may use there is left out here too. A section without items is left out.
 
-// PROJECT_FILTERS are the kinds a project page can be filtered to, in the menu's order, with their path segment.
+// PROJECT_FILTERS are the kinds a project page can be filtered to, in the menu's order, with their path segment. LaTeX is none of them: access to Overleaf comes from the budgets, not from a project, and is shown under "Meine Ressourcen" and on the start page; the LaTeX projects from before are listed under "Alle".
 export const PROJECT_FILTERS = [
     { kind: 'all', path: '/projects/all' },
     { kind: 'cloud', path: '/projects/cloud' },
     { kind: 'workspaces', path: '/projects/workspaces' },
     { kind: 'llm', path: '/projects/llm' },
-    { kind: 'latex', path: '/projects/latex' },
 ];
 
 export const OFFERS_PATH = '/projects/offers';
@@ -22,14 +21,14 @@ export const TLS_PATH = '/dyndns/tls';
 // DNS_ADMIN_PATH is the zones' administration in the new layout: under "Verwaltung", with the other things few people need.
 export const DNS_ADMIN_PATH = '/admin/dns/administration';
 
-// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the LaTeX area (latexArea, the same values, latex-area.jsx; it has no tools of its own, only its filter), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
+// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
 export function navSectionsV2(t, ctx) {
     const {
-        cloudProjects = false, dnsZones = false, workspaces = false, llmArea = false, latexArea = false, llm = {},
+        cloudProjects = false, dnsZones = false, workspaces = false, llmArea = false, llm = {},
         isRoot = false, pending = 0, hasBudgets = false, canRequestBudgets = false,
         hasPolicy = false, adminEvents = 0, ownEvents = 0, groupsVisible = false,
     } = ctx || {};
-    const shows = { all: true, cloud: true, workspaces: !!workspaces, llm: !!llmArea, latex: !!latexArea };
+    const shows = { all: true, cloud: true, workspaces: !!workspaces, llm: !!llmArea };
     const sections = [
         cloudProjects && {
             id: 'projects',
@@ -98,8 +97,6 @@ const MOVED = [
     ['/cloud', '/projects/cloud', true],
     ['/workspaces/projects', '/projects/workspaces', false],
     ['/llm/projects', '/projects/llm', false],
-    ['/latex/projects', '/projects/latex', false],
-    ['/latex', '/projects/latex', true],
     ['/workspaces/gpus', '/admin/workspaces/gpus', false],
     ['/llm/fleet', '/admin/llm/fleet', false],
     ['/llm/models', '/admin/llm/models', false],
@@ -108,12 +105,18 @@ const MOVED = [
     ['/dyndns/administration', '/admin/dns/administration', false],
 ];
 
+// The addresses of the LaTeX projects, of the classic layout and of the new one before LaTeX stopped being a project kind. A link naming a project (?project=, from a notification mail) goes to "Alle", where the LaTeX projects from before are; anything else to "Meine Ressourcen", where the access to Overleaf is shown now.
+const LATEX = ['/latex', '/projects/latex'];
+
 // legacyRedirect returns where an address of the classic layout lives in the new one (with its query, e.g. ?project= from a notification mail), or null when it stays where it is.
 export function legacyRedirect(path, search = '') {
     const clean = (path || '/').replace(/\/+$/, '') || '/';
+    const query = search ? (search.startsWith('?') ? search : `?${search}`) : '';
+    if (LATEX.some(from => clean === from || clean.startsWith(from + '/'))) {
+        return new URLSearchParams(query).has('project') ? `/projects/all${query}` : OFFERS_PATH;
+    }
     for (const [from, to, exact] of MOVED) {
         if (clean === from || (!exact && clean.startsWith(from + '/'))) {
-            const query = search ? (search.startsWith('?') ? search : `?${search}`) : '';
             return to + clean.slice(from.length) + query;
         }
     }

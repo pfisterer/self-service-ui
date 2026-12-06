@@ -6,7 +6,7 @@ import { cloudProjectsEnabled, dnsZonesEnabled } from '/features.js';
 import { hasWorkspaces } from '/gpu/access.js';
 import { useLlmMe } from '/llm/use-llm-me.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
-import { useLatexArea } from '/latex-area.jsx';
+import { OverleafAccessText, OverleafOpenButton, useOverleafAccess } from '/latex-area.jsx';
 
 // First-run friendly landing page: what this portal offers, one card per
 // service, each with the one button that gets someone started there. Most
@@ -31,8 +31,8 @@ export function Home() {
     const withLlm = !!llmMe && (hasAccess || offered.includes('llm'));
     // Like the menu: member of a project with workspaces (or admin), or a budget in reach offers one.
     const withWorkspaces = !!llmMe && (hasWorkspaces(llmMe, isAdmin) || offered.includes('workspaces'));
-    // Like the menu: with a LaTeX project, or with a budget in reach to get one (latex-area.jsx).
-    const withLatex = !!useLatexArea();
+    // LaTeX (Overleaf) is no project kind: the card says whether the budgets give access and opens Overleaf, wherever the catalogue has LaTeX resources (latex-area.jsx).
+    const overleaf = useOverleafAccess();
 
     const services = [
         cloudProjectsEnabled && {
@@ -53,11 +53,16 @@ export function Home() {
             color: 'grape',
             to: hasAccess ? '/llm/overview' : '/llm/projects',
         },
-        withLatex && {
+        overleaf && {
             key: 'latex',
             icon: FileText,
             color: 'indigo',
-            to: '/latex/projects',
+            // While the budgets are asked for, neither the access nor the hint.
+            status: overleaf.loading ? null : overleaf.access
+                ? <OverleafAccessText access={overleaf.access} />
+                : <Text size="sm" c="dimmed">{t('home.services.latex.noAccess')}</Text>,
+            // Overleaf is a service of its own: the button opens it in a new tab, and only with access.
+            action: overleaf.access && <OverleafOpenButton variant="light" size="sm" mt="md" fullWidth />,
         },
         dnsZonesEnabled && {
             key: 'dns',
@@ -77,7 +82,7 @@ export function Home() {
 
                 {/* Four cards as two rows of two: four columns leave too little width for the lists. */}
                 <SimpleGrid cols={{ base: 1, md: services.length === 4 ? 2 : Math.min(services.length, 3) }} spacing="md">
-                    {services.map(({ key, icon: Icon, color, to }) => (
+                    {services.map(({ key, icon: Icon, color, to, status, action }) => (
                         <Paper key={key} p="lg" shadow="xs" radius="md" withBorder
                             style={{ display: 'flex', flexDirection: 'column' }}>
                             <Stack gap="sm" style={{ flex: 1 }}>
@@ -93,11 +98,14 @@ export function Home() {
                                         <List.Item key={p}>{t(`home.services.${key}.${p}`)}</List.Item>
                                     ))}
                                 </List>
+                                {status}
                             </Stack>
-                            <Button component={Link} to={to} variant="light" mt="md" fullWidth
-                                rightSection={<ArrowRight size="16" />}>
-                                {t(`home.services.${key}.open`)}
-                            </Button>
+                            {to ? (
+                                <Button component={Link} to={to} variant="light" mt="md" fullWidth
+                                    rightSection={<ArrowRight size="16" />}>
+                                    {t(`home.services.${key}.open`)}
+                                </Button>
+                            ) : action}
                         </Paper>
                     ))}
                 </SimpleGrid>

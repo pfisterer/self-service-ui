@@ -7,27 +7,20 @@ import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { projectKeys } from '/projects/query-keys.js';
-import { catalogKinds, hasAutoApprove, isPoolAutoApprove, isRetired, projectKinds, ROOT_NODE_ID, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
+import { catalogKinds, hasAutoApprove, isPoolAutoApprove, ROOT_NODE_ID, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
 
-// latexArea decides how the LaTeX area shows, like the AI service's areas (ai-areas.jsx): "member" (a project of the viewer holds LaTeX resources, one from before access came from the budgets), "offer" (a budget in reach offers LaTeX; whether that is access to Overleaf, an auto-approve budget granting it at once, shows the one line OverleafAccessLine) or null (hidden, also wherever the catalogue has no LaTeX resources, e.g. when the gate latex is closed to the viewer). Unlike Workspaces and LLM there is no service of its own to ask: membership is the viewer's projects in the projects API.
-export function latexArea({ resources = [], mine = [], offered = [] } = {}) {
-    if (!catalogKinds(resources).includes('latex')) return null;
-    if (mine.some(n => !isRetired(n) && projectKinds(n, resources).includes('latex'))) return 'member';
-    return offered.includes('latex') ? 'offer' : null;
-}
-
-// useLatexArea is latexArea for the current viewer, for the navigation and the start page. Its projects are asked for only where the catalogue has LaTeX resources, under the same keys as the project lists, so the quick start's refresh of the projects shows the menu at once.
-export function useLatexArea() {
+// useOverleafAccess is overleafAccess for the current viewer, for the start page: null where the portal's catalogue has no LaTeX resources (the gate latex closed to the viewer, or no projects API), else { loading, access } with access as overleafAccess returns it. The budgets are the ones the viewer may request from (eligible), asked for under the same key as the project pages, so a change there shows here at once.
+export function useOverleafAccess() {
     const api = useNodesApi();
     const { user } = useAuth();
-    const { offered } = useCloudStatus();
+    const { isRoot } = useCloudStatus();
     const enabled = cloudProjectsEnabled && !!api && !!user;
     const config = useQuery({ queryKey: projectKeys.config(), queryFn: () => api.getConfig(), enabled, retry: false });
     const resources = config.data?.resources ?? [];
     const withLatex = catalogKinds(resources).includes('latex');
-    const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => api.listMine(), enabled: enabled && withLatex });
-    if (!enabled) return null;
-    return latexArea({ resources, mine: mine.data?.items ?? [], offered });
+    const eligible = useQuery({ queryKey: projectKeys.eligibleForMe(), queryFn: () => api.listEligibleForMe(), enabled: enabled && withLatex });
+    if (!enabled || !withLatex) return null;
+    return { loading: eligible.isPending, access: overleafAccess(eligible.data?.items ?? [], resources, isRoot) };
 }
 
 // The resources of the area (os-mgt-api, provider latex) and the compile time and storage it presets where the catalogue names no max.
@@ -74,24 +67,39 @@ export function overleafAccess(budgets = [], resources = [], isRoot = false) {
     return { compileSeconds, ai: withAi && live.some(b => grantedAtOnce(b, resources, AI, 1) > 0), storageMb };
 }
 
-// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf (overleafUrl from the UI's configuration), naming the storage where some is granted; nothing without access. budgets: the ones the viewer may request from (eligible); isRoot: a root admin, not acting for anybody.
-export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
+// OverleafAccessText is the line on what the viewer gets in Overleaf (an overleafAccess result), naming the storage where some is granted.
+export function OverleafAccessText({ access }) {
     const { t } = useTranslation();
+    return (
+        <Group gap={6} wrap="nowrap" align="flex-start">
+            {/* At the first line's height, also where the line wraps (the cards of the start page). */}
+            <FileText size={16} style={{ flexShrink: 0, marginTop: 2 }} />
+            <Text size="sm">
+                {t(`projects.overleafAccess.${access.storageMb > 0 ? 'lineStorage' : 'line'}${access.ai ? 'Ai' : ''}`, { seconds: access.compileSeconds, mb: access.storageMb })}
+            </Text>
+        </Group>
+    );
+}
+
+// OverleafOpenButton opens Overleaf (overleafUrl from the UI's configuration) in a new tab; nothing where the configuration names none. Further props go to the button (size, variant, fullWidth).
+export function OverleafOpenButton(props) {
+    const { t } = useTranslation();
+    if (!overleafUrl) return null;
+    return (
+        <Button component="a" href={overleafUrl} target="_blank" rel="noopener noreferrer" size="xs" rightSection={<SquareArrowOutUpRight size={14} />} {...props}>
+            {t('projects.overleafAccess.open')}
+        </Button>
+    );
+}
+
+// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf below it; nothing without access. budgets: the ones the viewer may request from (eligible); isRoot: a root admin, not acting for anybody.
+export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
     const access = overleafAccess(budgets, resources, isRoot);
     if (!access) return null;
     return (
         <Stack gap="xs" align="flex-start">
-            <Group gap={6} wrap="nowrap" align="center">
-                <FileText size={16} style={{ flexShrink: 0 }} />
-                <Text size="sm">
-                    {t(`projects.overleafAccess.${access.storageMb > 0 ? 'lineStorage' : 'line'}${access.ai ? 'Ai' : ''}`, { seconds: access.compileSeconds, mb: access.storageMb })}
-                </Text>
-            </Group>
-            {overleafUrl && (
-                <Button component="a" href={overleafUrl} target="_blank" rel="noopener noreferrer" size="xs" rightSection={<SquareArrowOutUpRight size={14} />}>
-                    {t('projects.overleafAccess.open')}
-                </Button>
-            )}
+            <OverleafAccessText access={access} />
+            <OverleafOpenButton />
         </Stack>
     );
 }
