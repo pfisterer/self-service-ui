@@ -31,7 +31,7 @@ export function Home() {
     const withLlm = !!llmMe && (hasAccess || offered.includes('llm'));
     // Like the menu: member of a project with workspaces (or admin), or a budget in reach offers one.
     const withWorkspaces = !!llmMe && (hasWorkspaces(llmMe, isAdmin) || offered.includes('workspaces'));
-    // LaTeX (Overleaf) is no project kind: the card says whether the budgets give access and opens Overleaf, wherever the catalogue has LaTeX resources (latex-area.jsx).
+    // LaTeX (Overleaf) is no project kind: the card shows the access the budgets give and opens Overleaf, only for whoever has access (latex-area.jsx); without access, or while the budgets are asked for, there is no card.
     const overleaf = useOverleafAccess();
 
     const services = [
@@ -53,16 +53,13 @@ export function Home() {
             color: 'grape',
             to: hasAccess ? '/llm/overview' : '/llm/projects',
         },
-        overleaf && {
+        overleaf?.access && {
             key: 'latex',
             icon: FileText,
             color: 'indigo',
-            // While the budgets are asked for, neither the access nor the hint.
-            status: overleaf.loading ? null : overleaf.access
-                ? <OverleafAccessText access={overleaf.access} />
-                : <Text size="sm" c="dimmed">{t('home.services.latex.noAccess')}</Text>,
-            // Overleaf is a service of its own: the button opens it in a new tab, and only with access.
-            action: overleaf.access && <OverleafOpenButton variant="light" size="sm" mt="md" fullWidth />,
+            status: <OverleafAccessText access={overleaf.access} />,
+            // Overleaf is a service of its own: the button opens it in a new tab.
+            action: <OverleafOpenButton variant="light" size="sm" mt="md" fullWidth />,
         },
         dnsZonesEnabled && {
             key: 'dns',

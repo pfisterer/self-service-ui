@@ -41,8 +41,7 @@
             "lead": "Write LaTeX documents together in the browser, with Overleaf.",
             "a": "Work on theses, papers and lecture notes together",
             "b": "Compiled on DHBW servers, nothing to install",
-            "c": "Depending on the budget, with an AI assistant in the editor",
-            "noAccess": "No access yet. Access to Overleaf comes from a budget that grants resources without a request and includes LaTeX; no project is needed for it."
+            "c": "Depending on the budget, with an AI assistant in the editor"
         }
     },
     "acme": "Certificates for the names handed out here come <1>only from the DHBW ACME server</1> (<2>{{host}}</2>); public CAs such as Let's Encrypt do not work for them. The server is free, has no rate limits and also issues certificates for services reachable only inside the DHBW network."

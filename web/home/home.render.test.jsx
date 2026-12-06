@@ -5,7 +5,7 @@ import i18n from '/i18n/index.js';
 import { renderView } from '/test/render-harness.jsx';
 import { projectKeys } from '/projects/query-keys.js';
 
-// The LaTeX card of the start page: no way to LaTeX projects any more, but whether the budgets give access to Overleaf, the button that opens it, and for whoever has none where access comes from.
+// The LaTeX card of the start page: no way to LaTeX projects any more, but whether the budgets give access to Overleaf, and the button that opens it; whoever has no access gets no card.
 
 vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), cloudProjectsEnabled: true, overleafUrl: 'https://overleaf.example.org' }));
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({ ...(await importOriginal()), useNodesApi: () => globalThis.__nodesApi }));
@@ -32,14 +32,14 @@ describe('Home (LaTeX)', () => {
         const open = screen.getByRole('link', { name: i18n.t('projects.overleafAccess.open') });
         expect(open.getAttribute('href')).toBe('https://overleaf.example.org');
         expect(open.getAttribute('target')).toBe('_blank');
-        expect(screen.queryByText(i18n.t('home.services.latex.noAccess'))).toBeNull();
     });
 
-    it('says where access comes from to whoever has none, without a button', async () => {
+    it('has no LaTeX card for whoever has no access', async () => {
         globalThis.__nodesApi = api({ eligible: [{ ...BUDGET, auto_approve: undefined }] });
-        renderView(<Home />);
-        expect(await screen.findByText(i18n.t('home.services.latex.noAccess'))).toBeTruthy();
-        expect(screen.getByText(i18n.t('home.services.latex.title'))).toBeTruthy();
+        const { client } = renderView(<Home />);
+        await waitFor(() => expect(client.getQueryState(projectKeys.config())?.status).toBe('success'));
+        await waitFor(() => expect(screen.getByText(i18n.t('home.services.projects.title'))).toBeTruthy());
+        expect(screen.queryByText(i18n.t('home.services.latex.title'))).toBeNull();
         expect(screen.queryByRole('link', { name: i18n.t('projects.overleafAccess.open') })).toBeNull();
     });
 
