@@ -1455,14 +1455,14 @@
         "toOffers": "Meine Ressourcen: verfügbare Ressourcen für neue Projekte →",
         "offers": {
             "title": "Meine Ressourcen",
-            "intro": "Verfügbare Ressourcen für neue Projekte, zusammengerechnet aus allen Budgets, aus denen Anfragen möglich sind. Den Rest teilt der Antragsdialog automatisch auf.",
+            "intro": "Was man für neue Projekte bekommt, je Bereich zusammengerechnet aus allen Budgets, aus denen man anfragen kann.",
             "unlimited": "ohne Obergrenze",
             "noTermLimit": "ohne Grenze",
-            "now": "Sofort",
-            "ask": "Mit Antrag, höchstens",
+            "now": "Sofort, ohne Antrag",
+            "ask": "Insgesamt, mit Antrag",
             "availabilities": "Freigaben",
             "term": "Laufzeit höchstens",
-            "split": "Der Antrag nimmt zuerst, was sofort geht, und fragt den Rest bei den anderen Budgets an.",
+            "split": "Ein neues Projekt nimmt zuerst, was sofort geht, und beantragt den Rest bei den anderen Budgets.",
             "fromBudgets_one": "Aus 1 Budget",
             "fromBudgets_other": "Aus {{count}} Budgets",
             "instant": "sofort",
@@ -1475,7 +1475,8 @@
             "beyondRequest": "darüber: auf Antrag",
             "pool": "Pool frei",
             "poolShared": "gemeinsamer Topf",
-            "onlyHere": "Nur hieraus"
+            "onlyHere": "Nur hieraus",
+            "latexNoProject": "Dafür ist kein Projekt nötig: Der Zugang gilt direkt in Overleaf, Anmeldung mit dem DHBW-Konto."
         },
         "budget": {
             "grants_one": "1 Freigabe",

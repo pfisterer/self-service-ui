@@ -1,9 +1,8 @@
 import { useState } from 'react';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Zap } from 'lucide-react';
-import { Alert, Badge, Box, Button, Card, Group, SegmentedControl, Stack, Table, Text, Title, UnstyledButton } from '@mantine/core';
-import { ChevronDown, ChevronRight } from 'lucide-react';
+import { Alert, Badge, Box, Button, Card, Group, Stack, Table, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
+import { ChevronDown, ChevronRight, FileText, FolderKanban, Sparkles, SquareTerminal, Zap } from 'lucide-react';
 import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from './api-nodes.jsx';
@@ -15,17 +14,15 @@ import { formatTerm, TokenBadgeList } from './component-common.jsx';
 import { COLOR, NEW_PROJECT_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
 import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
 import { QuickStartButton } from './component-quick-start.jsx';
-import { OverleafAccessLine } from '/latex-area.jsx';
+import { OverleafAccessText, OverleafOpenButton, overleafAccess } from '/latex-area.jsx';
 
-// OffersView (/projects/offers, new layout): "Meine Ressourcen" — what the budgets one may request from offer, added up per kind ("Sofort" and "Mit Antrag, höchstens"), and below, folded, each budget on its own with a button to start a project from it alone. The same budgets as the former "Budgets für neue Projekte" under the project lists: those the viewer may request from and does not manage.
+// OffersView (/projects/offers, new layout): "Meine Ressourcen" — one card per area (Cloud, Workspaces, Sprachmodelle) with what the budgets one may request from offer there, added up ("Sofort, ohne Antrag" and "Insgesamt, mit Antrag"), the buttons to start a project, and folded inside the card each budget on its own; last the card of LaTeX, which needs no project (access to Overleaf comes from the budgets), only for whoever has access. The same budgets as the former "Budgets für neue Projekte" under the project lists: those the viewer may request from and does not manage.
 export function OffersView() {
     const { t } = useTranslation();
     const api = useNodesApi();
     const config = useProjectConfig();
     const { user } = useAuth();
     const cloudStatus = useCloudStatus();
-    const [kind, setKind] = useState(null);
-    const [open, setOpen] = useState(false);
     const [newProject, setNewProject] = useState(null);
     const [mineQuery, myBudgetsQuery, eligibleQuery] = useQueries({
         queries: [
@@ -43,100 +40,23 @@ export function OffersView() {
     const myBudgets = myBudgetsQuery.data?.items ?? [];
     const managed = new Set(myBudgets.map(b => b.id));
     const eligible = eligibleQuery.data?.items ?? [];
-    // LaTeX is no project kind any more: its access is the one line above the table (OverleafAccessLine).
+    // LaTeX is no project kind: its card (LatexOfferCard) shows the access instead of a table.
     const kinds = catalogKinds(resources).filter(k => NEW_PROJECT_KINDS.includes(k) && eligible.some(b => !managed.has(b.id) && budgetKinds(b, resources).includes(k)));
-    const current = kind && kinds.includes(kind) ? kind : kinds[0];
-    const budgets = mostSpecificFirst(eligible).filter(b => !managed.has(b.id) && budgetKinds(b, resources).includes(current));
-    const scope = resourcesOfKinds(resources, [current]).filter(r => kindOfResource(r) === current && !isAvailability(r));
-    const totals = offerTotals(budgets, scope, myProjects);
-    const amount = (r, v) => {
-        if (v === Infinity || v === UNLIMITED_QUOTA) return t('projects.v2.offers.unlimited');
-        const unit = resourceUnitName(t, r);
-        const text = unit ? `${v} ${unit}` : String(v);
-        // A rate is not an amount to take from: the most one project may have.
-        return isRate(r) ? t('projects.rate.perProject', { amount: text }) : text;
-    };
-    const rows = scope.filter(r => totals[r.id] && (totals[r.id].ask > 0 || totals[r.id].now > 0));
-    const avail = offeredAvailabilities(budgets, resources, current);
-    const term = termOf(budgets);
-    const termText = (d) => (d === null ? t('projects.v2.offers.noTermLimit') : d === 0 ? '–' : formatTerm(t, d));
-
-    if (kinds.length === 0) {
-        return (
-            <Stack>
-                <Title order={3}>{t('projects.v2.offers.title')}</Title>
-                <OverleafAccessLine budgets={eligible} resources={resources} isRoot={cloudStatus.isRoot} />
-                <Alert color={COLOR.attention} variant="light">{t('projects.myProjects.none')}</Alert>
-            </Stack>
-        );
-    }
+    const overleaf = overleafAccess(eligible, resources, cloudStatus.isRoot);
 
     return (
         <Stack gap="lg">
             <div>
                 <Title order={3}>{t('projects.v2.offers.title')}</Title>
-                <Text size="sm" c="dimmed">{t('projects.v2.offers.intro')}</Text>
+                <Text size="sm" c="dimmed">{t('projects.v2.offers.intro')} {t('projects.v2.offers.split')}</Text>
             </div>
-            <OverleafAccessLine budgets={eligible} resources={resources} isRoot={cloudStatus.isRoot} />
-            {kinds.length > 1 && (
-                <SegmentedControl w="fit-content" value={current} onChange={setKind} aria-label={t('projects.kind.label')}
-                    data={kinds.map(k => ({ value: k, label: t(`projects.v2.kind.${k}`) }))} />
-            )}
-            <Card withBorder radius="md" padding="lg">
-                <Table verticalSpacing="sm">
-                    <Table.Thead>
-                        <Table.Tr>
-                            <Table.Th />
-                            <Table.Th><Group gap={4}><Zap size={14} color="var(--mantine-color-green-7)" />{t('projects.v2.offers.now')}</Group></Table.Th>
-                            <Table.Th>{t('projects.v2.offers.ask')}</Table.Th>
-                        </Table.Tr>
-                    </Table.Thead>
-                    <Table.Tbody>
-                        {rows.map(r => (
-                            <Table.Tr key={r.id}>
-                                <Table.Td><Text size="sm">{resourceName(t, r)}</Text></Table.Td>
-                                <Table.Td><Text size="lg" fw={600} style={{ fontVariantNumeric: 'tabular-nums' }}>{totals[r.id].now > 0 ? amount(r, totals[r.id].now) : '–'}</Text></Table.Td>
-                                <Table.Td><Text size="sm" style={{ fontVariantNumeric: 'tabular-nums' }}>{amount(r, totals[r.id].ask)}</Text></Table.Td>
-                            </Table.Tr>
-                        ))}
-                        {avail.length > 0 && (
-                            <Table.Tr>
-                                <Table.Td><Text size="sm">{t('projects.v2.offers.availabilities')}</Text></Table.Td>
-                                <Table.Td><Text size="sm">{avail.filter(a => a.now).map(a => resourceName(t, a.resource)).join(', ') || '–'}</Text></Table.Td>
-                                <Table.Td><Text size="sm">{avail.filter(a => !a.now).map(a => resourceName(t, a.resource)).join(', ') || '–'}</Text></Table.Td>
-                            </Table.Tr>
-                        )}
-                        <Table.Tr>
-                            <Table.Td><Text size="sm">{t('projects.v2.offers.term')}</Text></Table.Td>
-                            <Table.Td><Text size="sm">{termText(term.now)}</Text></Table.Td>
-                            <Table.Td><Text size="sm">{termText(term.ask)}</Text></Table.Td>
-                        </Table.Tr>
-                    </Table.Tbody>
-                </Table>
-                <Group mt="md" gap="md">
-                    <QuickStartButton area={current} budgets={budgets} scope={scope} myProjects={myProjects} />
-                    <Button variant="default" onClick={() => setNewProject({ budget: '', kind: current })}>{t('projects.v2.newProject')}</Button>
-                    <Text size="sm" c="dimmed">{t('projects.v2.offers.split')}</Text>
-                </Group>
-            </Card>
-
-            <Stack gap="xs">
-                <UnstyledButton onClick={() => setOpen(v => !v)} aria-expanded={open}>
-                    <Group gap={8}>
-                        {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
-                        <Text fw={600}>{t('projects.v2.offers.fromBudgets', { count: budgets.length })}</Text>
-                        <Text size="sm" c="dimmed" truncate maw={600}>{budgets.map(b => b.name || b.id).join(' · ')}</Text>
-                    </Group>
-                </UnstyledButton>
-                {open && (
-                    <Card withBorder radius="md" padding={0}>
-                        {budgets.map(b => (
-                            <BudgetOfferRow key={b.id} budget={b} scope={scope} myProjects={myProjects}
-                                onPick={() => setNewProject({ budget: b.id, kind: current })} />
-                        ))}
-                    </Card>
-                )}
-            </Stack>
+            {kinds.map(k => (
+                <AreaOfferCard key={k} kind={k} resources={resources} myProjects={myProjects}
+                    budgets={mostSpecificFirst(eligible).filter(b => !managed.has(b.id) && budgetKinds(b, resources).includes(k))}
+                    onNew={(budget) => setNewProject({ budget, kind: k })} />
+            ))}
+            {overleaf && <LatexOfferCard access={overleaf} />}
+            {kinds.length === 0 && <Alert color={COLOR.attention} variant="light">{t('projects.myProjects.none')}</Alert>}
 
             <ProjectFormModal
                 key={newProject === null ? 'new-closed' : `new:${newProject.kind}:${newProject.budget}`}
@@ -153,6 +73,119 @@ export function OffersView() {
                 initialKind={newProject?.kind ?? null}
             />
         </Stack>
+    );
+}
+
+// AREA is the icon and colour of each area's card, as on the start page.
+const AREA = {
+    cloud: { icon: FolderKanban, color: 'blue' },
+    workspaces: { icon: SquareTerminal, color: 'orange' },
+    llm: { icon: Sparkles, color: 'grape' },
+    latex: { icon: FileText, color: 'indigo' },
+};
+
+// AreaHeader is the head of an area's card: icon and name, and on the right what to do there.
+function AreaHeader({ kind, children }) {
+    const { t } = useTranslation();
+    const { icon: Icon, color } = AREA[kind];
+    return (
+        <Group justify="space-between" align="center" wrap="wrap" gap="sm">
+            <Group gap="sm">
+                <ThemeIcon variant="light" color={color} size="lg" radius="md"><Icon size={20} /></ThemeIcon>
+                <Title order={4}>{t(`projects.v2.budget.section.${kind}`)}</Title>
+            </Group>
+            <Group gap="sm">{children}</Group>
+        </Group>
+    );
+}
+
+// AreaOfferCard is one area: what its budgets offer, added up ("Sofort, ohne Antrag" and "Insgesamt, mit Antrag", the latter including the former), the buttons to start a project, and folded, each budget on its own with a button to start a project from it alone.
+function AreaOfferCard({ kind, budgets, resources, myProjects, onNew }) {
+    const { t } = useTranslation();
+    const [open, setOpen] = useState(false);
+    const scope = resourcesOfKinds(resources, [kind]).filter(r => kindOfResource(r) === kind && !isAvailability(r));
+    const totals = offerTotals(budgets, scope, myProjects);
+    const amount = (r, v) => {
+        if (v === Infinity || v === UNLIMITED_QUOTA) return t('projects.v2.offers.unlimited');
+        const unit = resourceUnitName(t, r);
+        const text = unit ? `${v} ${unit}` : String(v);
+        // A rate is not an amount to take from: the most one project may have.
+        return isRate(r) ? t('projects.rate.perProject', { amount: text }) : text;
+    };
+    const rows = scope.filter(r => totals[r.id] && (totals[r.id].ask > 0 || totals[r.id].now > 0));
+    const avail = offeredAvailabilities(budgets, resources, kind);
+    const term = termOf(budgets);
+    const termText = (d) => (d === null ? t('projects.v2.offers.noTermLimit') : d === 0 ? '–' : formatTerm(t, d));
+    const num = { fontVariantNumeric: 'tabular-nums' };
+
+    return (
+        <Card withBorder radius="md" padding="lg">
+            <AreaHeader kind={kind}>
+                <QuickStartButton area={kind} budgets={budgets} scope={scope} myProjects={myProjects} />
+                <Button variant="default" onClick={() => onNew('')}>{t('projects.v2.newProject')}</Button>
+            </AreaHeader>
+            <Table verticalSpacing="xs" mt="md" layout="fixed">
+                <Table.Thead>
+                    <Table.Tr>
+                        <Table.Th w="34%" />
+                        <Table.Th><Group gap={4} wrap="nowrap"><Zap size={14} color="var(--mantine-color-green-7)" />{t('projects.v2.offers.now')}</Group></Table.Th>
+                        <Table.Th>{t('projects.v2.offers.ask')}</Table.Th>
+                    </Table.Tr>
+                </Table.Thead>
+                <Table.Tbody>
+                    {rows.map(r => (
+                        <Table.Tr key={r.id}>
+                            <Table.Td><Text size="sm">{resourceName(t, r)}</Text></Table.Td>
+                            <Table.Td><Text size="sm" fw={600} style={num}>{totals[r.id].now > 0 ? amount(r, totals[r.id].now) : '–'}</Text></Table.Td>
+                            <Table.Td><Text size="sm" style={num}>{amount(r, totals[r.id].ask)}</Text></Table.Td>
+                        </Table.Tr>
+                    ))}
+                    {avail.length > 0 && (
+                        <Table.Tr>
+                            <Table.Td><Text size="sm">{t('projects.v2.offers.availabilities')}</Text></Table.Td>
+                            <Table.Td><Text size="sm">{avail.filter(a => a.now).map(a => resourceName(t, a.resource)).join(', ') || '–'}</Text></Table.Td>
+                            <Table.Td><Text size="sm">{avail.map(a => resourceName(t, a.resource)).join(', ')}</Text></Table.Td>
+                        </Table.Tr>
+                    )}
+                    <Table.Tr>
+                        <Table.Td><Text size="sm">{t('projects.v2.offers.term')}</Text></Table.Td>
+                        <Table.Td><Text size="sm">{termText(term.now)}</Text></Table.Td>
+                        <Table.Td><Text size="sm">{termText(term.ask)}</Text></Table.Td>
+                    </Table.Tr>
+                </Table.Tbody>
+            </Table>
+
+            <Box mt="md" pt="sm" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
+                <UnstyledButton onClick={() => setOpen(v => !v)} aria-expanded={open}>
+                    <Group gap={8} wrap="nowrap">
+                        {open ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
+                        <Text size="sm" fw={600}>{t('projects.v2.offers.fromBudgets', { count: budgets.length })}</Text>
+                        {!open && <Text size="sm" c="dimmed" truncate maw={600}>{budgets.map(b => b.name || b.id).join(' · ')}</Text>}
+                    </Group>
+                </UnstyledButton>
+                {open && (
+                    <Card withBorder radius="md" padding={0} mt="sm">
+                        {budgets.map(b => (
+                            <BudgetOfferRow key={b.id} budget={b} scope={scope} myProjects={myProjects} onPick={() => onNew(b.id)} />
+                        ))}
+                    </Card>
+                )}
+            </Box>
+        </Card>
+    );
+}
+
+// LatexOfferCard is the area LaTeX: what the budgets give in Overleaf (an overleafAccess result) and the way there; no project, no budgets to pick.
+function LatexOfferCard({ access }) {
+    const { t } = useTranslation();
+    return (
+        <Card withBorder radius="md" padding="lg">
+            <AreaHeader kind="latex"><OverleafOpenButton size="sm" /></AreaHeader>
+            <Stack gap={4} mt="md">
+                <OverleafAccessText access={access} />
+                <Text size="xs" c="dimmed">{t('projects.v2.offers.latexNoProject')}</Text>
+            </Stack>
+        </Card>
     );
 }
 

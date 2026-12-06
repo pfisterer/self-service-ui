@@ -91,15 +91,3 @@ export function OverleafOpenButton(props) {
         </Button>
     );
 }
-
-// OverleafAccessLine is overleafAccess as one short line with the way to Overleaf below it; nothing without access. budgets: the ones the viewer may request from (eligible); isRoot: a root admin, not acting for anybody.
-export function OverleafAccessLine({ budgets, resources, isRoot = false }) {
-    const access = overleafAccess(budgets, resources, isRoot);
-    if (!access) return null;
-    return (
-        <Stack gap="xs" align="flex-start">
-            <OverleafAccessText access={access} />
-            <OverleafOpenButton />
-        </Stack>
-    );
-}

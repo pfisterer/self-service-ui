@@ -1455,14 +1455,14 @@
         "toOffers": "My resources: what you can get for new projects →",
         "offers": {
             "title": "My Resources",
-            "intro": "What you can get for new projects, added up over every budget you may request from. The request dialog splits the rest automatically.",
+            "intro": "What you get for new projects, per area, added up over all budgets you may request from.",
             "unlimited": "no upper limit",
             "noTermLimit": "no limit",
-            "now": "Right Away",
-            "ask": "On Request, at Most",
+            "now": "At once, without a request",
+            "ask": "In total, with a request",
             "availabilities": "Grants",
             "term": "Term at most",
-            "split": "A request takes what is available right away first and asks the other budgets for the rest.",
+            "split": "A new project first takes what is granted at once and requests the rest from the other budgets.",
             "fromBudgets_one": "From 1 Budget",
             "fromBudgets_other": "From {{count}} Budgets",
             "instant": "right away",
@@ -1475,7 +1475,8 @@
             "beyondRequest": "beyond: on request",
             "pool": "Pool free",
             "poolShared": "shared pool",
-            "onlyHere": "Only from Here"
+            "onlyHere": "Only from Here",
+            "latexNoProject": "No project is needed: access applies directly in Overleaf, sign in with the DHBW account."
         },
         "budget": {
             "grants_one": "1 grant",

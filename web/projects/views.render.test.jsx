@@ -472,13 +472,14 @@ describe('the new layout renders', () => {
         await waitFor(() => expectNoRenderFailure());
     });
 
-    it('"Meine Ressourcen" renders the sums and the budgets', async () => {
+    it('"Meine Ressourcen" renders one card per area with the sums and the budgets', async () => {
         const roots = (await globalThis.__testApi.listMyBudgets()).items;
         globalThis.__testApi.listMyBudgets = async () => ({ items: [], total: 0 });
         globalThis.__testApi.listEligibleForMe = async () => ({ items: roots.map(b => ({ ...b, auto_approve: { per_requester_limit: {} } })), total: roots.length });
         renderView(<OffersView />);
-        expect(await screen.findByText(i18n.t('projects.v2.offers.now'))).toBeDefined();
-        fireEvent.click(screen.getByText(i18n.t('projects.v2.offers.fromBudgets', { count: roots.length })));
+        const cards = await screen.findAllByText(i18n.t('projects.v2.offers.now'));
+        expect(screen.getAllByText(i18n.t('projects.v2.offers.ask'))).toHaveLength(cards.length);
+        fireEvent.click(screen.getAllByText(i18n.t('projects.v2.offers.fromBudgets', { count: roots.length }))[0]);
         expect(await screen.findAllByText(i18n.t('projects.v2.offers.onlyHere'))).not.toHaveLength(0);
         await waitFor(() => expect(screen.getByText(i18n.t('projects.v2.offers.title'))).toBeDefined());
         expectNoRenderFailure();
