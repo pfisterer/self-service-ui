@@ -13,7 +13,7 @@ import { useProjectConfig } from './projects.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { formatTerm, TokenBadgeList } from './component-common.jsx';
-import { LAB_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isConsumption, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceAmount, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds, windowName } from './util-project.jsx';
+import { LAB_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isConsumption, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceAmount, resourceAmountOnly, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds, windowName } from './util-project.jsx';
 import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
 import { LlmAutoProjectAction } from './component-llm-auto-project.jsx';
 import { OverleafOpenButton, latexAiInCatalogue, overleafAccess } from '/latex-area.jsx';
@@ -132,10 +132,11 @@ function offerAmount(t, r, v) {
     return isConsumption(r) && r.window ? `${text} ${t('projects.v2.perWindow', { window: windowName(t, r.window) })}` : text;
 }
 
-// offerItem is a value in the summary line, with the resource's name: "2 Kerne", "10 Mio. Tokens LLM-Tokens je 30 Tage", "Kerne ohne Obergrenze".
+// offerItem is a value in the summary line, with the resource's name: "2 Kerne", "10 Mio. Tokens je 30 Tage", "Kerne ohne Obergrenze". A name that ends in the unit's last word (unit "Mio. Tokens", name "LLM-Tokens") is left out, so it does not read "10 Mio. Tokens LLM-Tokens".
 function offerItem(t, r, v) {
     if (v === Infinity || v === UNLIMITED_QUOTA) return `${resourceName(t, r)} ${t('projects.v2.offers.unlimited')}`;
-    const text = resourceAmount(t, r, v);
+    const unitWord = (resourceUnitName(t, r) || '').trim().split(/\s+/).pop()?.toLowerCase();
+    const text = unitWord && !isAvailability(r) && resourceName(t, r).toLowerCase().endsWith(unitWord) ? resourceAmountOnly(t, r, v) : resourceAmount(t, r, v);
     if (isRate(r)) return t('projects.rate.perProject', { amount: text });
     // An amount per window says its window: "je 30 Tage".
     return r.window ? `${text} ${t('projects.v2.perWindow', { window: windowName(t, r.window) })}` : text;
