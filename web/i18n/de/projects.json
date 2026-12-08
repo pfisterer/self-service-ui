@@ -1459,7 +1459,7 @@
         "toOffers": "Meine Ressourcen: verfügbare Ressourcen für neue Projekte →",
         "offers": {
             "title": "Meine Ressourcen",
-            "intro": "Was man für neue Projekte bekommt, je Bereich zusammengerechnet aus allen Budgets, aus denen man anfragen kann.",
+            "intro": "Was ohne Antrag sofort geht und was mit Antrag möglich ist, je Bereich.",
             "unlimited": "ohne Obergrenze",
             "noTermLimit": "ohne Grenze",
             "now": "Sofort, ohne Antrag",
@@ -1481,7 +1481,26 @@
             "poolShared": "gemeinsamer Topf",
             "onlyHere": "Nur hieraus",
             "latexNoProject": "Dafür ist kein Projekt nötig: Der Zugang gilt direkt in Overleaf, Anmeldung mit dem DHBW-Konto.",
-            "consumptionNote": "LLM-Tokens werden nach Verbrauch gezählt: Sofort gibt es die Grenze je Person. Das Limit eines Budgets begrenzt, was alle Projekte darunter zusammen in einem Zeitraum verbrauchen; ist es erreicht, gibt es bis zum Ende des Zeitraums nichts mehr."
+            "consumptionNote": "LLM-Tokens werden nach Verbrauch gezählt: Sofort gibt es die Grenze je Person. Das Limit eines Budgets begrenzt, was alle Projekte darunter zusammen in einem Zeitraum verbrauchen; ist es erreicht, gibt es bis zum Ende des Zeitraums nichts mehr.",
+            "status": {
+                "now": "Sofort nutzbar",
+                "request": "Nur mit Antrag",
+                "own": "Über eigene Budgets",
+                "none": "Kein Zugang"
+            },
+            "create": "Projekt anlegen",
+            "noAccess": "Derzeit nimmt hier kein Budget Anfragen an. Den Zugang zu einem Budget richten Lehrende oder die Verwaltenden des Budgets ein.",
+            "ownOnly": "Hier nimmt kein Budget Anfragen an; Projekte entstehen aus den selbst verwalteten Budgets.",
+            "latex": {
+                "noAccess": "Den Zugang zu Overleaf geben Budgets, die sofort und ohne Antrag genehmigen; ein Projekt ist dafür nicht nötig. Den Zugang zu einem solchen Budget richten Lehrende oder die Verwaltenden des Budgets ein.",
+                "compile": "Kompilierzeit je Lauf",
+                "compileValue": "bis zu {{seconds}} s",
+                "storage": "Speicher",
+                "storageValue": "{{mb}} MB",
+                "ai": "KI im Editor",
+                "yes": "ja",
+                "no": "nein"
+            }
         },
         "budget": {
             "grants_one": "1 Freigabe",

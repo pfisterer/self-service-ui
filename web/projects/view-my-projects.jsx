@@ -148,11 +148,10 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
     // The list also holds projects the viewer only works in, as an authorized user (viewer_relation member): shown after the others, read-only.
     const memberOnly = (n) => n.viewer_relation === 'member';
     const canRequest = myBudgets.length > 0 || eligibleBudgets.length > 0;
-    // The offers are what the user may REQUEST from; budgets they manage live
-    // in "My Budgets" and would only repeat themselves here.
+    // The offers are what the user may REQUEST from (eligible-for-me: those naming them in eligible_requesters), also where they manage the budget as well: a root admin manages every budget, and leaving those out left nothing. A sub-budget, though, a manager creates directly, so the budgets they manage are no target of a request for one.
     const managedIds = new Set(myBudgets.map(b => b.id));
-    const offers = mostSpecificFirst(eligibleBudgets).filter(b => !managedIds.has(b.id) && offersArea(b));
-    const budgetRequestTargets = offers.filter(b => b.allow_sub_budget_requests !== false);
+    const offers = mostSpecificFirst(eligibleBudgets).filter(offersArea);
+    const budgetRequestTargets = offers.filter(b => !managedIds.has(b.id) && b.allow_sub_budget_requests !== false);
 
     // Own projects first, then the ones administered with others, then those the viewer is a member of.
     const ordered = [

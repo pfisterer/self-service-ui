@@ -482,6 +482,98 @@ describe('the new layout renders', () => {
         fireEvent.click(screen.getAllByText(i18n.t('projects.v2.offers.fromBudgets', { count: roots.length }))[0]);
         expect(await screen.findAllByText(i18n.t('projects.v2.offers.onlyHere'))).not.toHaveLength(0);
         await waitFor(() => expect(screen.getByText(i18n.t('projects.v2.offers.title'))).toBeDefined());
+        expect(screen.getAllByText(i18n.t('projects.v2.offers.status.now')).length).toBeGreaterThan(0);
+        expect(screen.queryAllByText(i18n.t('projects.v2.offers.split'))).toHaveLength(roots.length > 1 ? cards.length : 0);
         expectNoRenderFailure();
+    });
+
+    // The areas of the catalogue as the portal has them: Cloud from the cores, LaTeX from its compile time, Sprachmodelle with the AI service.
+    const LATEX_CONFIG = {
+        resources: [
+            { id: 'cores', name: 'Cores', default: 4, min: 1, max: 64 },
+            { id: 'latex-compile-seconds', provider: 'latex', area: 'latex', kind: 'rate', default: 180, max: 240 },
+            { id: 'latex-storage-mb', provider: 'latex', area: 'latex', default: 1024, max: 2048 },
+            { id: 'latex-ai', provider: 'latex', area: 'latex', kind: 'bool', default: 1 },
+            { id: 'llm-mtokens', name: 'LLM tokens', unit: 'M tokens', kind: 'window', window: '30d', default: 0, min: 0, max: 1000, provider: 'aiaas', area: 'llm', accounting: 'consumption' },
+        ],
+        roles: ['member'],
+    };
+    const cardOf = (kind) => within(document.querySelector(`[data-area="${kind}"]`));
+
+    it('"Meine Ressourcen" shows every area as a card, without access saying how to get it and offering nothing to do', async () => {
+        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, ready: true, refresh: () => {} };
+        globalThis.__testApi.listMyBudgets = async () => ({ items: [], total: 0 });
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        // Without the AI service no card for Sprachmodelle, as in the navigation.
+        expect(document.querySelector('[data-area="llm"]')).toBeNull();
+        expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.status.none'))).toBeDefined();
+        expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.noAccess'))).toBeDefined();
+        expect(cardOf('latex').getByText(i18n.t('projects.v2.offers.status.none'))).toBeDefined();
+        expect(cardOf('latex').getByText(i18n.t('projects.v2.offers.latex.noAccess'))).toBeDefined();
+        expect(screen.queryByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeNull();
+        expect(screen.queryByText(i18n.t('projects.myProjects.none'))).toBeNull();
+        expectNoRenderFailure();
+    });
+
+    it('"Meine Ressourcen" for a root admin without budgets to request from: LaTeX ready to use with short values, Cloud through the own budgets', async () => {
+        globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, refresh: () => {} };
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        const latex = cardOf('latex');
+        expect(latex.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+        expect(latex.getByText(i18n.t('projects.v2.offers.latex.compileValue', { seconds: 240 }))).toBeDefined();
+        expect(latex.getByText(i18n.t('projects.v2.offers.latex.storageValue', { mb: 2048 }))).toBeDefined();
+        expect(latex.getByText(i18n.t('projects.v2.offers.latex.yes'))).toBeDefined();
+        expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.status.own'))).toBeDefined();
+        expect(cardOf('cloud').getByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeDefined();
+        expect(screen.queryByText(i18n.t('projects.myProjects.none'))).toBeNull();
+        expectNoRenderFailure();
+    });
+
+    it('"Meine Ressourcen" counts a budget one may request from even where one manages it too (a root admin manages every budget)', async () => {
+        globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, refresh: () => {} };
+        globalThis.__llmEnabled = true;
+        const llmBudget = { id: 'b_llm', kind: 'budget', name: 'Grundversorgung LLM', status: 'approved', limit: { 'llm-mtokens': 100 }, usage: {}, available_resources: ['llm-mtokens'], auto_approve: { per_requester_limit: { 'llm-mtokens': 10 } } };
+        globalThis.__testApi.listMyBudgets = async () => ({ items: [llmBudget], total: 1 });
+        globalThis.__testApi.listEligibleForMe = async () => ({ items: [llmBudget], total: 1 });
+        try {
+            renderView(<OffersView />, { config: LATEX_CONFIG });
+            await screen.findByText(i18n.t('projects.v2.offers.intro'));
+            const llm = cardOf('llm');
+            expect(llm.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+            expect(llm.getByText(i18n.t('projects.v2.offers.fromBudgets', { count: 1 }))).toBeDefined();
+            expect(llm.queryByText(i18n.t('projects.v2.offers.ownOnly'))).toBeNull();
+            expectNoRenderFailure();
+        } finally {
+            globalThis.__llmEnabled = undefined;
+        }
+    });
+
+    it('"Meine Ressourcen": Sprachmodelle with tokens at once offers the personal LLM project, after declining switched on again; a budget on request only says so', async () => {
+        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, ready: true, refresh: () => {} };
+        globalThis.__llmEnabled = true;
+        globalThis.__testApi.listMyBudgets = async () => ({ items: [], total: 0 });
+        globalThis.__testApi.listEligibleForMe = async () => ({ items: [
+            { id: 'b_llm', kind: 'budget', name: 'Grundversorgung LLM', status: 'approved', limit: { 'llm-mtokens': 100 }, usage: {}, available_resources: ['llm-mtokens'], auto_approve: { per_requester_limit: { 'llm-mtokens': 10 } } },
+            { id: 'b_cloud', kind: 'budget', name: 'Kurs', status: 'approved', limit: { cores: 8 }, usage: {}, available_resources: ['cores'] },
+        ], total: 2 });
+        globalThis.__testApi.getLlmAutoProject = async () => ({ declined: true, offer: true });
+        try {
+            renderView(<OffersView />, { config: LATEX_CONFIG });
+            await screen.findByText(i18n.t('projects.v2.offers.intro'));
+            const llm = cardOf('llm');
+            expect(llm.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+            expect(llm.getByText(i18n.t('projects.v2.offers.consumptionNote'))).toBeDefined();
+            expect(await llm.findByRole('button', { name: i18n.t('projects.llmAutoProject.resetAndCreate') })).toBeDefined();
+            expect(llm.queryByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeNull();
+            expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.status.request'))).toBeDefined();
+            expect(cardOf('cloud').getByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeDefined();
+            // One budget each: nothing to split.
+            expect(screen.queryByText(i18n.t('projects.v2.offers.split'))).toBeNull();
+            expectNoRenderFailure();
+        } finally {
+            globalThis.__llmEnabled = undefined;
+        }
     });
 });

@@ -30,6 +30,9 @@ const STORAGE = 'latex-storage-mb';
 const DEFAULT_COMPILE_SECONDS = 180;
 const DEFAULT_STORAGE_MB = 1024;
 
+// latexAiInCatalogue says whether the catalogue knows the AI in the editor at all (latex-ai), so a view can tell "without AI" from "AI not offered here".
+export const latexAiInCatalogue = (resources) => (resources || []).some(r => r?.id === AI);
+
 // ceilingOf is what unlimited stands for with a resource: its max in the catalogue, else its default but at least fallback.
 const ceilingOf = (r, fallback) => (r.max > 0 ? r.max : Math.max(r.default || 0, fallback));
 
@@ -81,13 +84,13 @@ export function OverleafAccessText({ access }) {
     );
 }
 
-// OverleafOpenButton opens Overleaf (overleafUrl from the UI's configuration) in a new tab; nothing where the configuration names none. Further props go to the button (size, variant, fullWidth).
-export function OverleafOpenButton(props) {
+// OverleafOpenButton opens Overleaf (overleafUrl from the UI's configuration) in a new tab; nothing where the configuration names none. Children replace the label "Overleaf LaTeX-Service öffnen"; further props go to the button (size, variant, fullWidth).
+export function OverleafOpenButton({ children, ...props }) {
     const { t } = useTranslation();
     if (!overleafUrl) return null;
     return (
         <Button component="a" href={overleafUrl} target="_blank" rel="noopener noreferrer" size="xs" rightSection={<SquareArrowOutUpRight size={14} />} {...props}>
-            {t('projects.overleafAccess.open')}
+            {children ?? t('projects.overleafAccess.open')}
         </Button>
     );
 }

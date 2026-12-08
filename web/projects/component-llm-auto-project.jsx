@@ -82,7 +82,7 @@ function NoOffer({ onOpen }) {
     );
 }
 
-// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle and in the LLM card of "Meine Ressourcen": while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
+// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle: while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
 export function LlmAutoProjectNotice() {
     const { t } = useTranslation();
     const { state, busy, error, answer, resetDone, create, reset } = useLlmAutoProject();
@@ -112,6 +112,21 @@ export function LlmAutoProjectNotice() {
                 {error && <Text size="xs" c="red.8">{error}</Text>}
             </Stack>
         </Alert>
+    );
+}
+
+// LlmAutoProjectAction is the action of the LLM card in "Meine Ressourcen", one button: while there is no personal LLM project and budgets give tokens at once (offer), "Persönliches LLM-Projekt anlegen" — where the viewer declined it, "Wieder einschalten und persönliches LLM-Projekt anlegen", which undoes that first; otherwise `fallback` (the button for a new project). After a create, what it got back. The case declined without an offer is left to the notice under Sprachmodelle (LlmAutoProjectNotice).
+export function LlmAutoProjectAction({ fallback = null }) {
+    const { t } = useTranslation();
+    const { state, busy, error, answer, create } = useLlmAutoProject();
+
+    if (answer) return <CreateAnswer answer={answer} />;
+    if (!state || state.project || !state.offer) return fallback;
+    return (
+        <Stack gap={4} align="flex-start">
+            <Button variant="default" loading={busy} onClick={create}>{t(state.declined ? 'projects.llmAutoProject.resetAndCreate' : 'projects.llmAutoProject.create')}</Button>
+            {error && <Text size="xs" c="red.8">{error}</Text>}
+        </Stack>
     );
 }
 

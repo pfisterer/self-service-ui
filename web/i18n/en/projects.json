@@ -1459,7 +1459,7 @@
         "toOffers": "My resources: what you can get for new projects →",
         "offers": {
             "title": "My Resources",
-            "intro": "What you get for new projects, per area, added up over all budgets you may request from.",
+            "intro": "What is available at once without a request, and what is possible with one, per area.",
             "unlimited": "no upper limit",
             "noTermLimit": "no limit",
             "now": "At once, without a request",
@@ -1481,7 +1481,26 @@
             "poolShared": "shared pool",
             "onlyHere": "Only from Here",
             "latexNoProject": "No project is needed: access applies directly in Overleaf, sign in with the DHBW account.",
-            "consumptionNote": "LLM tokens are counted by consumption: what you get at once is the limit per person. A budget's limit bounds what all projects below it consume together in a period; once it is reached, there is no more until the period ends."
+            "consumptionNote": "LLM tokens are counted by consumption: what you get at once is the limit per person. A budget's limit bounds what all projects below it consume together in a period; once it is reached, there is no more until the period ends.",
+            "status": {
+                "now": "Ready to use",
+                "request": "Only with a request",
+                "own": "Through own budgets",
+                "none": "No access"
+            },
+            "create": "Create Project",
+            "noAccess": "No budget currently accepts requests from you here. Ask your lecturer or a budget's managers to add you to a budget.",
+            "ownOnly": "No budget accepts requests from you here; projects come from the budgets you manage.",
+            "latex": {
+                "noAccess": "Access to Overleaf comes from budgets that grant at once, without a request; no project is needed. Ask your lecturer or a budget's managers to add you to such a budget.",
+                "compile": "Compile time per run",
+                "compileValue": "up to {{seconds}} s",
+                "storage": "Storage",
+                "storageValue": "{{mb}} MB",
+                "ai": "AI in the editor",
+                "yes": "yes",
+                "no": "no"
+            }
         },
         "budget": {
             "grants_one": "1 grant",
