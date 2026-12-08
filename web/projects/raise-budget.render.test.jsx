@@ -18,6 +18,7 @@ vi.mock('/projects/token-labels.jsx', () => ({
 }));
 
 const { ProjectFormModal } = await import('/projects/modal-project-form.jsx');
+const { DecisionModal } = await import('/projects/modal-decide.jsx');
 
 const RESOURCES = [
     { id: 'cores', name: 'Cores', default: 4, min: 1, max: 64 },
@@ -63,6 +64,7 @@ beforeEach(() => {
             return nodes[id];
         }),
         requestChange: vi.fn(async () => ({})),
+        approve: vi.fn(async () => ({})),
         searchIdentities: async () => [],
         searchPrincipals: async () => [],
         searchPrincipalDetails: async () => [],
@@ -148,5 +150,57 @@ describe('raising a budget from the project dialog', () => {
         fireEvent.change(screen.getByLabelText(/Cores/), { target: { value: '3' } });
         expect(await screen.findByText(t('projects.projectForm.outcomeDirectChange'))).toBeTruthy();
         expect(screen.queryByText(t('projects.projectForm.outcomeWaitingChange'))).toBeNull();
+    });
+});
+
+// Deciding on a change that does not fit the paying budget: the same offer as in the project dialog, so a manager above it raises the budget and approves without leaving.
+describe('raising a budget from the decision dialog', () => {
+    // Course pays the project's 2 cores and is asked for 6: 4 more, of which Course has 2 free.
+    const changing = {
+        id: 'a_1', kind: 'allocation', parent_id: 'b_course', parent_name: 'Course', parent_path: [{ id: 'b_dept', name: 'Dept' }],
+        status: 'change_pending', name: 'Vorlesung', limit: { cores: 2, ram: 4 }, pending: { limit: { cores: 6, ram: 4 } },
+        revision: 3, owner: 'user:stud@x', created_at: '2026-08-02T10:00:00Z', authorized_users: [], history: [],
+    };
+    const decide = (myBudgets, extra = {}) => renderView(<DecisionModal opened onClose={() => {}} resources={RESOURCES}
+        node={changing} myBudgets={myBudgets} {...extra} />);
+
+    it('offers the raise to a manager above the paying budget, keeps the reason and approves afterwards', async () => {
+        const onBudgetChanged = vi.fn();
+        decide([nodes.b_dept], { onBudgetChanged });
+        const button = await screen.findByRole('button', { name: raiseLabel() });
+        expect(screen.getByText(t('projects.projectForm.raise.aboveUnknown'))).toBeTruthy();
+        fireEvent.change(screen.getByPlaceholderText(t('projects.reject.reasonPlaceholder')), { target: { value: 'passt' } });
+
+        fireEvent.click(button);
+        const title = t('projects.inspect.titleBudget', { name: 'Course' });
+        const dialog = await screen.findByRole('dialog', { name: title });
+        expect(within(dialog).getByText(t('projects.budgetForm.raisedFor', { amount: '2 Cores', project: 'Vorlesung' }))).toBeTruthy();
+        expect(within(dialog).getByLabelText(/Cores/).value).toBe('12');
+        fireEvent.click(within(dialog).getAllByRole('button').find(b => b.type === 'submit'));
+        await waitFor(() => expect(api.updateNode).toHaveBeenCalledWith('b_course', { limit: { cores: 12, ram: 40 } }));
+        // Only the budget is saved: nothing decided yet.
+        expect(api.approve).not.toHaveBeenCalled();
+        await waitFor(() => expect(onBudgetChanged).toHaveBeenCalled());
+        await waitFor(() => expect(screen.queryByRole('dialog', { name: title })).toBeNull());
+
+        // Room now: the offer is gone, the reason kept, and approving goes through.
+        await waitFor(() => expect(screen.queryByRole('button', { name: raiseLabel() })).toBeNull());
+        expect(screen.getByPlaceholderText(t('projects.reject.reasonPlaceholder')).value).toBe('passt');
+        fireEvent.click(screen.getAllByRole('button', { name: /Approve|Genehmigen/ }).find(b => b.type === 'submit'));
+        await waitFor(() => expect(api.approve).toHaveBeenCalledWith('a_1', 3, null));
+    });
+
+    it('tells someone who manages only the paying budget who can raise it', async () => {
+        decide([nodes.b_course]);
+        expect(await screen.findByText(t('projects.projectForm.raise.notManager', { parent: 'Dept' }))).toBeTruthy();
+        expect(screen.queryByRole('button', { name: raiseLabel() })).toBeNull();
+    });
+
+    it('offers nothing where the budget has room', async () => {
+        nodes.b_course.limit = { cores: 20, ram: 40 };
+        decide([nodes.b_dept]);
+        await screen.findAllByRole('button', { name: /Approve|Genehmigen/ });
+        await waitFor(() => expect(api.getNode).toHaveBeenCalledWith('b_course'));
+        expect(screen.queryByRole('button', { name: /Course/ })).toBeNull();
     });
 });

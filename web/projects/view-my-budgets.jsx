@@ -741,7 +741,10 @@ export function MyBudgetsView({ params }) {
                 moveTargets={moveTargets}
             />
             <DecisionModal key={`decidemodal:${dlg.key}`} opened={dlg.is('decide')} onClose={dlg.close} onDone={refresh}
-                resources={resources} node={dlg.node} />
+                resources={resources} node={dlg.node}
+                // A sub-budget managed through an ancestor is not among myBudgets; the selected one may be.
+                myBudgets={selected ? [selected, ...myBudgets.items] : myBudgets.items} isRoot={cloudStatus.isRoot}
+                onBudgetChanged={refresh} />
             <RetireModal key={`retiremodal:${dlg.key}`} opened={dlg.is('release') || dlg.is('delete-for-good')}
                 mode={dlg.is('delete-for-good') ? 'delete' : 'release'} onClose={dlg.close} onDone={refresh} node={dlg.node} />
             {/* Adopting an import is the project dialog with an owner and a

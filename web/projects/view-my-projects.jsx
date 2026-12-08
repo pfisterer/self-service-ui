@@ -345,7 +345,9 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
             />
             {/* A holder who also manages one of the paying budgets decides on its allocation here too. */}
             <DecisionModal key={`decide:${dlg.key}`} opened={dlg.is('decide')} onClose={dlg.close} onDone={cloudStatus.refresh}
-                resources={resources} node={dlg.node} />
+                resources={resources} node={dlg.node} myBudgets={myBudgets} isRoot={cloudStatus.isRoot}
+                // A budget raised from the dialog: the lists follow by themselves (tree()), the header badge by hand.
+                onBudgetChanged={cloudStatus.refresh} />
         </Stack>
     );
 }

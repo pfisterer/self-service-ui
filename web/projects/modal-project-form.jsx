@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
-import { keepPreviousData, useQueries, useQuery, useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Alert, Button, Group, Paper, SegmentedControl, Stack, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
-import { ArrowUpCircle, Clock, Layers, Zap } from 'lucide-react';
+import { Clock, Layers, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
@@ -24,7 +24,8 @@ import { useWorkspaceSettings, workspaceSettingsItems } from '/gpu/workspace-set
 import { ProjectId } from '/gpu/project-id.jsx';
 import { withCurrentParent } from './component-budget-select.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
-import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, idsAbove, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, NEW_PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
+import { RaiseBudgetOffer, useBudgetChain } from './component-raise-budget.jsx';
+import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, NEW_PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
 import { nodeExtraTabs } from './modal-inspect.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { ExternalGroups } from './component-external-groups.jsx';
@@ -111,41 +112,6 @@ function OutcomeSentence({ outcome, isChange, budget, hasPolicy, over = [] }) {
                 </Group>
             )}
         </Stack>
-    );
-}
-
-// RaiseBudgetOffer says which budget lacks room for the project (raisePlan's top-most step) and, where the viewer may raise it, offers to: in full on the resources tab, as the button alone beside the outcome note (compact). Every other limit stays text — whose the budget is to raise, a request on it to decide first, a budget above out of view.
-function RaiseBudgetOffer({ plan, resources, chainComplete, onRaise, compact = false }) {
-    const { t } = useTranslation();
-    const top = plan?.[0];
-    if (!top) return null;
-    const amount = (q) => resourceSummaryText(t, resources, q);
-    const name = nodeTitle(top.budget);
-    const button = top.raisable && (
-        <Button size={compact ? 'compact-sm' : 'xs'} variant="light" leftSection={<ArrowUpCircle size="14" />} onClick={() => onRaise(top)}>
-            {t('projects.projectForm.raise.button', { name, amount: amount(top.short) })}
-        </Button>
-    );
-    if (compact) return button || null;
-    const lines = [];
-    if (top.raisable) {
-        lines.push(t('projects.projectForm.raise.missing', { name, amount: amount(top.short) }));
-    } else {
-        lines.push(top.ownShort || !top.child
-            ? t('projects.projectForm.raise.parentFree', { name, amount: amount(top.short) })
-            : t('projects.projectForm.raise.parentLimit', { name: nodeTitle(top.child), parent: name, amount: amount(top.short) }));
-        if (top.reason === 'pending') lines.push(t('projects.projectForm.raise.pending', { name }));
-        else if (top.reason === 'inherits') lines.push(t('projects.projectForm.raise.inherits', { name, parent: top.budget.parent_name || '…' }));
-        else if (top.budget.parent_name) lines.push(t('projects.projectForm.raise.notManager', { parent: top.budget.parent_name }));
-    }
-    if (!chainComplete) lines.push(t('projects.projectForm.raise.aboveUnknown'));
-    return (
-        <Alert color={top.raisable ? COLOR.info : COLOR.attention} variant="light" p="xs" icon={<ArrowUpCircle size="16" />}>
-            <Stack gap={6} align="flex-start">
-                {lines.map(l => <Text key={l} size="xs">{l}</Text>)}
-                {button}
-            </Stack>
-        </Alert>
     );
 }
 
@@ -469,38 +435,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const lacking = Object.keys(need).length > 0
         && (!knownBudget || Object.keys(budgetShortfall(knownBudget, need, offered)).length > 0);
     const watchChain = opened && !!api && applies && manages && !!projectBudgetId && lacking && !multi;
-    const budgetQuery = useQuery({
-        queryKey: projectKeys.node(projectBudgetId),
-        queryFn: () => api.getNode(projectBudgetId),
-        enabled: watchChain,
-        retry: false,
-    });
-    const projectBudget = (budgetQuery.data?.kind === 'budget' ? budgetQuery.data : null) ?? knownBudget;
-    const aboveIds = projectBudget ? idsAbove(projectBudget) : [];
-    const aboveQueries = useQueries({
-        queries: aboveIds.map(id => ({ queryKey: projectKeys.node(id), queryFn: () => api.getNode(id), enabled: watchChain, retry: false })),
-    });
-    // The top budget is in no path: it is what the top-most one there hangs under.
-    const topAbove = aboveQueries[aboveQueries.length - 1]?.data;
-    const rootId = topAbove?.parent_id && !aboveIds.includes(topAbove.parent_id) ? topAbove.parent_id : null;
-    const rootQuery = useQuery({
-        queryKey: projectKeys.node(rootId),
-        queryFn: () => api.getNode(rootId),
-        enabled: watchChain && !!rootId,
-        retry: false,
-    });
-    // The chain from the project's budget upward as far as it is known, and whether that reaches the top.
-    const chain = [];
-    let chainComplete = false;
-    if (projectBudget) {
-        chain.push(projectBudget);
-        chainComplete = !projectBudget.parent_id;
-        for (const q of [...aboveQueries, ...(rootId ? [rootQuery] : [])]) {
-            if (chainComplete || !q.data) break;
-            chain.push(q.data);
-            chainComplete = !q.data.parent_id;
-        }
-    }
+    const { budget: projectBudget, chain, chainComplete } = useBudgetChain(projectBudgetId, knownBudget, watchChain);
     const plan = applies && manages && projectBudget
         ? raisePlan(chain, need, offered, { canRaise: (b) => canRaise(b, managedIds, isRoot) })
         : [];
