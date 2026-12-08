@@ -1,6 +1,6 @@
 import { Activity, AlertTriangle, ExternalLink, Eye, Pencil, Play, Rocket, Scale, Trash2, Users, X } from 'lucide-react';
 import { Alert, Anchor, Badge, Box, Button, Card, Group, Loader, Stack, Text, Tooltip } from '@mantine/core';
-import { CopyLinkButton, DeletingBadge, FactRow, MemberSummary, NodeStatusBadge, PersonBadge, PurgeProgress, TokenBadgeList } from './component-common.jsx';
+import { AutoCreatedBadge, CopyLinkButton, DeletingBadge, FactRow, MemberSummary, NodeStatusBadge, PersonBadge, PurgeProgress, TokenBadgeList } from './component-common.jsx';
 import { COLOR, deletesOnRequest, deletionRequested, expiryTone, expiryValue, getAuthUserEmail, holdsProject, isImported, liveAllocations, managesAllocation, projectDisplayLimit, isProvisioning, isRetired, lastEventAt, openstackProjectUrl, overageEntries, overageText, ownerEmail, projectActions, resourceSummaryText, finalDeletion, labDeletion, openstackSide, catalogKinds, projectKinds, isMemberView } from './util-project.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useTranslation } from 'react-i18next';
@@ -9,6 +9,7 @@ import { useProjectConfig } from './projects.jsx';
 import { overleafUrl } from '/features.js';
 import { formatDate } from '../format-date.js';
 import { ProjectResources } from './component-project-resources.jsx';
+import { ExhaustedAboveHint } from './component-exhausted-above.jsx';
 import { LlmLimitHints } from './component-llm-limits.jsx';
 import { TAB_USAGE } from './modal-inspect.jsx';
 import { AllocationList, allocationNode } from './component-allocations.jsx';
@@ -107,6 +108,7 @@ export function ProjectCard({ node, resources, perspective = 'owner', onAction, 
                         {kinds.map(k => (
                             <Badge key={k} color={COLOR.identity} variant="light">{t(`projects.kind.${k}`)}</Badge>
                         ))}
+                        <AutoCreatedBadge node={node} />
                         {deletionRequested(node) && <DeletingBadge size="sm" purge={openstackSide(node).purge} />}
                         {envBuild && <EnvBuildBadge build={envBuild} />}
                         {jobs && <Badge color={COLOR.identity} variant="outline" tt="none">{t('projects.projectCard.jobs', { count: jobs.perPerson, hours: jobs.hours })}</Badge>}
@@ -181,6 +183,7 @@ export function ProjectCard({ node, resources, perspective = 'owner', onAction, 
                         <FactRow label={t('projects.fact.resources')}>
                             <ProjectResources node={node} resources={resources}
                                 quota={summaryQuota} size="sm" />
+                            <ExhaustedAboveHint node={node} resources={resources} />
                         </FactRow>
                     )}
 

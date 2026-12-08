@@ -749,7 +749,8 @@
         "noWayBack": "This cannot be undone here. Whether a project can still be saved before the period ends, only support can check, case by case.",
         "deleteNow": "Delete for good right away",
         "deleteNowHint": "Not only once the period is over: everything is deleted within the next minutes, volumes and data included.",
-        "confirmName": "To confirm, type the project name: <1>{{name}}</1>"
+        "confirmName": "To confirm, type the project name: <1>{{name}}</1>",
+        "autoCreatedDeclines": "Afterwards no personal LLM project is created automatically any more. This can be switched back on under “Language models”."
     },
     "consumption": {
         "now": "Right now",
@@ -1075,7 +1076,10 @@
                 "name": "{{class}}: GPU hours",
                 "hint": "GPU hours per {{window}} on GPUs of the class {{class}}"
             }
-        }
+        },
+        "consumptionOf": "up to {{limit}} per {{window}}, consumed {{used}}",
+        "consumptionUpTo": "up to {{limit}} per {{window}}",
+        "budgetExhausted": "The budget “{{budget}}” has consumed its limit of {{name}} in this period: the project gets no more of it until the period ends ({{window}}), even though more is allocated to it."
     },
     "attributes": {
         "tab": "Attributes",
@@ -1476,7 +1480,8 @@
             "pool": "Pool free",
             "poolShared": "shared pool",
             "onlyHere": "Only from Here",
-            "latexNoProject": "No project is needed: access applies directly in Overleaf, sign in with the DHBW account."
+            "latexNoProject": "No project is needed: access applies directly in Overleaf, sign in with the DHBW account.",
+            "consumptionNote": "LLM tokens are counted by consumption: what you get at once is the limit per person. A budget's limit bounds what all projects below it consume together in a period; once it is reached, there is no more until the period ends."
         },
         "budget": {
             "grants_one": "1 grant",
@@ -1496,8 +1501,10 @@
             "gpuClass": "Class",
             "gpuConcurrent": "At the Same Time",
             "gpuHours": "GPU h per Window",
-            "gpuUsed": "Used"
-        }
+            "gpuUsed": "Used",
+            "summaryConsumption": "{{name}}: {{used}} of {{limit}} consumed"
+        },
+        "perWindow": "per {{window}}"
     },
     "rate": {
         "perProject": "up to {{amount}} per project",
@@ -1522,5 +1529,32 @@
         "nameHint": "Leave empty for “{{name}}”.",
         "reason": "Quick start",
         "nothing": "No budget grants anything right away at the moment."
+    },
+    "consumptionBudget": {
+        "consumedOf": "{{used}} of {{limit}} consumed in this period",
+        "notMeasured": "Limit {{limit}}, consumption not measured yet",
+        "window": "Period {{window}}",
+        "promised": "Promised to projects: {{amount}} (for information only, promises may add up to more than the limit)",
+        "incoming": "+{{amount}} to be added",
+        "exhausted": "Limit reached: projects below this budget get no more of it until the end of the period."
+    },
+    "autoCreated": {
+        "badge": "created automatically",
+        "hint": "This project was created automatically for access to the language models. It gets LLM tokens from the budgets with a limit per person and follows them. Once it is deleted, none is created automatically any more."
+    },
+    "llmAutoProject": {
+        "declinedTitle": "No personal LLM project",
+        "declinedText": "The personal LLM project that was created automatically has been deleted. Therefore none is created automatically any more.",
+        "reset": "Create the personal LLM project automatically again",
+        "resetDone": "The personal LLM project will be created automatically again as soon as the chat, Overleaf or an API key needs it."
+    },
+    "followMax": {
+        "label": "Always the maximum",
+        "hint": "Holds LLM tokens up to the limit per person from every budget with such a limit and follows new budgets, budgets that go away and changed limits. Changing the amounts by hand removes the tick.",
+        "hintQuickStart": "The project follows the budgets with a limit per person ({{budgets}}): new budgets, budgets that go away and changed limits. Changing the amounts by hand removes the tick.",
+        "feeding": "Feeding budgets: {{budgets}}",
+        "feedingNone": "At the moment no budget gives LLM tokens with a limit per person.",
+        "feedingOwner": "Fed from the budgets with a limit per person that the project's owner may request from.",
+        "dropsOnSave": "The changed amounts remove the tick when saved."
     }
 }

@@ -8,6 +8,7 @@ import relativeTime from 'dayjs/plugin/relativeTime';
 import { MemberSummary, NodeChangesDiff, NodeStatusBadge, QuotaBadges, TokenBadgeList, UserRoleBadgeList } from './component-common.jsx';
 import { autoApproveFacts, effectiveLimit, formatRelativeDate, isBudget, nodeTitle, ownerEmail, statusLabel, measuredUse, openstackSide, projectKinds, isMemberView } from './util-project.jsx';
 import { ProjectResources, SyncErrorDetails } from './component-project-resources.jsx';
+import { ExhaustedAboveHint } from './component-exhausted-above.jsx';
 import { formatDateTime } from '../format-date.js';
 import { UsagePanel } from './component-usage.jsx';
 import { AttributesView, hasAttributes } from './component-node-attributes.jsx';
@@ -131,6 +132,7 @@ export function ProjectResourcesNow({ node, resources }) {
             {measuredUse(node)
                 ? <ProjectResources node={node} resources={resources} quota={effectiveLimit(node, node.limit)} />
                 : <QuotaBadges resources={resources} quota={node.limit} size="xs" />}
+            <ExhaustedAboveHint node={node} resources={resources} />
             {projectKinds(node, resources).includes('llm') && (
                 <Box mt="xs"><LlmLimitHints compact resources={resources} limit={effectiveLimit(node, node.limit)} /></Box>
             )}

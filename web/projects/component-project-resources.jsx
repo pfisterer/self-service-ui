@@ -1,7 +1,7 @@
 import { Badge, Group, Progress, Stack, Text, Tooltip } from '@mantine/core';
 import { useTranslation } from 'react-i18next';
 import { formatDateTime } from '../format-date.js';
-import { COLOR, UNLIMITED_QUOTA, USAGE_COLOR, isAvailability, resourceSummaryText, usageLevel, measuredUse, openstackSide, resourceLabel, resourceName, windowName } from './util-project.jsx';
+import { COLOR, UNLIMITED_QUOTA, USAGE_COLOR, isAvailability, isConsumption, resourceAmountOnly, resourceSummaryText, usageLevel, measuredUse, openstackSide, resourceLabel, resourceName, windowName } from './util-project.jsx';
 
 // ProjectResources: what a project was granted and, where the reconciler has
 // measured it, how much of that is in use right now — a bar per quantity, the
@@ -24,9 +24,10 @@ export function ProjectResources({ node, resources, quota, size = 'xs' }) {
     }
 
     const granted = (resources || []).filter(r => !isAvailability(r) && (quota?.[r.id] ?? 0) !== 0);
-    // An amount per window is consumed rather than held: its bar has its own tooltip.
+    // An amount per window is consumed rather than held: its bar has its own tooltip. A consumption resource (isConsumption) reads "bis zu X je 30 Tage, verbraucht Y".
     const quantities = granted.filter(r => !r.window);
-    const consumed = granted.filter(r => r.window);
+    const consumed = granted.filter(r => r.window && !isConsumption(r));
+    const consumption = granted.filter(r => r.window && isConsumption(r));
     const os = openstackSide(node);
     const grantUse = os.grant_use;
     // Granted ones, and any that is used without being granted: that is the
@@ -54,6 +55,7 @@ export function ProjectResources({ node, resources, quota, size = 'xs' }) {
                     </div>
                 </Tooltip>
             ))}
+            {consumption.map(r => <ConsumptionMeter key={r.id} resource={r} used={inUse[r.id]} limit={quota[r.id]} />)}
             {availabilities.length > 0 && (
                 <Group gap={4} wrap="wrap">
                     {availabilities.map(r => (
@@ -62,6 +64,30 @@ export function ProjectResources({ node, resources, quota, size = 'xs' }) {
                 </Group>
             )}
             <SyncErrorList resources={resources} errors={errors} />
+        </Stack>
+    );
+}
+
+// ConsumptionMeter is a consumption resource of a project: "bis zu X je 30 Tage, verbraucht Y", with a bar of what was consumed of it in the current window.
+export function ConsumptionMeter({ resource, used, limit }) {
+    const { t } = useTranslation();
+    const measured = typeof used === 'number';
+    const capped = typeof limit === 'number' && limit !== UNLIMITED_QUOTA && limit >= 0;
+    const period = windowName(t, resource.window);
+    const limitText = capped ? resourceAmountOnly(t, resource, limit) : t('projects.v2.offers.unlimited');
+    const text = measured
+        ? t('projects.resources.consumptionOf', { limit: limitText, window: period, used: resourceAmountOnly(t, resource, used) })
+        : t('projects.resources.consumptionUpTo', { limit: limitText, window: period });
+    const level = usageLevel(used, capped ? limit : null);
+    const color = level && USAGE_COLOR[level];
+    const pct = capped && measured ? (limit > 0 ? (used / limit) * 100 : (used > 0 ? 100 : 0)) : 0;
+    return (
+        <Stack gap={2} data-accounting="consumption">
+            <Group justify="space-between" gap="xs" wrap="nowrap">
+                <Text size="xs">{resourceName(t, resource)}</Text>
+                <Text size="xs" c={color ? `${color}.8` : 'dimmed'} fw={color ? 600 : undefined} ta="right">{text}</Text>
+            </Group>
+            {capped && measured && <Progress size="xs" value={Math.min(pct, 100)} color={color || COLOR.info} />}
         </Stack>
     );
 }

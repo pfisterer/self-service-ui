@@ -6,6 +6,7 @@ import { autoApproveHeadroom, beyondAutoApproveRefused, freeAmount, hasAutoAppro
 //   now  what a request gets at once (auto-approve: the viewer's remaining share, for a pool the budget's free room); 0 without auto-approve
 //   ask  the most a request can be granted at all: the budget's free room (for a rate its value per project), or for a budget that refuses what its auto-approve does not cover only `now`
 // A budget passing on its parent's limit (inherits_limit) has no cap of its own: ask is Infinity there. Values may be Infinity (uncapped).
+// For a consumption resource (isConsumption) the budget's free room is its limit (freeAmount): grants are not summed against it, so now is the viewer's limit per person alone, and ask the budget's limit.
 export function offerOf(budget, resources, myProjects) {
     const scope = visibleResources(resources, budget).filter(r => !isAvailability(r));
     const instant = hasAutoApprove(budget);

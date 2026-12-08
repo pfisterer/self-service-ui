@@ -6,7 +6,7 @@ import { ActionIcon, Anchor, Badge, Box, Button, Checkbox, Group, NumberInput, P
 import dayjs from 'dayjs';
 import { useTranslation } from 'react-i18next';
 import relativeTime from 'dayjs/plugin/relativeTime';
-import { COLOR, UNLIMITED_QUOTA, endDate, formatRoleLabel, isAvailability, limitDelta, nodeChanges, resourceBarSegments, usageState, statusDescription, statusLabel, statusStyle, resourceAmount, resourceLabel, resourceName, isRate, resourceAmountOnly } from './util-project.jsx';
+import { COLOR, UNLIMITED_QUOTA, USAGE_COLOR, endDate, formatRoleLabel, isAutoCreated, isAvailability, isConsumption, limitDelta, nodeChanges, resourceBarSegments, usageLevel, usageState, statusDescription, statusLabel, statusStyle, resourceAmount, resourceLabel, resourceName, isRate, resourceAmountOnly, windowName } from './util-project.jsx';
 import { tokenDisplay, tokenEmail, useTokenLabels } from './token-labels.jsx';
 import { formatDate } from '../format-date.js';
 
@@ -268,8 +268,11 @@ const STATE_COLOR = { open: COLOR.info, full: COLOR.attention, over: COLOR.negat
 // limit may be UNLIMITED_QUOTA (-1) to indicate no cap.
 // incoming (optional) adds a highlighted segment previewing a pending grant's impact.
 // used (optional) is what the projects below consume, drawn as the solid part of the allocated segment; undefined where nothing measures it.
-export function ResourceBar({ resource, limit, approved = 0, changePending = 0, incoming = 0, retired = 0, used = undefined }) {
+export function ResourceBar({ resource, limit, approved = 0, changePending = 0, incoming = 0, retired = 0, used = undefined, inheritsLimit = false }) {
     const { t } = useTranslation();
+    if (isConsumption(resource)) {
+        return <ConsumptionBar resource={resource} limit={limit} promised={approved + changePending} incoming={incoming} used={used} inheritsLimit={inheritsLimit} />;
+    }
     const label = resourceLabel(t, resource);
     const unlimited = limit === UNLIMITED_QUOTA;
     const figures = usageText(t, approved, changePending, incoming, unlimited ? '∞' : limit, retired, used);
@@ -314,6 +317,48 @@ export function ResourceBar({ resource, limit, approved = 0, changePending = 0, 
     );
 }
 
+// ConsumptionBar is a budget's consumption resource (isConsumption): what the projects below consumed in the current window of its limit is the figure and the bar; what is promised to projects (their grants, which may add up to more than the limit) and what a grant being looked at would add are information only, below it. Red once the consumption reached the limit: no project below gets more until the window moves on (not for a budget passing on the limit above it, inheritsLimit, where that budget decides). used is undefined while nothing measured it.
+export function ConsumptionBar({ resource, limit, promised = 0, incoming = 0, used = undefined, inheritsLimit = false }) {
+    const { t } = useTranslation();
+    const unlimited = limit === UNLIMITED_QUOTA;
+    const period = resource.window ? windowName(t, resource.window) : '';
+    const limitText = unlimited ? '∞' : resourceAmountOnly(t, resource, limit);
+    const measured = typeof used === 'number';
+    const figures = measured
+        ? t('projects.consumptionBudget.consumedOf', { used: resourceAmountOnly(t, resource, used), limit: limitText })
+        : t('projects.consumptionBudget.notMeasured', { limit: limitText });
+    const level = unlimited ? null : usageLevel(measured ? used : 0, limit);
+    const exhausted = !inheritsLimit && level === 'full' && (limit > 0 || used > 0);
+    const color = (level && USAGE_COLOR[level]) || COLOR.info;
+    const pct = !unlimited && limit > 0 && measured ? Math.min(100, Math.round((used / limit) * 100)) : 0;
+    const info = [
+        t('projects.consumptionBudget.promised', { amount: resourceAmountOnly(t, resource, promised) }),
+        incoming > 0 ? t('projects.consumptionBudget.incoming', { amount: resourceAmountOnly(t, resource, incoming) }) : null,
+    ].filter(Boolean).join(' · ');
+    return (
+        <Stack gap="2" data-accounting="consumption">
+            <Group justify="space-between" wrap="nowrap" gap="xs">
+                <Text size="xs">{resourceName(t, resource)}</Text>
+                <Text size="xs" c={exhausted ? `${COLOR.negative}.8` : undefined} fw={exhausted ? 600 : undefined} ta="right">{figures}</Text>
+            </Group>
+            {!unlimited && <Progress size="sm" value={pct} color={color} aria-label={figures} />}
+            <Text size="xs" c="dimmed">{period ? t('projects.consumptionBudget.window', { window: period }) : null}{period ? ' · ' : ''}{info}</Text>
+            {exhausted && <Text size="xs" c={`${COLOR.negative}.7`}>{t('projects.consumptionBudget.exhausted')}</Text>}
+        </Stack>
+    );
+}
+
+// AutoCreatedBadge marks the personal LLM project the service created by itself (isAutoCreated); nothing for any other project.
+export function AutoCreatedBadge({ node, size = 'sm' }) {
+    const { t } = useTranslation();
+    if (!isAutoCreated(node)) return null;
+    return (
+        <Tooltip label={t('projects.autoCreated.hint')} multiline w={300} withArrow>
+            <Badge size={size} variant="light" color="grape" tt="none">{t('projects.autoCreated.badge')}</Badge>
+        </Tooltip>
+    );
+}
+
 // NodeUsageBars renders the full set of resource bars for a budget node, taken
 // from the node's server-computed usage rollup (usage[status].limit per status):
 // how much of the budget is handed out to the projects and sub-budgets below,
@@ -353,6 +398,7 @@ export function NodeUsageBars({ resources, node, incomingQuota = null }) {
                         changePending={usage.change_pending?.limit?.[r.id] ?? 0}
                         incoming={incomingQuota?.[r.id] ?? 0}
                         used={inUse[r.id]}
+                        inheritsLimit={!!node.inherits_limit}
                     />
                 );
             })}

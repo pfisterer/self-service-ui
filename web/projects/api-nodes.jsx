@@ -43,6 +43,10 @@ const postAssistantAsk = (options) => options.client.post({
     headers: { 'Content-Type': 'application/json', ...options.headers },
 });
 
+// The personal LLM project (GET /v1/areas/llm/auto-project, DELETE /v1/areas/llm/auto-project/declined) by hand for the same reason.
+const getLlmAutoProjectState = (options) => options.client.get({ url: '/v1/areas/llm/auto-project', ...options });
+const deleteLlmAutoProjectDeclined = (options) => options.client.delete({ url: '/v1/areas/llm/auto-project/declined', ...options });
+
 // useNodesApi wraps every node-tree SDK operation with uniform error handling,
 // so views and modals never deal with transport envelopes, headers or the
 // hey-api error shape. Every function either returns clean data or THROWS an
@@ -252,6 +256,12 @@ export function useNodesApi() {
             // and per project; { from, to } are YYYY-MM-DD, both included.
             nodeUsage: async (id, period) =>
                 unwrapObject(await getNodeUsage({ client, path: { id }, query: period })),
+
+            // ── Personal LLM project ─────────────────────────────────────
+            // { declined, offer, project? }: whether the caller deleted the project the service created for them (then none is created again on its own), whether budgets would give one now, and the project where one exists.
+            getLlmAutoProject: async () => unwrapObject(await getLlmAutoProjectState({ client })),
+            // Undoes having declined it: the next request of the LLM service (chat, Overleaf, a new key) creates it again.
+            resetLlmDeclined: async () => unwrapVoid(await deleteLlmAutoProjectDeclined({ client })),
 
             // ── Root-admin surface ───────────────────────────────────────
             // Whether the signed-in person may act on behalf of others (a root admin) and for whom this request acted.

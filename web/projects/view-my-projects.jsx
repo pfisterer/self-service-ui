@@ -14,6 +14,7 @@ import { OFFERS_PATH } from '/nav-v2.js';
 import { BudgetOffers } from './component-budget-offers.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
 import { QuickStartButton } from './component-quick-start.jsx';
+import { LlmAutoProjectNotice } from './component-llm-auto-project.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { NodeInspectModal } from './modal-inspect.jsx';
@@ -229,6 +230,9 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                     </Alert>
                 )
             )}
+
+            {/* LLM: the personal LLM project was deleted, so none is created on its own any more; the switch that undoes it. */}
+            {area === 'llm' && <LlmAutoProjectNotice />}
 
             {/* Workspaces: projects where the person chooses a group themself right now, above the cards, so it is not missed. */}
             {area === 'workspaces' && <GroupChoices projects={workspaceProjects.data} />}

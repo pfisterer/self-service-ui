@@ -300,6 +300,16 @@ export function isRate(resource) {
     return resource?.kind === 'rate';
 }
 
+// isConsumption reports whether a limit of the resource bounds what is consumed in its window rather than what is handed out (os-mgt-api /v1/config accounting "consumption", decided 08.12.2026; llm-mtokens first). On a budget the limit bounds what all projects below consume together in the window; grants may add up to more than the budget, they are ceilings, not reservations. Every other resource is accounted by allocation, as before.
+export function isConsumption(resource) {
+    return resource?.accounting === 'consumption';
+}
+
+// isAutoCreated reports whether the service created the project by itself: the personal LLM project (auto_created "llm"). Its owner deleting it declines it, and it is not created again until they undo that.
+export function isAutoCreated(node) {
+    return node?.auto_created === 'llm';
+}
+
 // visibleResources narrows the catalogue to what is in scope at one node.
 //
 // The server decides this and sends it as `available_resources`: everything at
@@ -447,13 +457,56 @@ export function usedAmount(node, resourceId) {
     return Object.values(usage).reduce((sum, s) => sum + (s?.limit?.[resourceId] ?? 0), 0);
 }
 
-// Remaining free capacity of a budget for one resource; Infinity when uncapped. `resource` is the resource or its id; for a rate (isRate) it is the budget's value itself, which no project uses up.
+// Remaining free capacity of a budget for one resource; Infinity when uncapped. `resource` is the resource or its id; for a rate (isRate) it is the budget's value itself, which no project uses up. For a consumption resource (isConsumption) it is the budget's limit as well: grants are not summed against it, so the most one grant may be is the limit (os-mgt-api: room and auto-approve headroom count against the limit, not the sum).
 export function freeAmount(node, resource) {
     const id = typeof resource === 'string' ? resource : resource?.id;
     const cap = node?.limit?.[id];
     if (cap === UNLIMITED_QUOTA || cap === undefined || cap === null) return Infinity;
-    if (typeof resource === 'object' && isRate(resource)) return cap;
+    if (typeof resource === 'object' && (isRate(resource) || isConsumption(resource))) return cap;
     return cap - usedAmount(node, id);
+}
+
+// consumptionFigures are a budget's figures of a consumption resource: what the projects below consumed in the current window (subtree_in_use; undefined while nothing measured it), its limit (UNLIMITED_QUOTA for none) and what is promised to projects (granted, allocations of every status the budget is charged for, and waiting changes), which is information only. exhausted: the consumption reached the limit, so every project below gets no more until the window moves on — never for a budget passing on the limit above it (inherits_limit), where the budget above decides.
+export function consumptionFigures(node, resourceId) {
+    const usage = node?.usage ?? {};
+    const used = node?.subtree_in_use?.[resourceId];
+    const limit = node?.limit?.[resourceId] ?? 0;
+    const promised = ['approved', 'change_pending', 'released', 'archived'].reduce((sum, s) => sum + (usage[s]?.limit?.[resourceId] ?? 0), 0);
+    const exhausted = !node?.inherits_limit && limit !== UNLIMITED_QUOTA && typeof used === 'number' && used >= limit && limit >= 0 && (limit > 0 || used > 0);
+    return { used, limit, promised, exhausted };
+}
+
+// exhaustedAbove lists the budgets in view (budgets: those the viewer may request from or manages, as the API sends them, with subtree_in_use) that pay for the project, or stand above one that does, and consumed their limit of a consumption resource the project holds: { budget, resource } each. The API says nothing about exhaustion on a project, so only budgets the viewer can read are found; one further up out of view stays unknown.
+export function exhaustedAbove(project, budgets, resources) {
+    const consumption = (resources || []).filter(isConsumption);
+    if (!project || consumption.length === 0 || !budgets?.length) return [];
+    const byId = new Map(budgets.map(b => [b.id, b]));
+    const out = [];
+    const seen = new Set();
+    for (const a of project.allocations || []) {
+        if (!PAYING_ALLOCATION_STATUSES.includes(a.status)) continue;
+        const held = consumption.filter(r => (a.limit?.[r.id] ?? 0) !== 0);
+        if (held.length === 0) continue;
+        const chain = [a.budget_id, ...(a.budget_path || []).map(p => p.id), ...(byId.get(a.budget_id)?.parent_path || []).map(p => p.id)];
+        for (const id of chain) {
+            const b = byId.get(id);
+            if (!b) continue;
+            for (const r of held) {
+                const key = `${b.id}:${r.id}`;
+                if (seen.has(key) || !consumptionFigures(b, r.id).exhausted) continue;
+                seen.add(key);
+                out.push({ budget: b, resource: r });
+            }
+        }
+    }
+    return out;
+}
+
+// followMaxBudgets are the budgets that feed the hook "always the maximum" (follow_auto_approve_max) for a person, of those they may request from: approved, with an auto-approve policy with a limit per person (no pool) that gives a consumption resource. The hook holds one allocation of each of them at the person's limit there; budgets with a shared pool stay out of it.
+export function followMaxBudgets(budgets, resources) {
+    const consumption = (resources || []).filter(isConsumption);
+    return (budgets || []).filter(b => b?.status !== 'pending' && b?.status !== 'rejected' && hasAutoApprove(b) && !isPoolAutoApprove(b)
+        && consumption.some(r => (b.auto_approve.per_requester_limit?.[r.id] ?? 0) !== 0));
 }
 
 // roomIn is what a budget still has free, per quantity — the most a request
@@ -672,8 +725,8 @@ export function changeOutcome({ node, budget, quota, terminationDate, resources,
     if (!grows && !extendsEnd) return 'instant';
     if (manages) {
         // Only the growth needs room: the project holds its current size already. Without the budget in view the server decides.
-        // A rate is checked whole against the budget's value, never as growth.
-        const fits = !budget || counted.every(r => isRate(r)
+        // A rate is checked whole against the budget's value, never as growth; so is a consumption resource against the budget's limit (grants are not summed against it).
+        const fits = !budget || counted.every(r => isRate(r) || isConsumption(r)
             ? (quota?.[r.id] ?? 0) <= freeAmount(budget, r)
             : Math.max(0, (quota?.[r.id] ?? 0) - (current[r.id] ?? 0)) <= freeAmount(budget, r));
         return fits ? 'direct' : 'refused';

@@ -19,7 +19,7 @@ import { attributesError, fromAttributes, toAttributes } from './util-attributes
 import { attributesKey } from './util-usage.js';
 import { budgetPathText } from './component-budget-path.jsx';
 import {
-    COLOR, allocationActions, availabilityElsewhere, changeOutcome, fundedBy, holdsProject, isAvailability,
+    COLOR, allocationActions, availabilityElsewhere, changeOutcome, fundedBy, holdsProject, isAvailability, isConsumption,
     liveAllocations, managesAllocation, managesChainOf, mostSpecificFirst, nodeTitle, requestOutcome, resourceLabel,
     resourceSummaryText, roomIn, visibleResources,
 } from './util-project.jsx';
@@ -103,7 +103,9 @@ export function AllocationModal({ opened, onClose, onDone, project, resources, i
     // What is free for it: the budget's room plus what this allocation holds already.
     const held = allocation && (allocation.status === 'approved' || allocation.status === 'change_pending') ? (allocation.limit || {}) : {};
     const room = budget ? roomIn(budget, offered) : null;
-    const headroom = room ? Object.fromEntries(Object.entries(room).map(([id, free]) => [id, free + (held[id] ?? 0)])) : null;
+    // A consumption resource is not summed against the budget: its room is the budget's limit, whatever the allocation holds.
+    const whole = new Set(offered.filter(isConsumption).map(r => r.id));
+    const headroom = room ? Object.fromEntries(Object.entries(room).map(([id, free]) => [id, free + (whole.has(id) ? 0 : (held[id] ?? 0))])) : null;
 
     const asked = Object.fromEntries(Object.entries(draft.quota).filter(([, v]) => (v ?? 0) !== 0));
     const quantityErrors = Object.fromEntries(offered

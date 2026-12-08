@@ -28,6 +28,8 @@ export const projectKeys = {
     search: (q, offset) => ['projects', 'tree', 'search', q, offset],
     // A proposed split of a new project over budgets (POST /v1/nodes/split): what the budgets grant depends on the tree, so it lives under tree() and follows every write.
     split: (params) => ['projects', 'tree', 'split', params],
+    // The personal LLM project's state (declined, offer, the project): deleting or creating a project changes it, so it lives under tree() as well.
+    llmAutoProject: () => ['projects', 'tree', 'llm-auto-project'],
     config: () => ['projects', 'config'],
     rootStatus: () => ['projects', 'root-status'],
     // Root admins' view of the availabilities; a change there also changes

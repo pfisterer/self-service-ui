@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Alert, Button, Group, Paper, SegmentedControl, Stack, Table, Text, TextInput } from '@mantine/core';
+import { Alert, Button, Checkbox, Group, Paper, SegmentedControl, Stack, Table, Text, TextInput } from '@mantine/core';
 import { useDebouncedValue } from '@mantine/hooks';
 import { Clock, Layers, Zap } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -8,7 +8,7 @@ import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
 import { formatError } from '/helper/api-error.js';
 import { isEmail, useForm } from '@mantine/form';
-import { formatTerm, NodeChangesDiff, NodeStatusBadge, TerminationDatePicker, TokenBadgeList } from './component-common.jsx';
+import { AutoCreatedBadge, formatTerm, NodeChangesDiff, NodeStatusBadge, TerminationDatePicker, TokenBadgeList } from './component-common.jsx';
 import { formatDate } from '../format-date.js';
 import { DIALOG_SIZE, FormModal, FormSections, tabHasError as tabFlag, tabWithError } from './component-form-modal.jsx';
 import { QuotaInputs, validateQuota, withUnsetAsZero } from './component-quota-inputs.jsx';
@@ -25,7 +25,7 @@ import { ProjectId } from '/gpu/project-id.jsx';
 import { withCurrentParent } from './component-budget-select.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
 import { RaiseBudgetOffer, useBudgetChain } from './component-raise-budget.jsx';
-import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, NEW_PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue } from './util-project.jsx';
+import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, NEW_PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue, followMaxBudgets, isConsumption } from './util-project.jsx';
 import { nodeExtraTabs } from './modal-inspect.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { ExternalGroups } from './component-external-groups.jsx';
@@ -184,6 +184,9 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const endAllocation = useEndAllocation();
     // The holders (owner, admins) manage every allocation; a budget's managers their own.
     const holder = isChange && holdsProject(node, userEmail);
+    // The hook "always the maximum" (follow_auto_approve_max): a setting of the project, saved at once like its name.
+    const [followMax, setFollowMax] = useState(() => !!node?.follow_auto_approve_max);
+    const followChanged = isChange && followMax !== !!node?.follow_auto_approve_max;
 
     // Adopting: who will answer for the project. Deliberately not prefilled:
     // a guess from the OpenStack members (the first of them) went through
@@ -476,7 +479,8 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const held = isChange && (node.status === 'approved' || node.status === 'change_pending') ? (node.limit || {}) : {};
     const budgetRoom = outcomeBudget ? roomIn(outcomeBudget, offered) : null;
     // A rate is held per project, not used up: its room is the budget's value, whatever the project has now.
-    const rateIds = new Set(offered.filter(isRate).map(r => r.id));
+    // So is a consumption resource: its room is the budget's limit, grants are not summed against it.
+    const rateIds = new Set(offered.filter(r => isRate(r) || isConsumption(r)).map(r => r.id));
     const newRoom = budgetRoom ? Object.fromEntries(Object.entries(budgetRoom).map(([id, free]) => [id, free + (rateIds.has(id) ? 0 : (held[id] ?? 0))])) : null;
     const over = newRoom ? offered
         .filter(r => !isAvailability(r) && (quota?.[r.id] ?? 0) > (newRoom[r.id] ?? Infinity))
@@ -597,6 +601,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
             const direct = {};
             if (values.name.trim() !== (node.name || '')) direct.name = values.name.trim();
             if (JSON.stringify(values.adminScope) !== JSON.stringify(node.admin_scope || [])) direct.admin_scope = values.adminScope;
+            if (followChanged) direct.follow_auto_approve_max = followMax;
             if (Object.keys(direct).length > 0) {
                 result = await api.updateNode(node.id, direct);
             }
@@ -887,6 +892,15 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
                         form.clearFieldError(`quota.${id}`);
                     }}
                 />
+                {/* The hook "always the maximum": where the tab has consumption resources (LLM tokens). */}
+                {isChange && (kind ? offered.filter(r => kindOfResource(r) === kind) : offered).some(isConsumption) && (
+                    <FollowMaxField
+                        checked={followMax}
+                        onChange={setFollowMax}
+                        feeding={nodeOwnerEmail(node).toLowerCase() === userEmail.toLowerCase() ? followMaxBudgets(eligibleBudgets, resources) : null}
+                        amountsChanged={quotaChanged(kind)}
+                    />
+                )}
                 {/* LLM: the recommended values, and a warning while the entered ones leave the project without access (no tokens) or with rates too low to use. Never a block: a budget may set low values on purpose. */}
                 <LlmLimitHints recommend
                     resources={(kind ? offered.filter(r => kindOfResource(r) === kind) : offered).filter(r => kindOfResource(r) === 'llm')}
@@ -953,6 +967,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const header = isChange ? (
         <Group gap="lg" rowGap={4} wrap="wrap" align="center">
             <NodeStatusBadge status={node.status} />
+            <AutoCreatedBadge node={node} />
             {node.termination_date && (
                 <Text size="xs" c="dimmed">
                     {t('projects.fact.validUntil')}:{' '}
@@ -1043,7 +1058,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
                             value: resourceTabValue(kind),
                             label: resourceTabKinds.length > 1 ? t(`projects.kind.${kind}`) : t('projects.fact.resources'),
                             hasError: tabHasError(resourceTabValue(kind)),
-                            changed: isChange && quotaChanged(kind),
+                            changed: isChange && (quotaChanged(kind) || (followChanged && (kind ? offered.filter(r => kindOfResource(r) === kind) : offered).some(isConsumption))),
                             content: resourcesTab(kind, i === 0),
                         })),
                     },
@@ -1103,6 +1118,25 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
             />
         )}
         </>
+    );
+}
+
+// FollowMaxField is the hook "always the maximum" in a project's settings: while ticked, the service keeps from every budget with a limit per person that gives the owner LLM tokens an allocation at that limit, and follows new budgets, budgets gone and changed limits. feeding: those budgets as far as the viewer knows them (the owner's own view), null where the viewer is not the owner. Changing the amounts by hand takes it off, which the line under it says, and says again once amounts were changed here.
+function FollowMaxField({ checked, onChange, feeding, amountsChanged }) {
+    const { t } = useTranslation();
+    return (
+        <Paper withBorder radius="md" p="sm">
+            <Stack gap={6}>
+                <Checkbox label={t('projects.followMax.label')} description={t('projects.followMax.hint')} checked={checked} onChange={(e) => onChange(e.currentTarget.checked)} />
+                {feeding && (
+                    <Text size="xs" c="dimmed">
+                        {feeding.length > 0 ? t('projects.followMax.feeding', { budgets: feeding.map(b => b.name || b.id).join(', ') }) : t('projects.followMax.feedingNone')}
+                    </Text>
+                )}
+                {feeding === null && <Text size="xs" c="dimmed">{t('projects.followMax.feedingOwner')}</Text>}
+                {checked && amountsChanged && <Text size="xs" c={`${COLOR.attention}.8`}>{t('projects.followMax.dropsOnSave')}</Text>}
+            </Stack>
+        </Paper>
     );
 }
 

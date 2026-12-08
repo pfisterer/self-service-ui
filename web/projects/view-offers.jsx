@@ -11,9 +11,10 @@ import { useProjectConfig } from './projects.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { formatTerm, TokenBadgeList } from './component-common.jsx';
-import { COLOR, NEW_PROJECT_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds } from './util-project.jsx';
+import { COLOR, NEW_PROJECT_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isConsumption, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds, windowName } from './util-project.jsx';
 import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
 import { QuickStartButton } from './component-quick-start.jsx';
+import { LlmAutoProjectNotice } from './component-llm-auto-project.jsx';
 import { OverleafAccessText, OverleafOpenButton, overleafAccess } from '/latex-area.jsx';
 
 // OffersView (/projects/offers, new layout): "Meine Ressourcen" — one card per area (Cloud, Workspaces, Sprachmodelle) with what the budgets one may request from offer there, added up ("Sofort, ohne Antrag" and "Insgesamt, mit Antrag"), the buttons to start a project, and folded inside the card each budget on its own; last the card of LaTeX, which needs no project (access to Overleaf comes from the budgets), only for whoever has access. The same budgets as the former "Budgets für neue Projekte" under the project lists: those the viewer may request from and does not manage.
@@ -110,7 +111,9 @@ function AreaOfferCard({ kind, budgets, resources, myProjects, onNew }) {
         const unit = resourceUnitName(t, r);
         const text = unit ? `${v} ${unit}` : String(v);
         // A rate is not an amount to take from: the most one project may have.
-        return isRate(r) ? t('projects.rate.perProject', { amount: text }) : text;
+        if (isRate(r)) return t('projects.rate.perProject', { amount: text });
+        // A consumption resource is an amount per window.
+        return isConsumption(r) && r.window ? `${text} ${t('projects.v2.perWindow', { window: windowName(t, r.window) })}` : text;
     };
     const rows = scope.filter(r => totals[r.id] && (totals[r.id].ask > 0 || totals[r.id].now > 0));
     const avail = offeredAvailabilities(budgets, resources, kind);
@@ -154,6 +157,9 @@ function AreaOfferCard({ kind, budgets, resources, myProjects, onNew }) {
                     </Table.Tr>
                 </Table.Tbody>
             </Table>
+            {/* Consumption resources (LLM tokens): what one gets at once is the limit per person; the budget's limit bounds what all projects below consume together, not what is promised. */}
+            {rows.some(isConsumption) && <Text size="xs" c="dimmed" mt="xs">{t('projects.v2.offers.consumptionNote')}</Text>}
+            {kind === 'llm' && <Box mt="sm"><LlmAutoProjectNotice /></Box>}
 
             <Box mt="md" pt="sm" style={{ borderTop: '1px solid var(--mantine-color-default-border)' }}>
                 <UnstyledButton onClick={() => setOpen(v => !v)} aria-expanded={open}>

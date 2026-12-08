@@ -9,7 +9,7 @@ import { useProjectConfig } from './projects.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
 import { overleafUrl } from '/features.js';
-import { MemberSummary, PersonBadge } from './component-common.jsx';
+import { AutoCreatedBadge, MemberSummary, PersonBadge } from './component-common.jsx';
 import { AttributesView, hasAttributes } from './component-node-attributes.jsx';
 import { AllocationList, allocationNode } from './component-allocations.jsx';
 import { ProjectCaps } from './component-caps.jsx';
@@ -18,7 +18,7 @@ import { SyncErrorDetails } from './component-project-resources.jsx';
 import {
     COLOR, UNLIMITED_QUOTA, deletesOnRequest, deletionRequested, expiryTone, getAuthUserEmail, holdsProject, isMemberView, isProvisioning, isRetired,
     liveAllocations, managesAllocation, measuredUse, nodeTitle, openstackProjectUrl, openstackSide, overageEntries, ownerEmail, projectActions, projectKinds,
-    resourceName, resourceSummaryText, resourceUnitName,
+    isConsumption, resourceName, resourceSummaryText, resourceUnitName, windowName,
 } from './util-project.jsx';
 import { LIMITS_TAB, listBars, panelActions, rowButtons, tileActions, tileBars, tileFlag, tileHasDetails, tileKind } from './util-tile.js';
 
@@ -178,12 +178,14 @@ export function TileBar({ bar }) {
     const measured = typeof bar.used === 'number';
     const limitText = unlimited ? '∞' : bar.limit;
     const unit = resourceUnitName(t, bar.resource);
+    // A consumption resource is consumed per window: its limit is "up to so much per 30 days".
+    const per = isConsumption(bar.resource) && bar.resource.window ? ` ${t('projects.v2.perWindow', { window: windowName(t, bar.resource.window) })}` : '';
     return (
         <Stack gap={2}>
             <Group justify="space-between" wrap="nowrap" gap="xs">
                 <Text size="xs" c="dimmed" truncate>{resourceName(t, bar.resource)}</Text>
                 <Text size="xs" fw={bar.high ? 600 : 500} c={bar.high ? 'orange.8' : undefined} style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                    {measured ? `${bar.used} / ${limitText}` : limitText}{unit ? ` ${unit}` : ''}
+                    {measured ? `${bar.used} / ${limitText}` : limitText}{unit ? ` ${unit}` : ''}{per}
                 </Text>
             </Group>
             {measured && !unlimited && <Progress size="xs" value={Math.min(100, (bar.share ?? 0) * 100)} color={bar.high ? 'orange' : 'blue'} />}
@@ -223,6 +225,7 @@ export function ProjectTile({ node, ctx, onAction, onOpen, marked = false }) {
                 <Group gap="xs" wrap="wrap">
                     <Text size="10px" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.06em' }}>{kindLabel(t, model)}</Text>
                     <TileFlag flag={model.flag} />
+                    <AutoCreatedBadge node={model.node} />
                 </Group>
                 <UnstyledButton onClick={() => onOpen(model.node, 'overview')} aria-label={t('projects.v2.openPanel', { name: model.title })}>
                     <Text fw={600} size="md" lh={1.3}>{model.title}</Text>
@@ -271,6 +274,7 @@ function ProjectRow({ node, ctx, onAction, onOpen, marked }) {
                 <Group gap="xs" wrap="wrap">
                     <Text size="10px" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.06em' }}>{kindLabel(t, model)}</Text>
                     <TileFlag flag={model.flag} />
+                    <AutoCreatedBadge node={model.node} size="xs" />
                 </Group>
                 <UnstyledButton onClick={() => onOpen(model.node, 'overview')}><Text fw={600} size="sm">{model.title}</Text></UnstyledButton>
                 {model.description && <Text size="xs" c="dimmed" lineClamp={1}>{model.description}</Text>}
@@ -346,7 +350,7 @@ function PanelBody({ node, ctx, tab, onTab, onAction, onOpen }) {
             <>
                 <Stack gap="md">
                     <Stack gap={6}>
-                        <Group gap="xs"><Text fw={700} size="xl" lh={1.25}>{model.title}</Text><TileFlag flag={model.flag} /></Group>
+                        <Group gap="xs"><Text fw={700} size="xl" lh={1.25}>{model.title}</Text><TileFlag flag={model.flag} /><AutoCreatedBadge node={node} /></Group>
                         {model.description && <Text size="sm" c="dimmed">{model.description}</Text>}
                     </Stack>
                     {/* Only what no tab covers: details, usage, members and history are the tabs right below. */}

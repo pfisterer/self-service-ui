@@ -749,7 +749,8 @@
         "noWayBack": "Das lässt sich hier nicht rückgängig machen. Ob ein Projekt vor Ablauf der Frist noch zu retten ist, kann nur der Support im Einzelfall prüfen.",
         "deleteNow": "Sofort endgültig löschen",
         "deleteNowHint": "Nicht erst nach Ablauf der Frist: Alles wird in den nächsten Minuten gelöscht, auch Volumes und Daten.",
-        "confirmName": "Zur Bestätigung den Projektnamen eingeben: <1>{{name}}</1>"
+        "confirmName": "Zur Bestätigung den Projektnamen eingeben: <1>{{name}}</1>",
+        "autoCreatedDeclines": "Danach wird kein persönliches LLM-Projekt mehr automatisch angelegt. Das lässt sich unter „Sprachmodelle“ wieder einschalten."
     },
     "consumption": {
         "now": "Zurzeit",
@@ -1075,7 +1076,10 @@
                 "name": "{{class}}: GPU-Stunden",
                 "hint": "GPU-Stunden pro {{window}} auf GPUs der Klasse {{class}}"
             }
-        }
+        },
+        "consumptionOf": "bis zu {{limit}} je {{window}}, verbraucht {{used}}",
+        "consumptionUpTo": "bis zu {{limit}} je {{window}}",
+        "budgetExhausted": "Das Budget „{{budget}}“ hat sein Limit für {{name}} in diesem Zeitraum verbraucht: Das Projekt bekommt bis zum Ende des Zeitraums ({{window}}) nichts mehr davon, auch wenn ihm mehr zugeteilt ist."
     },
     "attributes": {
         "tab": "Merkmale",
@@ -1476,7 +1480,8 @@
             "pool": "Pool frei",
             "poolShared": "gemeinsamer Topf",
             "onlyHere": "Nur hieraus",
-            "latexNoProject": "Dafür ist kein Projekt nötig: Der Zugang gilt direkt in Overleaf, Anmeldung mit dem DHBW-Konto."
+            "latexNoProject": "Dafür ist kein Projekt nötig: Der Zugang gilt direkt in Overleaf, Anmeldung mit dem DHBW-Konto.",
+            "consumptionNote": "LLM-Tokens werden nach Verbrauch gezählt: Sofort gibt es die Grenze je Person. Das Limit eines Budgets begrenzt, was alle Projekte darunter zusammen in einem Zeitraum verbrauchen; ist es erreicht, gibt es bis zum Ende des Zeitraums nichts mehr."
         },
         "budget": {
             "grants_one": "1 Freigabe",
@@ -1496,8 +1501,10 @@
             "gpuClass": "Klasse",
             "gpuConcurrent": "gleichzeitig",
             "gpuHours": "GPU-h je Zeitraum",
-            "gpuUsed": "genutzt"
-        }
+            "gpuUsed": "genutzt",
+            "summaryConsumption": "{{name}}: {{used}} von {{limit}} verbraucht"
+        },
+        "perWindow": "je {{window}}"
     },
     "rate": {
         "perProject": "bis {{amount}} je Projekt",
@@ -1522,5 +1529,32 @@
         "nameHint": "Leer lassen für „{{name}}“.",
         "reason": "Schnellstart",
         "nothing": "Kein Budget gibt gerade etwas sofort."
+    },
+    "consumptionBudget": {
+        "consumedOf": "{{used}} von {{limit}} in diesem Zeitraum verbraucht",
+        "notMeasured": "Limit {{limit}}, Verbrauch noch nicht gemessen",
+        "window": "Zeitraum {{window}}",
+        "promised": "Projekten zugesagt: {{amount}} (nur zur Information, Zusagen dürfen das Limit zusammen übersteigen)",
+        "incoming": "+{{amount}} kommt hinzu",
+        "exhausted": "Limit erreicht: Projekte unter diesem Budget bekommen bis zum Ende des Zeitraums nichts mehr davon."
+    },
+    "autoCreated": {
+        "badge": "automatisch angelegt",
+        "hint": "Dieses Projekt wurde automatisch für den Zugang zu den Sprachmodellen angelegt. Es bekommt LLM-Tokens aus den Budgets mit Grenze je Person und folgt ihnen. Wird es gelöscht, entsteht keines mehr automatisch."
+    },
+    "llmAutoProject": {
+        "declinedTitle": "Kein persönliches LLM-Projekt",
+        "declinedText": "Das automatisch angelegte persönliche LLM-Projekt wurde gelöscht. Deshalb wird keines mehr automatisch angelegt.",
+        "reset": "Persönliches LLM-Projekt wieder automatisch anlegen",
+        "resetDone": "Das persönliche LLM-Projekt wird wieder automatisch angelegt, sobald Chat, Overleaf oder ein API-Key es braucht."
+    },
+    "followMax": {
+        "label": "Immer das Maximum",
+        "hint": "Hält aus jedem Budget mit Grenze je Person LLM-Tokens in Höhe dieser Grenze und folgt neuen Budgets, wegfallenden Budgets und geänderten Grenzen. Eine Änderung der Mengen von Hand nimmt den Haken weg.",
+        "hintQuickStart": "Das Projekt folgt den Budgets mit Grenze je Person ({{budgets}}): neue Budgets, wegfallende Budgets und geänderte Grenzen. Eine Änderung der Mengen von Hand nimmt den Haken weg.",
+        "feeding": "Speisende Budgets: {{budgets}}",
+        "feedingNone": "Zurzeit gibt kein Budget LLM-Tokens mit Grenze je Person.",
+        "feedingOwner": "Gespeist aus den Budgets mit Grenze je Person, aus denen die Person anfragen kann, der das Projekt gehört.",
+        "dropsOnSave": "Die geänderten Mengen nehmen den Haken beim Speichern weg."
     }
 }

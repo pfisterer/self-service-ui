@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import { Badge, Box, Checkbox, Collapse, Group, Paper, Stack, Table, Text, UnstyledButton } from '@mantine/core';
 import { ResourceBar } from './component-common.jsx';
-import { UNLIMITED_QUOTA, gpuClassResource, isAvailability, kindOfResource, resourceName } from './util-project.jsx';
+import { UNLIMITED_QUOTA, gpuClassResource, isAvailability, isConsumption, kindOfResource, resourceName } from './util-project.jsx';
 
 // BudgetResourceSections (new layout) is a budget's resources in sections — Cloud, Workspaces, GPU, Sprachmodelle, LaTeX, Freigaben — each folded to one line that sums it up. Every quantity is one bar of two tones (what is used, and what is handed out but not used), the GPU classes one small table, the availabilities chips. Rows nothing is granted, handed out or used of are left out unless "leere Zeilen anzeigen" is ticked.
 
@@ -49,6 +49,8 @@ export function BudgetResourceSections({ node, resources }) {
         const first = id === 'gpu' ? list.find(r => gpuClassResource(r).kind === 'hours') : list[0];
         if (!first) return '';
         const f = barFigures(node, first);
+        // A consumption resource reads as consumed of its limit: what is promised to projects may exceed the limit and says nothing about room.
+        if (isConsumption(first)) return t('projects.v2.budget.summaryConsumption', { used: fmt(f.used ?? 0), limit: fmt(f.limit), name: resourceName(t, first) });
         return t('projects.v2.budget.summary', { used: fmt(f.used ?? 0), given: fmt(f.approved), name: resourceName(t, first) });
     };
 
@@ -80,7 +82,7 @@ export function BudgetResourceSections({ node, resources }) {
                                     <Stack gap="sm">
                                         {by[id].map(r => {
                                             const f = barFigures(node, r);
-                                            return <ResourceBar key={r.id} resource={r} limit={f.limit} approved={f.approved} retired={f.retired} changePending={f.changePending} used={f.used} />;
+                                            return <ResourceBar key={r.id} resource={r} limit={f.limit} approved={f.approved} retired={f.retired} changePending={f.changePending} used={f.used} inheritsLimit={!!node.inherits_limit} />;
                                         })}
                                     </Stack>
                                 )}

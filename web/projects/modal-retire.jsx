@@ -5,7 +5,8 @@ import { useNodesApi } from './api-nodes.jsx';
 import { formatError } from '/helper/api-error.js';
 import { ConfirmModal } from '/providers/confirm.jsx';
 import { useProjectConfig } from './projects.jsx';
-import { deletesOnRequest, nodeTitle, projectKinds } from './util-project.jsx';
+import { deletesOnRequest, getAuthUserEmail, isAutoCreated, nodeTitle, ownerEmail, projectKinds } from './util-project.jsx';
+import { useAuth } from '/providers/auth.jsx';
 import { useNodeMutation } from './use-node-mutation.jsx';
 
 // RetireModal deletes a project (mode 'release'): it ends at once and is
@@ -24,6 +25,7 @@ export function RetireModal({ opened, onClose, onDone, node, mode = 'release' })
     const config = useProjectConfig();
     const retirement = config?.retirement ?? {};
     const [deleteNow, setDeleteNow] = useState(false);
+    const { user } = useAuth();
 
     const run = useNodeMutation({
         onDone,
@@ -48,6 +50,10 @@ export function RetireModal({ opened, onClose, onDone, node, mode = 'release' })
     const consequences = deleting
         ? [cloud && t('projects.retire.deleteWhat'), lab && t('projects.retire.deleteWorkspaces'), llm && t('projects.retire.deleteKeys'), latex && t('projects.retire.endsLatex'), t('projects.retire.deleteAfter')].filter(Boolean)
         : releaseConsequences(t, i18n.language, retirement, { cloud, lab, llm, latex });
+    // The personal LLM project deleted by its owner is declined: the service creates none on its own any more, until the owner switches that back on in the area LLM. Deleted by somebody else it leaves no mark.
+    if (mode === 'release' && isAutoCreated(node) && ownerEmail(node).toLowerCase() === getAuthUserEmail(user).toLowerCase()) {
+        consequences.push(t('projects.retire.autoCreatedDeclines'));
+    }
 
     return (
         <ConfirmModal
