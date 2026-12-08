@@ -472,13 +472,18 @@ describe('the new layout renders', () => {
         await waitFor(() => expectNoRenderFailure());
     });
 
-    it('"Meine Ressourcen" renders one card per area with the sums and the budgets', async () => {
+    it('"Meine Ressourcen" renders one card per area folded to one line; Details opens the sums and the budgets', async () => {
         const roots = (await globalThis.__testApi.listMyBudgets()).items;
         globalThis.__testApi.listMyBudgets = async () => ({ items: [], total: 0 });
         globalThis.__testApi.listEligibleForMe = async () => ({ items: roots.map(b => ({ ...b, auto_approve: { per_requester_limit: {} } })), total: roots.length });
         renderView(<OffersView />);
+        const toggles = await screen.findAllByRole('button', { name: i18n.t('projects.v2.offers.details') });
+        expect(screen.queryByText(i18n.t('projects.v2.offers.now'))).toBeNull();
+        toggles.forEach(b => fireEvent.click(b));
         const cards = await screen.findAllByText(i18n.t('projects.v2.offers.now'));
-        expect(screen.getAllByText(i18n.t('projects.v2.offers.ask'))).toHaveLength(cards.length);
+        expect(cards).toHaveLength(toggles.length);
+        // A pool gives at once all it has free: "mit Antrag" would say the same and is left out.
+        expect(screen.queryAllByText(i18n.t('projects.v2.offers.ask'))).toHaveLength(0);
         fireEvent.click(screen.getAllByText(i18n.t('projects.v2.offers.fromBudgets', { count: roots.length }))[0]);
         expect(await screen.findAllByText(i18n.t('projects.v2.offers.onlyHere'))).not.toHaveLength(0);
         await waitFor(() => expect(screen.getByText(i18n.t('projects.v2.offers.title'))).toBeDefined());
@@ -499,6 +504,7 @@ describe('the new layout renders', () => {
         roles: ['member'],
     };
     const cardOf = (kind) => within(document.querySelector(`[data-area="${kind}"]`));
+    const openDetails = (kind) => fireEvent.click(cardOf(kind).getByRole('button', { name: i18n.t('projects.v2.offers.details') }));
 
     it('"Meine Ressourcen" shows every area as a card, without access saying how to get it and offering nothing to do', async () => {
         globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, ready: true, refresh: () => {} };
@@ -522,6 +528,10 @@ describe('the new layout renders', () => {
         await screen.findByText(i18n.t('projects.v2.offers.intro'));
         const latex = cardOf('latex');
         expect(latex.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+        expect(latex.getByText([i18n.t('projects.v2.offers.latex.summaryCompile', { seconds: 240 }), i18n.t('projects.v2.offers.latex.storageValue', { mb: 2048 }), i18n.t('projects.v2.offers.latex.summaryAi')].join(' · '))).toBeDefined();
+        expect(latex.queryByText(i18n.t('projects.v2.offers.latexNoProject'))).toBeNull();
+        openDetails('latex');
+        expect(latex.getByText(i18n.t('projects.v2.offers.latexNoProject'))).toBeDefined();
         expect(latex.getByText(i18n.t('projects.v2.offers.latex.compileValue', { seconds: 240 }))).toBeDefined();
         expect(latex.getByText(i18n.t('projects.v2.offers.latex.storageValue', { mb: 2048 }))).toBeDefined();
         expect(latex.getByText(i18n.t('projects.v2.offers.latex.yes'))).toBeDefined();
@@ -542,6 +552,7 @@ describe('the new layout renders', () => {
             await screen.findByText(i18n.t('projects.v2.offers.intro'));
             const llm = cardOf('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+            openDetails('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.fromBudgets', { count: 1 }))).toBeDefined();
             expect(llm.queryByText(i18n.t('projects.v2.offers.ownOnly'))).toBeNull();
             expectNoRenderFailure();
@@ -564,6 +575,9 @@ describe('the new layout renders', () => {
             await screen.findByText(i18n.t('projects.v2.offers.intro'));
             const llm = cardOf('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+            expect(document.querySelector('[data-area="llm"] [data-summary]').textContent).toMatch(new RegExp(`^${i18n.t('projects.v2.offers.summaryNow', { items: '' })}10 .*${i18n.t('projects.v2.perWindow', { window: '' }).trim()}`));
+            expect(llm.queryByText(i18n.t('projects.v2.offers.consumptionNote'))).toBeNull();
+            openDetails('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.consumptionNote'))).toBeDefined();
             expect(await llm.findByRole('button', { name: i18n.t('projects.llmAutoProject.resetAndCreate') })).toBeDefined();
             expect(llm.queryByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeNull();
@@ -575,5 +589,50 @@ describe('the new layout renders', () => {
         } finally {
             globalThis.__llmEnabled = undefined;
         }
+    });
+    it('"Meine Ressourcen" remembers per area whether its details are open, also after the page is left and opened again', async () => {
+        globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, refresh: () => {} };
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        expect(cardOf('latex').queryByText(i18n.t('projects.v2.offers.latex.compile'))).toBeNull();
+        openDetails('latex');
+        expect(cardOf('latex').getByText(i18n.t('projects.v2.offers.latex.compile'))).toBeDefined();
+        cleanup();
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        expect(cardOf('latex').getByText(i18n.t('projects.v2.offers.latex.compile'))).toBeDefined();
+        expect(cardOf('latex').getByRole('button', { name: i18n.t('projects.v2.offers.details') }).getAttribute('aria-expanded')).toBe('true');
+        expectNoRenderFailure();
+    });
+
+    it('"Meine Ressourcen" shows "mit Antrag" only where a budget takes requests beyond its auto-approve and that gives more', async () => {
+        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, ready: true, refresh: () => {} };
+        globalThis.__testApi.listMyBudgets = async () => ({ items: [], total: 0 });
+        const autoOnly = { id: 'b_auto', kind: 'budget', name: 'Nur automatisch', status: 'approved', limit: { cores: 100 }, usage: {}, available_resources: ['cores'], auto_approve: { per_requester_limit: { cores: 2 } }, allow_requests_beyond_auto_approve: false };
+        globalThis.__testApi.listEligibleForMe = async () => ({ items: [autoOnly], total: 1 });
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        const cloud = cardOf('cloud');
+        expect(cloud.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
+        expect(cloud.getByText(new RegExp(`^${i18n.t('projects.v2.offers.summaryNow', { items: '' })}2 `))).toBeDefined();
+        openDetails('cloud');
+        expect(cloud.getByText(i18n.t('projects.v2.offers.now'))).toBeDefined();
+        expect(cloud.queryByText(i18n.t('projects.v2.offers.ask'))).toBeNull();
+        cleanup();
+
+        // The same budget taking requests beyond: the column is there, with the budget's free room.
+        globalThis.__testApi.listEligibleForMe = async () => ({ items: [{ ...autoOnly, allow_requests_beyond_auto_approve: true }], total: 1 });
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.ask'))).toBeDefined();
+        cleanup();
+
+        // Nothing at once, and nothing beyond taken: neither "Nur mit Antrag" nor a "mit Antrag" part.
+        globalThis.__testApi.listEligibleForMe = async () => ({ items: [{ ...autoOnly, auto_approve: { per_requester_limit: { cores: 0 } } }], total: 1 });
+        renderView(<OffersView />, { config: LATEX_CONFIG });
+        await screen.findByText(i18n.t('projects.v2.offers.intro'));
+        expect(cardOf('cloud').queryByText(i18n.t('projects.v2.offers.status.request'))).toBeNull();
+        expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.summaryNothing'))).toBeDefined();
+        expectNoRenderFailure();
     });
 });

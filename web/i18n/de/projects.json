@@ -1499,8 +1499,15 @@
                 "storageValue": "{{mb}} MB",
                 "ai": "KI im Editor",
                 "yes": "ja",
-                "no": "nein"
-            }
+                "no": "nein",
+                "summaryCompile": "bis zu {{seconds}} s je Lauf",
+                "summaryAi": "KI",
+                "summaryNoAi": "ohne KI"
+            },
+            "details": "Details",
+            "summaryNow": "Sofort: {{items}}",
+            "summaryAsk": "Mit Antrag bis zu {{items}}",
+            "summaryNothing": "Derzeit gibt es hier sofort nichts mehr, und die Budgets nehmen keine Anfragen darüber hinaus an."
         },
         "budget": {
             "grants_one": "1 Freigabe",

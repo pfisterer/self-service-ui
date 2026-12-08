@@ -1499,8 +1499,15 @@
                 "storageValue": "{{mb}} MB",
                 "ai": "AI in the editor",
                 "yes": "yes",
-                "no": "no"
-            }
+                "no": "no",
+                "summaryCompile": "up to {{seconds}} s per run",
+                "summaryAi": "AI",
+                "summaryNoAi": "no AI"
+            },
+            "details": "Details",
+            "summaryNow": "At once: {{items}}",
+            "summaryAsk": "With a request up to {{items}}",
+            "summaryNothing": "Nothing is left here at once, and the budgets accept no requests beyond that."
         },
         "budget": {
             "grants_one": "1 grant",
