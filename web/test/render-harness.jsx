@@ -245,6 +245,7 @@ export function fakeNodesApi(tree = fixtureTree()) {
         planSplit: async () => ({ parts: [] }),
         getLlmAutoProject: async () => ({ declined: false, offer: false }),
         resetLlmDeclined: async () => {},
+        createLlmAutoProject: async () => ({ status: 'no_offer' }),
         estimateOptions: async () => ESTIMATE_OPTIONS,
         estimate: async () => ({ input: {}, result: { limit: {}, assumptions: [], warnings: [], profiles_version: '2026-11-25' } }),
         estimateDescribe: async () => ({ described: { input: {}, assumptions: [], corrections: [] }, result: { limit: {}, assumptions: [], warnings: [] } }),

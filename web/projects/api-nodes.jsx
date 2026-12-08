@@ -43,8 +43,9 @@ const postAssistantAsk = (options) => options.client.post({
     headers: { 'Content-Type': 'application/json', ...options.headers },
 });
 
-// The personal LLM project (GET /v1/areas/llm/auto-project, DELETE /v1/areas/llm/auto-project/declined) by hand for the same reason.
+// The personal LLM project (GET and POST /v1/areas/llm/auto-project, DELETE /v1/areas/llm/auto-project/declined) by hand for the same reason.
 const getLlmAutoProjectState = (options) => options.client.get({ url: '/v1/areas/llm/auto-project', ...options });
+const postLlmAutoProject = (options) => options.client.post({ url: '/v1/areas/llm/auto-project', ...options });
 const deleteLlmAutoProjectDeclined = (options) => options.client.delete({ url: '/v1/areas/llm/auto-project/declined', ...options });
 
 // useNodesApi wraps every node-tree SDK operation with uniform error handling,
@@ -260,6 +261,8 @@ export function useNodesApi() {
             // ── Personal LLM project ─────────────────────────────────────
             // { declined, offer, project? }: whether the caller deleted the project the service created for them (then none is created again on its own), whether budgets would give one now, and the project where one exists.
             getLlmAutoProject: async () => unwrapObject(await getLlmAutoProjectState({ client })),
+            // Creates it for the caller (body-less POST, idempotent): { status: created|exists|declined|no_offer, project? }.
+            createLlmAutoProject: async () => unwrapObject(await postLlmAutoProject({ client })),
             // Undoes having declined it: the next request of the LLM service (chat, Overleaf, a new key) creates it again.
             resetLlmDeclined: async () => unwrapVoid(await deleteLlmAutoProjectDeclined({ client })),
 

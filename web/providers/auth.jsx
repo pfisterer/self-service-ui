@@ -64,7 +64,8 @@ export function AuthProvider({ children }) {
     // sign-in, logout through the proxy sign-out (clears the cookie).
     const login = useDummyAuth
         ? () => setUser(devSession())
-        : () => { window.location.href = '/oauth2/start?rd=' + encodeURIComponent(window.location.pathname); };
+        // With the query, so a link's parameters (e.g. ?llm-auto-project=1) survive the sign-in.
+        : () => { window.location.href = '/oauth2/start?rd=' + encodeURIComponent(window.location.pathname + window.location.search); };
     const logout = useDummyAuth
         ? () => setUser(null)
         : () => {

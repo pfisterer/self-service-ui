@@ -1,19 +1,25 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Alert, Button, Stack, Text } from '@mantine/core';
+import { Link } from 'wouter';
+import { Alert, Anchor, Button, Group, Loader, Modal, Stack, Text } from '@mantine/core';
 import { formatError } from '/helper/api-error.js';
+import { llmKeys } from '/llm/query-keys.js';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
+import { startLink } from './start-link.js';
 
-// LlmAutoProjectNotice is the area LLM's line about the personal LLM project (GET /v1/areas/llm/auto-project): shown only while the viewer declined it — they deleted the project the service had created for them, so none is created on its own any more — with the switch that undoes that (DELETE …/declined). Afterwards the next request of the LLM service (chat, Overleaf, a new key) creates it again. Nothing where the API is not there (an older server, a deployment without it) or the viewer never declined.
-export function LlmAutoProjectNotice() {
-    const { t } = useTranslation();
+// projectHref is the address of a project for links from anywhere (ProjectLink finds where the viewer sees it); `~` makes it absolute inside a nested router.
+const projectHref = (project) => `~/projects?project=${encodeURIComponent(project.id)}`;
+
+// useLlmAutoProject is the state of the personal LLM project (GET /v1/areas/llm/auto-project: { declined, offer, project? }) and the two actions on it: create (POST, after undoing the mark first where the viewer declined it, so one click does both) and reset (only undo the mark). Both refresh the project lists (tree(), which holds the state as well) and the AI service's view of the viewer, whose LLM menu appears with the first project of the area. `answer` is what the last create got back ({ status, project? }).
+export function useLlmAutoProject() {
     const api = useNodesApi();
     const queryClient = useQueryClient();
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState(null);
-    const [done, setDone] = useState(false);
+    const [answer, setAnswer] = useState(null);
+    const [resetDone, setResetDone] = useState(false);
     const query = useQuery({
         queryKey: projectKeys.llmAutoProject(),
         queryFn: () => api.getLlmAutoProject(),
@@ -21,13 +27,12 @@ export function LlmAutoProjectNotice() {
         retry: false,
     });
 
-    async function reset() {
+    async function run(action) {
         setBusy(true);
         setError(null);
         try {
-            await api.resetLlmDeclined();
-            setDone(true);
-            await queryClient.invalidateQueries({ queryKey: projectKeys.llmAutoProject() });
+            await action();
+            await Promise.all([projectKeys.tree(), llmKeys.me()].map(queryKey => queryClient.invalidateQueries({ queryKey })));
         } catch (e) {
             setError(formatError(e));
         } finally {
@@ -35,10 +40,70 @@ export function LlmAutoProjectNotice() {
         }
     }
 
-    if (done) {
+    const create = () => run(async () => {
+        if (query.data?.declined) await api.resetLlmDeclined();
+        setAnswer(await api.createLlmAutoProject());
+    });
+    const reset = () => run(async () => {
+        await api.resetLlmDeclined();
+        setResetDone(true);
+    });
+    return { query, state: query.data, busy, error, answer, resetDone, create, reset };
+}
+
+// CreateAnswer says what a create got back: created or there already (with a link to the project), declined (somebody else's click in between), no offer.
+function CreateAnswer({ answer, onOpen }) {
+    const { t } = useTranslation();
+    const { status, project } = answer;
+    if ((status === 'created' || status === 'exists') && project) {
+        return (
+            <Alert color="green" variant="light" p="sm">
+                <Stack gap={4} align="flex-start">
+                    <Text size="sm">{t(status === 'created' ? 'projects.llmAutoProject.created' : 'projects.llmAutoProject.exists', { name: project.name || project.id })}</Text>
+                    <Anchor component={Link} href={projectHref(project)} size="sm" onClick={onOpen}>{t('projects.llmAutoProject.open')}</Anchor>
+                </Stack>
+            </Alert>
+        );
+    }
+    if (status === 'declined') return <Alert color="yellow" variant="light" p="sm"><Text size="sm">{t('projects.llmAutoProject.declinedText')}</Text></Alert>;
+    return <NoOffer />;
+}
+
+// NoOffer explains why nothing can be created at once and where a project for the language models comes from instead.
+function NoOffer({ onOpen }) {
+    const { t } = useTranslation();
+    return (
+        <Alert color="yellow" variant="light" p="sm">
+            <Stack gap={4} align="flex-start">
+                <Text size="sm">{t('projects.llmAutoProject.noOffer')}</Text>
+                <Anchor component={Link} href={`~${startLink('llm', '')}`} size="sm" onClick={onOpen}>{t('projects.llmAutoProject.toStart')}</Anchor>
+            </Stack>
+        </Alert>
+    );
+}
+
+// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle and in the LLM card of "Meine Ressourcen": while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
+export function LlmAutoProjectNotice() {
+    const { t } = useTranslation();
+    const { state, busy, error, answer, resetDone, create, reset } = useLlmAutoProject();
+
+    if (answer) return <CreateAnswer answer={answer} />;
+    if (resetDone) {
         return <Alert color="green" variant="light" p="sm"><Text size="sm">{t('projects.llmAutoProject.resetDone')}</Text></Alert>;
     }
-    if (!query.data?.declined) return null;
+    if (!state || state.project) return null;
+    if (state.offer) {
+        return (
+            <Alert color="blue" variant="light" p="sm" title={t(state.declined ? 'projects.llmAutoProject.declinedTitle' : 'projects.llmAutoProject.title')}>
+                <Stack gap="xs" align="flex-start">
+                    <Text size="sm">{t(state.declined ? 'projects.llmAutoProject.declinedOfferText' : 'projects.llmAutoProject.offerText')}</Text>
+                    <Button size="xs" variant="light" loading={busy} onClick={create}>{t(state.declined ? 'projects.llmAutoProject.resetAndCreate' : 'projects.llmAutoProject.create')}</Button>
+                    {error && <Text size="xs" c="red.8">{error}</Text>}
+                </Stack>
+            </Alert>
+        );
+    }
+    if (!state.declined) return null;
     return (
         <Alert color="blue" variant="light" p="sm" title={t('projects.llmAutoProject.declinedTitle')}>
             <Stack gap="xs" align="flex-start">
@@ -47,5 +112,43 @@ export function LlmAutoProjectNotice() {
                 {error && <Text size="xs" c="red.8">{error}</Text>}
             </Stack>
         </Alert>
+    );
+}
+
+// LlmAutoProjectDialog is what a link with ?llm-auto-project=1 opens on any page (the chat links there, as it cannot create the project itself): the case at hand — create it; declined, so switch it on again and create it; there already, with a link to it; nothing given at once, with the way to a project by quick start or request.
+export function LlmAutoProjectDialog({ onClose }) {
+    const { t } = useTranslation();
+    const { query, state, busy, error, answer, create } = useLlmAutoProject();
+
+    let body;
+    if (answer) {
+        body = <CreateAnswer answer={answer} onOpen={onClose} />;
+    } else if (query.isPending && query.fetchStatus !== 'idle') {
+        body = <Group justify="center" py="md"><Loader size="sm" /></Group>;
+    } else if (query.isError || !state) {
+        body = <Alert color="red" variant="light" p="sm"><Text size="sm">{query.error ? formatError(query.error) : t('projects.llmAutoProject.unavailable')}</Text></Alert>;
+    } else if (state.project) {
+        body = <CreateAnswer answer={{ status: 'exists', project: state.project }} onOpen={onClose} />;
+    } else if (state.offer) {
+        body = (
+            <Stack gap="sm" align="flex-start">
+                <Text size="sm">{t(state.declined ? 'projects.llmAutoProject.declinedOfferText' : 'projects.llmAutoProject.dialogIntro')}</Text>
+                <Button loading={busy} onClick={create} data-autofocus>{t(state.declined ? 'projects.llmAutoProject.resetAndCreate' : 'projects.llmAutoProject.create')}</Button>
+                {error && <Text size="sm" c="red.8">{error}</Text>}
+            </Stack>
+        );
+    } else {
+        body = <NoOffer onOpen={onClose} />;
+    }
+
+    return (
+        <Modal opened onClose={onClose} title={t('projects.llmAutoProject.title')}>
+            <Stack gap="md">
+                {body}
+                <Group justify="flex-end">
+                    <Button variant="default" onClick={onClose}>{t('projects.llmAutoProject.close')}</Button>
+                </Group>
+            </Stack>
+        </Modal>
     );
 }

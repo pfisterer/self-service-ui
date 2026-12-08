@@ -142,6 +142,8 @@ const DEFAULTS = {
     'projects GET /v1/config': { resources: RESOURCES, providers: ['aiaas'], roles: ['member'], provisioningEnabled: true, retirement: { delete: 'after-grace', deleteGraceDays: 30, aiaasDeleteGraceDays: 30, chargeReleased: true } },
     'projects GET /config.json': {},
     'projects GET /v1/act-as': { actor: ME, may_act_as: false, effective_tokens: [`user:${ME}`] },
+    // The personal LLM project: none, and nothing to offer, so the views show no line about it.
+    'projects GET /v1/areas/llm/auto-project': { declined: false, offer: false },
     'projects GET /v1/nodes/eligible-for-me': { items: [], total: 0 },
     'projects GET /v1/nodes/my-budgets': page([B_LEA]),
     'projects GET /v1/principals/search': { users: [], groups: [{ token: 'group:wi24a', label: 'Kurs WI24A', description: 'Studierende des Kurses WI24A' }] },

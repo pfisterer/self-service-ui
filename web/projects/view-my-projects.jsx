@@ -231,7 +231,7 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
                 )
             )}
 
-            {/* LLM: the personal LLM project was deleted, so none is created on its own any more; the switch that undoes it. */}
+            {/* LLM: the personal LLM project — the button that creates it while there is none and budgets give tokens at once (undoing a decline first), or the switch that undoes a decline. */}
             {area === 'llm' && <LlmAutoProjectNotice />}
 
             {/* Workspaces: projects where the person chooses a group themself right now, above the cards, so it is not missed. */}

@@ -1546,7 +1546,20 @@
         "declinedTitle": "Kein persönliches LLM-Projekt",
         "declinedText": "Das automatisch angelegte persönliche LLM-Projekt wurde gelöscht. Deshalb wird keines mehr automatisch angelegt.",
         "reset": "Persönliches LLM-Projekt wieder automatisch anlegen",
-        "resetDone": "Das persönliche LLM-Projekt wird wieder automatisch angelegt, sobald Chat, Overleaf oder ein API-Key es braucht."
+        "resetDone": "Das persönliche LLM-Projekt wird wieder automatisch angelegt, sobald Chat, Overleaf oder ein API-Key es braucht.",
+        "title": "Persönliches LLM-Projekt",
+        "offerText": "Budgets geben sofort und ohne Antrag LLM-Tokens. Das persönliche LLM-Projekt bekommt sie für Chat, Overleaf und API-Keys und folgt den Budgets („Immer das Maximum“).",
+        "dialogIntro": "Für die Sprachmodelle im Chat, in Overleaf und mit API-Keys braucht es ein Projekt mit LLM-Tokens. Das persönliche LLM-Projekt bekommt, was die Budgets sofort und ohne Antrag geben, und folgt den Budgets („Immer das Maximum“).",
+        "declinedOfferText": "Das automatisch angelegte persönliche LLM-Projekt wurde gelöscht. Deshalb wird keines mehr automatisch angelegt. Hier lässt sich das wieder einschalten und das Projekt gleich anlegen.",
+        "create": "Persönliches LLM-Projekt anlegen",
+        "resetAndCreate": "Wieder einschalten und persönliches LLM-Projekt anlegen",
+        "created": "Das persönliche LLM-Projekt „{{name}}“ wurde angelegt.",
+        "exists": "Es gibt bereits ein persönliches LLM-Projekt: „{{name}}“.",
+        "open": "Zum Projekt",
+        "noOffer": "Kein Budget gibt sofort und ohne Antrag LLM-Tokens, deshalb lässt sich kein persönliches LLM-Projekt anlegen. Ein Projekt für die Sprachmodelle gibt es über den Schnellstart, sobald ein Budget etwas sofort gibt, oder mit einem Antrag.",
+        "toStart": "Projekt für Sprachmodelle anlegen oder beantragen",
+        "unavailable": "Das persönliche LLM-Projekt ist hier nicht verfügbar.",
+        "close": "Schließen"
     },
     "followMax": {
         "label": "Immer das Maximum",

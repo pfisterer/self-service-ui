@@ -4,7 +4,7 @@ import '@mantine/dropzone/styles.css';
 import './app.css';
 
 import { createRoot } from 'react-dom/client';
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Redirect, Router, Route, Switch, useLocation, useSearch } from 'wouter';
 
 import { cloudProjectsEnabled, dnsZonesEnabled, groupsEnabled, llmEnabled, notificationsEnabled, runningVersion } from '/features.js';
@@ -38,6 +38,7 @@ import { Delayed } from '/helper/delayed.jsx';
 import { ErrorBoundary } from '/helper/error-boundary.jsx';
 import { SignInOutageBanner } from '/helper/sign-in-status.jsx';
 import { ClientProvider } from './providers/client.jsx';
+import { dropLlmAutoProjectParam, llmAutoProjectAskedAtLoad } from './projects/llm-auto-project-link.js';
 
 // Route-level code splitting: the projects and dyndns trees (swagger-ui lives
 // inside the latter) load as separate chunks only when their route is visited.
@@ -60,6 +61,9 @@ const AdminSection = lazy(() =>
     import('./admin-routes.jsx').then(m => ({ default: m.AdminSection })));
 const GroupsSection = lazy(() =>
     import('./groups/groups-routes.jsx').then(m => ({ default: m.GroupsSection })));
+// The dialog a link with ?llm-auto-project=1 opens (projects/llm-auto-project-link.js): lazy as well, it needs the projects API.
+const LlmAutoProjectDialog = lazy(() =>
+    import('./projects/component-llm-auto-project.jsx').then(m => ({ default: m.LlmAutoProjectDialog })));
 const NotificationSettings = lazy(() =>
     import('./notifications/settings.jsx').then(m => ({ default: m.NotificationSettings })));
 
@@ -229,13 +233,28 @@ function Main() {
                             </Center>
                         </Delayed>
                     ) : (
-                        <AppRoutes />
+                        <>
+                            <AppRoutes />
+                            {cloudProjectsEnabled && <LlmAutoProjectFromLink />}
+                        </>
                     )}
         </Shell>
         </ActAsProvider>
         </CloudStatusProvider>
         </ClientProvider>
         </Router>
+    );
+}
+
+// LlmAutoProjectFromLink opens the dialog of the personal LLM project where the page was loaded with ?llm-auto-project=1 (the chat links there), on whatever page that is, once the person is signed in; mounted only then, it takes the parameter out of the address, so it is kept through the sign-in and gone afterwards.
+function LlmAutoProjectFromLink() {
+    const [open, setOpen] = useState(llmAutoProjectAskedAtLoad);
+    useEffect(() => { if (llmAutoProjectAskedAtLoad) dropLlmAutoProjectParam(); }, []);
+    if (!open) return null;
+    return (
+        <Suspense fallback={null}>
+            <LlmAutoProjectDialog onClose={() => setOpen(false)} />
+        </Suspense>
     );
 }
 

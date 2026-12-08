@@ -1546,7 +1546,20 @@
         "declinedTitle": "No personal LLM project",
         "declinedText": "The personal LLM project that was created automatically has been deleted. Therefore none is created automatically any more.",
         "reset": "Create the personal LLM project automatically again",
-        "resetDone": "The personal LLM project will be created automatically again as soon as the chat, Overleaf or an API key needs it."
+        "resetDone": "The personal LLM project will be created automatically again as soon as the chat, Overleaf or an API key needs it.",
+        "title": "Personal LLM project",
+        "offerText": "Budgets give LLM tokens at once and without a request. The personal LLM project gets them for the chat, Overleaf and API keys and follows the budgets (\"Always the maximum\").",
+        "dialogIntro": "The language models in the chat, in Overleaf and with API keys need a project with LLM tokens. The personal LLM project gets what the budgets give at once and without a request, and follows the budgets (\"Always the maximum\").",
+        "declinedOfferText": "The personal LLM project that was created automatically has been deleted. Therefore none is created automatically any more. This can be switched on again here, creating the project right away.",
+        "create": "Create personal LLM project",
+        "resetAndCreate": "Switch on again and create personal LLM project",
+        "created": "The personal LLM project \"{{name}}\" has been created.",
+        "exists": "There already is a personal LLM project: \"{{name}}\".",
+        "open": "Go to project",
+        "noOffer": "No budget gives LLM tokens at once and without a request, so no personal LLM project can be created. A project for the language models is available through the quick start, once a budget gives something at once, or with a request.",
+        "toStart": "Create or request a project for language models",
+        "unavailable": "The personal LLM project is not available here.",
+        "close": "Close"
     },
     "followMax": {
         "label": "Always the maximum",

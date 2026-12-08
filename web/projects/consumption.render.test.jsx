@@ -21,7 +21,7 @@ const { ResourceBar } = await import('/projects/component-common.jsx');
 const { ProjectResources } = await import('/projects/component-project-resources.jsx');
 const { ExhaustedAboveHint } = await import('/projects/component-exhausted-above.jsx');
 const { QuickStartButton } = await import('/projects/component-quick-start.jsx');
-const { LlmAutoProjectNotice } = await import('/projects/component-llm-auto-project.jsx');
+const { LlmAutoProjectNotice, LlmAutoProjectDialog } = await import('/projects/component-llm-auto-project.jsx');
 const { RetireModal } = await import('/projects/modal-retire.jsx');
 const { ProjectFormModal } = await import('/projects/modal-project-form.jsx');
 
@@ -29,6 +29,7 @@ const TOKENS = { id: 'llm-mtokens', name: 'LLM tokens', unit: 'M tokens', kind: 
 const OWNER = 'user:dennis.pfisterer@dhbw.de';
 const mt = (n) => `${n} ${i18n.t('projects.resources.llm-mtokens.unit')}`;
 const DAYS30 = i18n.t('projects.resources.window.30d');
+const LLM_PROJECT = { id: 'p_llm', kind: 'project', name: 'LLM persönlich', status: 'approved', auto_created: 'llm' };
 const PERSONAL = { id: 'b_llm', name: 'Grundversorgung LLM', status: 'approved', limit: { 'llm-mtokens': 100 }, usage: {}, auto_approve: { per_requester_limit: { 'llm-mtokens': 10 } } };
 
 afterEach(() => { cleanup(); delete globalThis.__testApi; });
@@ -109,12 +110,41 @@ describe('the personal LLM project', () => {
         expect(await screen.findByText(i18n.t('projects.llmAutoProject.resetDone'))).toBeTruthy();
     });
 
-    it('says nothing while not declined', async () => {
-        const getLlmAutoProject = vi.fn(async () => ({ declined: false, offer: true }));
-        globalThis.__testApi = { getLlmAutoProject };
+    it('says nothing while there is one, or nothing is offered and nothing was declined', async () => {
+        for (const state of [{ declined: false, offer: false, project: LLM_PROJECT }, { declined: false, offer: false }]) {
+            const getLlmAutoProject = vi.fn(async () => state);
+            globalThis.__testApi = { getLlmAutoProject };
+            renderView(<LlmAutoProjectNotice />);
+            await waitFor(() => expect(getLlmAutoProject).toHaveBeenCalled());
+            expect(screen.queryByRole('button')).toBeNull();
+            cleanup();
+        }
+    });
+
+    it('creates it with one click where the budgets give tokens at once, and links to it', async () => {
+        const createLlmAutoProject = vi.fn(async () => ({ status: 'created', project: LLM_PROJECT }));
+        const resetLlmDeclined = vi.fn(async () => {});
+        globalThis.__testApi = { getLlmAutoProject: async () => ({ declined: false, offer: true }), createLlmAutoProject, resetLlmDeclined };
         renderView(<LlmAutoProjectNotice />);
-        await waitFor(() => expect(getLlmAutoProject).toHaveBeenCalled());
-        expect(screen.queryByRole('button', { name: i18n.t('projects.llmAutoProject.reset') })).toBeNull();
+        fireEvent.click(await screen.findByRole('button', { name: i18n.t('projects.llmAutoProject.create') }));
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.created', { name: 'LLM persönlich' }))).toBeTruthy();
+        expect(createLlmAutoProject).toHaveBeenCalledTimes(1);
+        expect(resetLlmDeclined).not.toHaveBeenCalled();
+        expect(screen.getByRole('link', { name: i18n.t('projects.llmAutoProject.open') }).getAttribute('href')).toBe('/projects?project=p_llm');
+    });
+
+    it('once declined, switches it on again and creates it in one step', async () => {
+        const calls = [];
+        globalThis.__testApi = {
+            getLlmAutoProject: async () => ({ declined: true, offer: true }),
+            resetLlmDeclined: vi.fn(async () => { calls.push('reset'); }),
+            createLlmAutoProject: vi.fn(async () => { calls.push('create'); return { status: 'created', project: LLM_PROJECT }; }),
+        };
+        renderView(<LlmAutoProjectNotice />);
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.declinedOfferText'))).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('projects.llmAutoProject.resetAndCreate') }));
+        await screen.findByText(i18n.t('projects.llmAutoProject.created', { name: 'LLM persönlich' }));
+        expect(calls).toEqual(['reset', 'create']);
     });
 
     it('tells its owner on deleting it that none is created automatically afterwards', async () => {
@@ -126,6 +156,42 @@ describe('the personal LLM project', () => {
         renderView(<RetireModal opened onClose={() => {}} node={{ ...node, auto_created: undefined }} />, { config: { resources: [TOKENS], roles: [] } });
         await screen.findByText(i18n.t('projects.retire.endsKeys'));
         expect(screen.queryByText(i18n.t('projects.retire.autoCreatedDeclines'))).toBeNull();
+    });
+});
+
+describe('the dialog a link with ?llm-auto-project=1 opens', () => {
+    const open = async (state, api = {}) => {
+        globalThis.__testApi = { getLlmAutoProject: async () => state, ...api };
+        renderView(<LlmAutoProjectDialog onClose={() => {}} />);
+        await screen.findByText(i18n.t('projects.llmAutoProject.title'));
+    };
+
+    it('creates the project', async () => {
+        const createLlmAutoProject = vi.fn(async () => ({ status: 'created', project: LLM_PROJECT }));
+        await open({ declined: false, offer: true }, { createLlmAutoProject });
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.dialogIntro'))).toBeTruthy();
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('projects.llmAutoProject.create') }));
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.created', { name: 'LLM persönlich' }))).toBeTruthy();
+        expect(createLlmAutoProject).toHaveBeenCalledTimes(1);
+    });
+
+    it('offers to switch it on again and create it where it was declined', async () => {
+        await open({ declined: true, offer: true });
+        expect(await screen.findByRole('button', { name: i18n.t('projects.llmAutoProject.resetAndCreate') })).toBeTruthy();
+    });
+
+    it('links to the project where there is one already', async () => {
+        await open({ declined: false, offer: false, project: LLM_PROJECT });
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.exists', { name: 'LLM persönlich' }))).toBeTruthy();
+        expect(screen.getByRole('link', { name: i18n.t('projects.llmAutoProject.open') }).getAttribute('href')).toBe('/projects?project=p_llm');
+        expect(screen.queryByRole('button', { name: i18n.t('projects.llmAutoProject.create') })).toBeNull();
+    });
+
+    it('explains that no budget gives tokens at once, with the way to a project', async () => {
+        await open({ declined: false, offer: false });
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.noOffer'))).toBeTruthy();
+        expect(screen.getByRole('link', { name: i18n.t('projects.llmAutoProject.toStart') }).getAttribute('href')).toBe('/projects/start?for=llm');
+        expect(screen.queryByRole('button', { name: i18n.t('projects.llmAutoProject.create') })).toBeNull();
     });
 });
 
