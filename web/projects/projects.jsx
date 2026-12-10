@@ -126,7 +126,7 @@ export function BudgetsSection() {
 // ProjectsStart (/projects): the start page that gets somebody a project of an area
 // (/projects/start?for=…, linked from the other services), and the address of a single object (/projects?project=…, the links in notification mails), which ProjectLink sends on to where the viewer sees it.
 export function ProjectsStart() {
-    const { uiV2 } = useCloudStatus();
+    const { uiV2, ready } = useCloudStatus();
     const search = useSearch();
     const [matchKind, kindParams] = useRoute('/:kind');
     if (uiV2) {
@@ -150,7 +150,8 @@ export function ProjectsStart() {
         <ProjectsShell page="start">
             <Switch>
                 <Route path="/start" component={StartView} />
-                <Route component={ProjectLink} />
+                {/* Until the gate is known, uiV2 is false because nothing has been asked yet: a reload on a project page of the new layout (/projects/cloud, /projects/all, …) lands here first, and ProjectLink without a query would send it to the start page for good. So it waits; only a gate known to be off leaves the classic layout's catch-all to decide. */}
+                <Route>{ready ? <ProjectLink /> : <Loading />}</Route>
             </Switch>
         </ProjectsShell>
     );
