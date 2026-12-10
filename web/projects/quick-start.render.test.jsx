@@ -5,35 +5,36 @@ import i18n from '/i18n/index.js';
 import { renderView } from '/test/render-harness.jsx';
 import { QuickStartButton } from './component-quick-start.jsx';
 
-// The quick start of the LaTeX area: the same dialog as for the other areas; left without a name, the project is called after the area.
+// The quick start of an area (here Cloud; LaTeX has none any more, its access comes from the budgets): one confirmation, a project with what the budgets grant at once; left without a name, the project is called after the area, and it then opens in the area's list.
 
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => {
     const actual = await importOriginal();
     return { ...actual, useNodesApi: () => globalThis.__testApi };
 });
 
-const COMPILE = { id: 'latex-compile-seconds', provider: 'latex', area: 'latex', kind: 'rate', default: 180, max: 600 };
-const BUDGET = { id: 'b_latex', status: 'approved', limit: { 'latex-compile-seconds': 600, 'latex-ai': 1 }, usage: {}, auto_approve: { per_requester_limit: { 'latex-compile-seconds': 180, 'latex-ai': 1 } } };
+const CORES = { id: 'cores', name: 'Cores', area: 'cloud', default: 4, min: 1, max: 64 };
+const BUDGET = { id: 'b_cloud', status: 'approved', limit: { cores: 32 }, usage: {}, auto_approve: { per_requester_limit: { cores: 8 } } };
 
-afterEach(() => { cleanup(); delete globalThis.__testApi; });
+afterEach(() => { cleanup(); delete globalThis.__testApi; window.history.replaceState(null, '', '/'); });
 
-describe('QuickStartButton (LaTeX)', () => {
-    it('creates "LaTeX-Quickstart" with what the budget grants at once when no name is given', async () => {
+describe('QuickStartButton (Cloud)', () => {
+    it('creates "Cloud-Quickstart" with what the budget grants at once when no name is given, and opens it in the list', async () => {
         const createNode = vi.fn(async () => ({ id: 'p_new' }));
-        const planSplit = vi.fn(async () => ({ parts: [{ budget_id: 'b_latex', auto_approved: { 'latex-compile-seconds': 180 } }] }));
+        const planSplit = vi.fn(async () => ({ parts: [{ budget_id: 'b_cloud', limit: { cores: 8 }, auto_approved: { cores: 8 } }] }));
         globalThis.__testApi = { planSplit, createNode };
-        renderView(<QuickStartButton area="latex" budgets={[BUDGET]} scope={[COMPILE]} myProjects={[]} />);
+        renderView(<QuickStartButton area="cloud" budgets={[BUDGET]} scope={[CORES]} myProjects={[]} />);
         fireEvent.click(screen.getByRole('button', { name: i18n.t('projects.quickStart.button') }));
-        expect(await screen.findByPlaceholderText('LaTeX-Quickstart')).toBeTruthy();
+        expect(await screen.findByPlaceholderText('Cloud-Quickstart')).toBeTruthy();
         fireEvent.click(screen.getByRole('button', { name: i18n.t('projects.quickStart.create') }));
         await waitFor(() => expect(createNode).toHaveBeenCalled());
-        expect(planSplit).toHaveBeenCalledWith({ limit: { 'latex-compile-seconds': 180 }, budgetIds: ['b_latex'] });
-        expect(createNode.mock.calls[0][0]).toMatchObject({ kind: 'project', name: 'LaTeX-Quickstart', start_when: 'now', allocations: [{ budget_id: 'b_latex', limit: { 'latex-compile-seconds': 180 } }] });
+        expect(planSplit).toHaveBeenCalledWith({ limit: { cores: 8 }, budgetIds: ['b_cloud'] });
+        expect(createNode.mock.calls[0][0]).toMatchObject({ kind: 'project', name: 'Cloud-Quickstart', start_when: 'now', allocations: [{ budget_id: 'b_cloud', limit: { cores: 8 } }] });
+        await waitFor(() => expect(window.location.pathname + window.location.search).toBe('/cloud/projects?project=p_new'));
     });
 
     it('is not there where no budget grants anything at once', () => {
         globalThis.__testApi = {};
-        renderView(<QuickStartButton area="latex" budgets={[{ ...BUDGET, auto_approve: null }]} scope={[COMPILE]} myProjects={[]} />);
+        renderView(<QuickStartButton area="cloud" budgets={[{ ...BUDGET, auto_approve: null }]} scope={[CORES]} myProjects={[]} />);
         expect(screen.queryByRole('button', { name: i18n.t('projects.quickStart.button') })).toBeNull();
     });
 });
