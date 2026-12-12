@@ -27,6 +27,11 @@ const deleteEndedGpuJobs = (options) => options.client.delete({
     ...options,
 });
 
+// The maintenance switch (llm-management-api GET, PUT and DELETE /v1/maintenance), written the way the generated client writes its operations, because the client this UI takes from npm predates it; once a client with getMaintenance, putMaintenance and deleteMaintenance is taken, the named imports replace them.
+const getMaintenance = (options) => options.client.get({ security: [{ name: 'Authorization', type: 'apiKey' }], url: '/v1/maintenance', ...options });
+const putMaintenance = (options) => options.client.put({ security: [{ name: 'Authorization', type: 'apiKey' }], url: '/v1/maintenance', ...options });
+const deleteMaintenance = (options) => options.client.delete({ security: [{ name: 'Authorization', type: 'apiKey' }], url: '/v1/maintenance', ...options });
+
 function unwrap(res) {
     if (apiErrorMessage(res)) throw apiError(res);
     return res?.data;
@@ -96,6 +101,10 @@ export function useGpuApi() {
             jobFiles: (id, path) => call(listGpuJobFiles, { path: { id }, query: path ? { path } : undefined }),
             jobFile: (id, path) => call(downloadGpuJobFile, { path: { id }, query: { path }, parseAs: 'blob' }),
             // Uploads a File (a Blob) as path relative to the person's home in the project (below dhbw/ into one of the person's writable folders: dhbw/project, dhbw/groups/<name>); answers the written file { name, path, size, modified }. The body goes as it is (application/octet-stream), so the browser streams it with its Content-Length. PUT /v1/gpu/files as the client's uploadGpuFile, but through helper/upload.js (XMLHttpRequest), which reports progress and can be cancelled: opts = { onProgress, signal } (useUpload's run passes both).
+            // The maintenance: { active, on, until, message, since, by, reason } for everybody signed in; admins switch it on (body { minutes | until, message }) and off. While it is on, no workspace or job starts (503 maintenance), running ones keep running.
+            maintenance: () => call(getMaintenance),
+            maintenanceOn: (body) => call(putMaintenance, { body, headers: JSON_HEADERS }),
+            maintenanceOff: () => call(deleteMaintenance),
             uploadFile: (project, path, file, opts = {}) => upload({ client, url: '/v1/gpu/files', method: 'PUT', query: { project, path }, body: file, ...opts }),
         };
     }, [client]);

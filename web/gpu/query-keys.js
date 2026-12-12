@@ -8,6 +8,7 @@ export const gpuKeys = {
     catalog: () => ['gpu', 'catalog'],
     storage: () => ['gpu', 'storage'],
     fleet: () => ['gpu', 'fleet'],
+    maintenance: () => ['gpu', 'maintenance'],
     // Without a project the own jobs, which is also the prefix of every project's list (invalidating it refreshes them all).
     jobs: (project) => (project ? ['gpu', 'jobs', project] : ['gpu', 'jobs']),
     job: (id) => ['gpu', 'job', id],

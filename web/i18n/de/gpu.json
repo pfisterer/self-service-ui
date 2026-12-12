@@ -672,5 +672,26 @@
         "confirmTitle": "Gruppe {{name}} beitreten?",
         "confirmText": "Das lässt sich danach nur durch die Verwaltenden des Projekts ändern.",
         "cancel": "Abbrechen"
+    },
+    "maintenance": {
+        "title": "Wartung",
+        "noticeOpen": "Wegen Wartung starten gerade keine neuen Workspaces und Jobs; laufende laufen weiter.",
+        "noticeUntil": "Wegen Wartung starten bis {{when}} keine neuen Workspaces und Jobs; laufende laufen weiter.",
+        "adminTitle": "Wartung (Admins)",
+        "adminHint": "Während der Wartung starten keine neuen Workspaces, GPU-Kernel und Jobs (mit Hinweis statt Fehler), wartende Jobs bleiben in der Warteschlange; was läuft, läuft weiter.",
+        "offNow": "Keine Wartung: Workspaces und Jobs starten normal.",
+        "since": "Eingeschaltet {{when}} von {{by}}.",
+        "duration": "Dauer",
+        "durations": {
+            "30": "30 Minuten",
+            "60": "1 Stunde",
+            "120": "2 Stunden",
+            "240": "4 Stunden",
+            "open": "bis zum Beenden"
+        },
+        "message": "Hinweis (optional)",
+        "messagePlaceholder": "z. B. Update von JupyterHub.",
+        "switchOn": "Wartung einschalten",
+        "switchOff": "Wartung beenden"
     }
 }

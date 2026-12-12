@@ -672,5 +672,26 @@
         "confirmTitle": "Join Group {{name}}?",
         "confirmText": "Afterwards only the project’s managers can change this.",
         "cancel": "Cancel"
+    },
+    "maintenance": {
+        "title": "Maintenance",
+        "noticeOpen": "Due to maintenance no new workspaces and jobs start right now; running ones keep running.",
+        "noticeUntil": "Due to maintenance no new workspaces and jobs start until {{when}}; running ones keep running.",
+        "adminTitle": "Maintenance (Admins)",
+        "adminHint": "During maintenance no new workspaces, GPU kernels and jobs start (with a notice instead of an error), waiting jobs stay in the queue; what runs keeps running.",
+        "offNow": "No maintenance: workspaces and jobs start as usual.",
+        "since": "Switched on {{when}} by {{by}}.",
+        "duration": "Duration",
+        "durations": {
+            "30": "30 minutes",
+            "60": "1 hour",
+            "120": "2 hours",
+            "240": "4 hours",
+            "open": "until switched off"
+        },
+        "message": "Note (optional)",
+        "messagePlaceholder": "e.g. JupyterHub update.",
+        "switchOn": "Switch On Maintenance",
+        "switchOff": "End Maintenance"
     }
 }

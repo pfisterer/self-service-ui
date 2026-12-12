@@ -11,6 +11,7 @@ import { GpuUsage } from '/gpu/usage.jsx';
 import { GpuFleet } from '/gpu/fleet.jsx';
 import { GpuJobDetail, GpuJobs } from '/gpu/jobs.jsx';
 import { GpuJobSubmit } from '/gpu/job-submit.jsx';
+import { MaintenanceNotice } from '/gpu/maintenance.jsx';
 import { NoProject } from '/projects/no-project.jsx';
 import { AreaProjects } from '/projects/projects.jsx';
 
@@ -32,6 +33,8 @@ export function GpuManagement() {
         );
     }
     return (
+        <>
+        <MaintenanceNotice />
         <Switch>
             {projects}
             <Route path="/servers/start" component={GpuStart} />
@@ -48,5 +51,6 @@ export function GpuManagement() {
                 </Container>
             </Route>
         </Switch>
+        </>
     );
 }

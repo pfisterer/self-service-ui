@@ -6,6 +6,7 @@ import { validPoolId } from '/gpu/pool-id.js';
 import { useTranslation } from 'react-i18next';
 import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useLlmMe } from '/llm/use-llm-me.jsx';
+import { MaintenanceAdmin } from '/gpu/maintenance.jsx';
 import { useGpuApi } from '/gpu/api-gpu.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 
@@ -169,6 +170,7 @@ export function GpuFleet() {
                     <Text size="sm" c="dimmed">{t('gpu.fleet.intro')}</Text>
                 </div>
                 {error && <Alert color="red" variant="light" withCloseButton onClose={() => setError('')}>{error}</Alert>}
+                <MaintenanceAdmin />
 
                 <Section title={t('gpu.fleet.classes')} hint={t('gpu.fleet.classesHint')}>
                     <Table>
