@@ -1397,6 +1397,9 @@
         "othersMembers_other": "you and {{count}} others",
         "activeOwn": "{{count}} of yours running",
         "openPanel": "Open {{name}}",
+        "usedOf": "{{used}} of {{limit}}",
+        "paidBy_one": "Budget {{budgets}}",
+        "paidBy_other": "Budgets {{budgets}}",
         "nothingYet": "No resources yet",
         "col": {
             "project": "Project",

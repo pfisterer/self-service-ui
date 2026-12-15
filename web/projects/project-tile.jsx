@@ -3,7 +3,7 @@ import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useClipboard } from '@mantine/hooks';
 import { ChevronDown, ChevronRight } from 'lucide-react';
-import { Anchor, Badge, Box, Button, Card, Drawer, Group, Menu, Progress, Stack, Table, Tabs, Text, UnstyledButton } from '@mantine/core';
+import { Anchor, Badge, Box, Button, Card, Drawer, Group, Menu, Progress, Stack, Table, Tabs, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { formatDate } from '../format-date.js';
 import { useProjectConfig } from './projects.jsx';
 import { useAuth } from '/providers/auth.jsx';
@@ -12,6 +12,7 @@ import { overleafUrl } from '/features.js';
 import { AutoCreatedBadge, MemberSummary, PersonBadge } from './component-common.jsx';
 import { AttributesView, hasAttributes } from './component-node-attributes.jsx';
 import { AllocationList, allocationNode } from './component-allocations.jsx';
+import { budgetPathText } from './component-budget-path.jsx';
 import { ProjectCaps } from './component-caps.jsx';
 import { AccessTab, NodeFacts, NodeHistoryPanel, PendingChange, ProjectConsumption, ProjectResourcesNow } from './modal-inspect.jsx';
 import { SyncErrorDetails } from './component-project-resources.jsx';
@@ -22,7 +23,7 @@ import {
 } from './util-project.jsx';
 import { LIMITS_TAB, listBars, panelActions, rowButtons, tileActions, tileBars, tileFlag, tileHasDetails, tileKind } from './util-tile.js';
 
-// The unified project tile and what belongs to it: the list row, the "Mehr" menu and the side panel. One shape for every kind: the kind, a chip only where something differs, the name (opening the side panel), the purpose in two lines, at most three bars, one line of facts, and two buttons plus "Details" (the side panel; "Mehr" is only there). The decisions are in util-tile.js.
+// The unified project tile and what belongs to it: the list row, the "Mehr" menu and the side panel. One shape for every kind: the kind, a chip only where something differs, the name (opening the side panel), at most three bars, one line of facts, and two buttons plus "Details" (the side panel; "Mehr" is only there). The decisions are in util-tile.js.
 
 export const PANEL_TABS = ['overview', 'allocations', 'members', 'usage', 'history'];
 
@@ -76,12 +77,14 @@ export function useTileModel(node, ctx) {
         full: full ? resourceName(t, full.resource) : null,
     });
     const budgets = [...new Set(allocations.map(a => a.budget_name || a.budget_id))];
+    // The whole path of each budget, in the order of budgets (a name that repeats keeps the path of its first allocation).
+    const budgetPaths = budgets.map(b => { const a = allocations.find(x => (x.budget_name || x.budget_id) === b); return budgetPathText(a.budget_path, b); });
     const members = (node.authorized_users || []).length;
     const title = nodeTitle(node);
     // The purpose, unless it already is the title (a project without a name is called by its purpose).
     const description = node.reason && node.reason !== title ? node.reason : '';
     return {
-        node, kind, kinds, allKinds, kindOnPage: filter !== 'all' && allKinds.length === 1 && allKinds[0] === filter, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
+        node, kind, kinds, allKinds, kindOnPage: filter !== 'all' && allKinds.length === 1 && allKinds[0] === filter, actions, flag, bars, rowBars, inUse, limit, budgets, budgetPaths, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
         owner: ownerEmail(node), allocations,
         // Without bars the tile says what is granted in words, but never the rates (limits per minute are read in the details); a project with only rates then says nothing rather than "no resources yet", which would be wrong.
         summary: resourceSummaryText(t, resources.filter(r => !isRate(r)), limit),
@@ -190,7 +193,7 @@ export function TileBar({ bar }) {
             <Group justify="space-between" wrap="nowrap" gap="xs">
                 <Text size="xs" c="dimmed" truncate>{resourceName(t, bar.resource)}</Text>
                 <Text size="xs" fw={bar.high ? 600 : 500} c={bar.high ? 'orange.8' : undefined} style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                    {measured ? `${formatCount(t, bar.used)} / ${limitText}` : limitText}{unit ? ` ${unit}` : ''}{per}
+                    {measured ? t('projects.v2.usedOf', { used: formatCount(t, bar.used), limit: limitText }) : limitText}{unit ? ` ${unit}` : ''}{per}
                 </Text>
             </Group>
             {measured && !unlimited && <Progress size="xs" value={Math.min(100, (bar.share ?? 0) * 100)} color={bar.high ? 'orange' : 'blue'} />}
@@ -213,18 +216,31 @@ function endText(t, node) {
     return node.termination_date ? t('projects.v2.until', { date: formatDate(node.termination_date) }) : t('projects.v2.noEnd');
 }
 
+// BudgetsText names who pays: "Budget ZWR" or "Budgets A + B", the whole path of each on hover. compact leaves the word out (the list column has its heading).
+function BudgetsText({ model, compact }) {
+    const { t } = useTranslation();
+    const { budgets, budgetPaths } = model;
+    if (!budgets.length) return null;
+    const names = budgets.join(' + ');
+    return (
+        <Tooltip label={budgetPaths.join('\n')} multiline withArrow openDelay={200}>
+            <span tabIndex={0}>{compact ? names : t('projects.v2.paidBy', { count: budgets.length, budgets: names })}</span>
+        </Tooltip>
+    );
+}
+
 // MetaLine is the one line of facts: end, who pays, members.
 function MetaLine({ model }) {
     const { t } = useTranslation();
     const { node, budgets, members, memberView, active } = model;
     const parts = [
         endText(t, node),
-        budgets.length ? budgets.join(' + ') : null,
+        budgets.length ? <BudgetsText key="budgets" model={model} /> : null,
         memberView ? t('projects.v2.othersMembers', { count: node.members_hidden ?? 0 }) : t('projects.v2.members', { count: members }),
     ].filter(Boolean);
     return (
         <Text size="xs" c="dimmed">
-            {parts.join(' · ')}
+            {parts.map((p, i) => <span key={i}>{i > 0 && ' · '}{p}</span>)}
             {active && (
                 <>
                     {parts.length > 0 && ' · '}
@@ -253,8 +269,6 @@ export function ProjectTile({ node, ctx, onAction, onOpen, marked = false }) {
                     <Text fw={600} size="md" lh={1.3}>{model.title}</Text>
                 </UnstyledButton>
             </Stack>
-            {/* Compact: the purpose in at most two lines, no room kept for it; the bars below take what is left, so buttons still line up from tile to tile. */}
-            {model.description && <Text size="xs" c="dimmed" lineClamp={2}>{model.description}</Text>}
             <Stack gap={6} style={{ flex: 1 }}>
                 {model.bars.map(b => <TileBar key={b.resource.id} bar={b} />)}
                 {model.bars.length === 0 && (model.summary || !model.onlyRates) && <Text size="xs" c="dimmed">{model.summary || t('projects.v2.nothingYet')}</Text>}
@@ -299,10 +313,9 @@ function ProjectRow({ node, ctx, onAction, onOpen, marked }) {
                     <AutoCreatedBadge node={model.node} size="xs" />
                 </Group>
                 <UnstyledButton onClick={() => onOpen(model.node, 'overview')}><Text fw={600} size="sm">{model.title}</Text></UnstyledButton>
-                {model.description && <Text size="xs" c="dimmed" lineClamp={1}>{model.description}</Text>}
             </Table.Td>
             <Table.Td style={{ verticalAlign: 'top' }}><Text size="sm">{endText(t, model.node)}</Text></Table.Td>
-            <Table.Td style={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}><Text size="sm">{model.budgets.join(' + ') || '–'}</Text></Table.Td>
+            <Table.Td style={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}><Text size="sm">{model.budgets.length ? <BudgetsText model={model} compact /> : '–'}</Text></Table.Td>
             <Table.Td style={{ verticalAlign: 'top' }}>
                 {model.rowBars.length > 0
                     ? <Stack gap={6}>{model.rowBars.map(b => <TileBar key={b.resource.id} bar={b} />)}</Stack>
