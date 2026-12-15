@@ -6,9 +6,14 @@ import { memoryLocation } from 'wouter/memory-location';
 import { renderView } from '/test/render-harness.jsx';
 import i18n from '/i18n/index.js';
 
-// The administration of the AI service has one address, under "Verwaltung" (/admin/workspaces/gpus, /admin/llm/fleet, /admin/llm/models); the services' own sections no longer serve a copy of it without the menu (/workspaces/gpus, /llm/fleet, /llm/models). The pages themselves are stand-ins: what is tested is where they are mounted.
+// The administration of the AI service and of the DNS zones has one address, under "Verwaltung" (/admin/workspaces/gpus, /admin/llm/fleet, /admin/llm/models, /admin/dns/administration); the services' own sections no longer serve a copy of it without the menu (/workspaces/gpus, /llm/fleet, /llm/models, /dyndns/administration). The pages themselves are stand-ins: what is tested is where they are mounted.
 
-vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), llmEnabled: true }));
+vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), llmEnabled: true, dnsZonesEnabled: true }));
+vi.mock('/providers/dyndns-config.jsx', async (importOriginal) => ({ ...(await importOriginal()), useDynDnsConfig: () => ({ config: {}, error: null }) }));
+vi.mock('/dyndns/policy.jsx', async () => {
+    const { useParams } = await import('wouter');
+    return { DnsPolicy: () => <p>DNS administration page {useParams().tab ?? ''}</p> };
+});
 globalThis.__llmRole = 'admin';
 vi.mock('/llm/use-llm-me.jsx', () => ({
     useLlmMe: () => {
@@ -83,5 +88,16 @@ describe('the AI service administration under Verwaltung', () => {
         renderAt('/admin/workspaces/servers');
         expect(await screen.findByText(i18n.t('gpu.noAccess.page'))).toBeTruthy();
         expect(screen.queryByText('GPU servers page')).toBeNull();
+    });
+
+    it('shows /admin/dns/administration, its tab from the URL', async () => {
+        renderAt('/admin/dns/administration/delegations');
+        expect(await screen.findByText('DNS administration page delegations')).toBeTruthy();
+    });
+
+    it('no longer serves /dyndns/administration: the zones section says the page does not exist', async () => {
+        renderAt('/dyndns/administration');
+        expect(await screen.findByText(i18n.t('app.notFound'))).toBeTruthy();
+        expect(screen.queryByText(/DNS administration page/)).toBeNull();
     });
 });

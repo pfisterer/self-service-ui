@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Route, Switch, Redirect } from 'wouter';
 import { useTranslation } from 'react-i18next';
+import { Alert, Container } from '@mantine/core';
 import { useDynDnsConfig } from '/providers/dyndns-config.jsx';
 import { DynDnsZones } from '/dyndns/zones.jsx';
 import { DnsPolicy } from '/dyndns/policy.jsx';
@@ -35,6 +36,12 @@ export function DynamicDnsManagement() {
                 <Route path="/tls" component={TlsCertificatesPage} />
                 <Route path="/">
                     <Redirect to="/zones" replace />
+                </Route>
+                {/* Any other address (an old bookmark of /dyndns/administration, say) says so, like the other sections, instead of an empty page. */}
+                <Route>
+                    <Container size="md" py="md">
+                        <Alert color="gray" variant="light">{t('app.notFound')}</Alert>
+                    </Container>
                 </Route>
             </Switch>
         </Suspense>
