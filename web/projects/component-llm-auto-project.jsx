@@ -12,7 +12,7 @@ import { startLink } from './start-link.js';
 // projectHref is the address of a project for links from anywhere (ProjectLink finds where the viewer sees it); `~` makes it absolute inside a nested router.
 const projectHref = (project) => `~/projects?project=${encodeURIComponent(project.id)}`;
 
-// useLlmAutoProject is the state of the personal LLM project (GET /v1/areas/llm/auto-project: { declined, offer, project? }) and the two actions on it: create (POST, after undoing the mark first where the viewer declined it, so one click does both) and reset (only undo the mark). Both refresh the project lists (tree(), which holds the state as well) and the AI service's view of the viewer, whose LLM menu appears with the first project of the area. `answer` is what the last create got back ({ status, project? }).
+// useLlmAutoProject is the state of the personal LLM project (GET /v1/areas/llm/auto-project: { declined, offer, project? }) and the two actions on it: create (POST, after undoing the mark first where the viewer declined it, so one click does both) and reset (only undo the mark). Both refresh the project lists (tree(), which holds the state as well) and the AI service's view of the viewer, whose LLM menu appears with the first project of the area. `answer` is what the last create got back ({ status, project? }); dismiss clears answer and error (for a page that shows them above its list).
 export function useLlmAutoProject({ enabled = true } = {}) {
     const api = useNodesApi();
     const queryClient = useQueryClient();
@@ -48,16 +48,18 @@ export function useLlmAutoProject({ enabled = true } = {}) {
         await api.resetLlmDeclined();
         setResetDone(true);
     });
-    return { query, state: query.data, busy, error, answer, resetDone, create, reset };
+    const dismiss = () => { setAnswer(null); setError(null); };
+    return { query, state: query.data, busy, error, answer, resetDone, create, reset, dismiss };
 }
 
-// CreateAnswer says what a create got back: created or there already (with a link to the project), declined (somebody else's click in between), no offer.
-export function CreateAnswer({ answer, onOpen }) {
+// CreateAnswer says what a create got back: created or there already (with a link to the project), declined (somebody else's click in between), no offer; with onDismiss the alert has a close button.
+export function CreateAnswer({ answer, onOpen, onDismiss }) {
     const { t } = useTranslation();
     const { status, project } = answer;
+    const close = onDismiss ? { withCloseButton: true, onClose: onDismiss, closeButtonLabel: t('projects.llmAutoProject.close') } : {};
     if ((status === 'created' || status === 'exists') && project) {
         return (
-            <Alert color="green" variant="light" p="sm">
+            <Alert color="green" variant="light" p="sm" {...close}>
                 <Stack gap={4} align="flex-start">
                     <Text size="sm">{t(status === 'created' ? 'projects.llmAutoProject.created' : 'projects.llmAutoProject.exists', { name: project.name || project.id })}</Text>
                     <Anchor component={Link} href={projectHref(project)} size="sm" onClick={onOpen}>{t('projects.llmAutoProject.open')}</Anchor>
@@ -65,15 +67,15 @@ export function CreateAnswer({ answer, onOpen }) {
             </Alert>
         );
     }
-    if (status === 'declined') return <Alert color="yellow" variant="light" p="sm"><Text size="sm">{t('projects.llmAutoProject.declinedText')}</Text></Alert>;
-    return <NoOffer />;
+    if (status === 'declined') return <Alert color="yellow" variant="light" p="sm" {...close}><Text size="sm">{t('projects.llmAutoProject.declinedText')}</Text></Alert>;
+    return <NoOffer onDismiss={onDismiss} />;
 }
 
 // NoOffer explains why nothing can be created at once and where a project for the language models comes from instead.
-function NoOffer({ onOpen }) {
+function NoOffer({ onOpen, onDismiss }) {
     const { t } = useTranslation();
     return (
-        <Alert color="yellow" variant="light" p="sm">
+        <Alert color="yellow" variant="light" p="sm" {...(onDismiss ? { withCloseButton: true, onClose: onDismiss, closeButtonLabel: t('projects.llmAutoProject.close') } : {})}>
             <Stack gap={4} align="flex-start">
                 <Text size="sm">{t('projects.llmAutoProject.noOffer')}</Text>
                 <Anchor component={Link} href={`~${startLink('llm', '')}`} size="sm" onClick={onOpen}>{t('projects.llmAutoProject.toStart')}</Anchor>

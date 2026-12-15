@@ -127,6 +127,19 @@ describe('the notice of the LLM page', () => {
     });
 });
 
+describe('the answer above the list', () => {
+    it('can be closed', async () => {
+        await setup({ state: { declined: false, offer: true } });
+        renderView(<MyProjectsView area="llm" />, { config: CONFIG });
+        await screen.findByText('Nur Sprachmodelle');
+        fireEvent.click(await newButton());
+        fireEvent.click(await screen.findByText(i18n.t('projects.llmAutoProject.choiceMine')));
+        const created = await screen.findByText(i18n.t('projects.llmAutoProject.created', { name: 'LLM persönlich' }));
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('projects.llmAutoProject.close') }));
+        await waitFor(() => expect(created.isConnected).toBe(false));
+    });
+});
+
 describe('the cloud page', () => {
     it('has no just for me', async () => {
         await setup({ state: { declined: false, offer: true } });

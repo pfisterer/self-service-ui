@@ -235,7 +235,7 @@ export function MyProjectsView({ area = 'cloud' }) {
             {/* LLM without projects: the personal LLM project — the button that creates it while budgets give tokens at once (undoing a decline first), or the switch that undoes a decline. With projects the button of the header offers it instead, and what a create got back is shown here (also after the notice's own create, whose notice goes away with the first project). */}
             {area === 'llm' && shown.length === 0 && <LlmAutoProjectNotice auto={llmAuto} />}
             {area === 'llm' && shown.length > 0 && (llmAuto.answer || llmAuto.error) && (
-                llmAuto.answer ? <CreateAnswer answer={llmAuto.answer} /> : <Alert color={COLOR.negative} variant="light">{llmAuto.error}</Alert>
+                llmAuto.answer ? <CreateAnswer answer={llmAuto.answer} onDismiss={llmAuto.dismiss} /> : <Alert color={COLOR.negative} variant="light" withCloseButton onClose={llmAuto.dismiss} closeButtonLabel={t('projects.llmAutoProject.close')}>{llmAuto.error}</Alert>
             )}
 
             {/* Workspaces: projects where the person chooses a group themself right now, above the cards, so it is not missed. */}

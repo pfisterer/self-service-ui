@@ -216,14 +216,14 @@ function endText(t, node) {
     return node.termination_date ? t('projects.v2.until', { date: formatDate(node.termination_date) }) : t('projects.v2.noEnd');
 }
 
-// BudgetsText names who pays: "Budget ZWR" or "Budgets A + B", the whole path of each on hover. compact leaves the word out (the list column has its heading).
+// BudgetsText names who pays: "Budget ZWR" or "Budgets A + B", the whole path of each on hover, one line per budget (a multiline tooltip folds a newline into a space, so each path is an element of its own). compact leaves the word out (the list column has its heading).
 function BudgetsText({ model, compact }) {
     const { t } = useTranslation();
     const { budgets, budgetPaths } = model;
     if (!budgets.length) return null;
     const names = budgets.join(' + ');
     return (
-        <Tooltip label={budgetPaths.join('\n')} multiline withArrow openDelay={200}>
+        <Tooltip label={<Stack gap={2}>{budgetPaths.map((path, i) => <Text key={i} size="xs" c="inherit">{path}</Text>)}</Stack>} multiline w={280} withArrow openDelay={200}>
             <span tabIndex={0}>{compact ? names : t('projects.v2.paidBy', { count: budgets.length, budgets: names })}</span>
         </Tooltip>
     );
@@ -303,7 +303,7 @@ function ProjectRow({ node, ctx, onAction, onOpen, marked }) {
     const { t } = useTranslation();
     const model = useTileModel(node, ctx);
     const acts = useTileActs(model, { onAction, onOpen });
-    // One row reads like a small tile: the kind above the name, the purpose in one line, the chip; then end, who pays, up to three bars in the catalogue's order and the buttons one under the other.
+    // One row reads like a small tile: the kind above the name, the chip; then end, who pays, up to three bars in the catalogue's order and the buttons one under the other.
     return (
         <Table.Tr id={`project-${model.node.id}`} style={marked ? { outline: `2px solid var(--mantine-color-${COLOR.attention}-5)` } : undefined}>
             <Table.Td style={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}>

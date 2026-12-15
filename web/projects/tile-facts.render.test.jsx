@@ -49,7 +49,7 @@ describe('tile facts', () => {
         const { container } = tile(node);
         expect(await screen.findByText('Mein LLM')).toBeTruthy();
         const text = container.textContent;
-        expect(text).toMatch(/3 of 300/);
+        expect(text).toMatch(/3 of 300 M tokens/);
         expect(text).not.toMatch(/3 \/ 300/);
     });
 
@@ -66,5 +66,15 @@ describe('tile facts', () => {
         const budget = await screen.findByText(/Budget ZWR/);
         fireEvent.mouseEnter(budget);
         expect(await screen.findByText('DHBW › ZWR')).toBeTruthy();
+    });
+
+    it('puts each budget path on a line of its own, and falls back to the name without a path', async () => {
+        tile(project([alloc('1', 'ZWR', [{ id: 'dhbw', name: 'DHBW' }, { id: 'zwr', name: 'ZWR' }]), alloc('2', 'Lab', [{ id: 'dhbw', name: 'DHBW' }, { id: 'lab', name: 'Lab' }]), alloc('3', 'Ohne')]));
+        fireEvent.mouseEnter(await screen.findByText(/Budgets ZWR \+ Lab \+ Ohne/));
+        const first = await screen.findByText('DHBW › ZWR');
+        const second = screen.getByText('DHBW › Lab');
+        expect(first).not.toBe(second);
+        expect(first.parentElement).toBe(second.parentElement);
+        expect(screen.getAllByText('Ohne').some(el => el.parentElement === first.parentElement)).toBe(true);
     });
 });
