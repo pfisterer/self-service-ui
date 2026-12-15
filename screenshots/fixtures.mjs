@@ -198,6 +198,8 @@ function groupsAnswer(path, query, shot) {
         if (query.get('source')) return page(TOP_GROUPS[query.get('source')] ?? []);
     }
     const m = path.match(/^\/v1\/manage\/groups\/([^/]+)(\/[a-z]+)?$/);
+    // The course group the workspace projects name as a member (COURSE_PROJECT), not one of the groups in the groups shot: only its people are asked for.
+    if (m && m[1] === 'wi24a' && m[2] === '/effective') return ['user:tom.beispiel@dhbw.example', 'user:mia.beispiel@dhbw.example', 'user:jan.beispiel@dhbw.example'];
     if (m) {
         const g = ALL_GROUPS.find(x => x.id === m[1]);
         if (!g) return undefined;
