@@ -23,19 +23,21 @@ export function navSectionsV2(t, ctx) {
         hasPolicy = false, adminEvents = 0, ownEvents = 0, groupsVisible = false,
     } = ctx || {};
     const projects = { label: t('nav.projects') };
+    // Ressourcen: what one can get for new projects, the service's card of "Meine Ressourcen"; there where there are projects.
+    const resources = (id) => ({ label: t('nav.resources'), href: `/${id}/resources` });
     const sections = [
         cloudProjects && {
             id: 'cloud',
             label: t('nav.cloud'),
             base: '/cloud',
-            items: [{ ...projects, href: '/cloud/projects' }],
+            items: [{ ...projects, href: '/cloud/projects' }, resources('cloud')],
         },
         workspaces && {
             id: 'workspaces',
             label: t('nav.workspaces'),
             base: '/workspaces',
             items: [
-                cloudProjects && { ...projects, href: '/workspaces/projects' },
+                ...(cloudProjects ? [{ ...projects, href: '/workspaces/projects' }, resources('workspaces')] : []),
                 // An offer is only the way to a project; the tools are for members.
                 ...(workspaces === 'member' ? [
                     { label: t('nav.gpuServers'), href: '/workspaces/servers' },
@@ -49,7 +51,7 @@ export function navSectionsV2(t, ctx) {
             label: t('nav.llm'),
             base: '/llm',
             items: [
-                cloudProjects && { ...projects, href: '/llm/projects' },
+                ...(cloudProjects ? [{ ...projects, href: '/llm/projects' }, resources('llm')] : []),
                 ...(llmArea === 'member' ? [
                     { label: t('nav.llmOverview'), href: '/llm/overview' },
                     { label: t('nav.llmAvailable'), href: '/llm/available' },

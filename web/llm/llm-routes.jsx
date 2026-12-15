@@ -8,7 +8,7 @@ import { LlmOverview } from '/llm/overview.jsx';
 import { LlmKeys } from '/llm/keys.jsx';
 import { LlmUsage } from '/llm/usage.jsx';
 import { NoProject } from '/projects/no-project.jsx';
-import { AreaProjects } from '/projects/projects.jsx';
+import { AreaProjects, AreaResources } from '/projects/projects.jsx';
 import { ApiTokens } from '/tokens/api-tokens.jsx';
 
 const LlmFleet = lazy(() => import('/llm/fleet.jsx').then(m => ({ default: m.LlmFleet })));
@@ -25,7 +25,12 @@ export function LlmManagement() {
     if (query.isPending) return <Container size="lg" py="md"><Loading /></Container>;
     if (query.isError) return <Container size="lg" py="md"><LoadError query={query} /></Container>;
     // The projects of this area are there for everybody: they are the way to a first one.
-    const projects = <Route path="/projects"><AreaProjects area="llm" /></Route>;
+    const projects = (
+        <>
+            <Route path="/projects"><AreaProjects area="llm" /></Route>
+            <Route path="/resources"><AreaResources area="llm" /></Route>
+        </>
+    );
     // The AI service's API tokens are for everybody signed in, like the projects: a workspace user without LLM tokens scripts the management API just the same.
     const tokens = <Route path="/tokens"><ApiTokens scope="ai" /></Route>;
     if (!hasAccess) {

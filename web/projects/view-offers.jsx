@@ -21,27 +21,11 @@ import { OverleafOpenButton, latexAiInCatalogue, overleafAccess } from '/latex-a
 // OffersView ("Meine Ressourcen" on the start page, anchor #my-resources): "Meine Ressourcen" — one card per area the portal has for the viewer (Cloud, Workspaces, Sprachmodelle, LaTeX), all built alike: icon, name and status ("Sofort nutzbar", "Nur mit Antrag", "Über eigene Budgets", "Kein Zugang"), one line of what the budgets one may request from give at once (or how to get access), one action, and folded under "Details" the sums ("Sofort, ohne Antrag" and, where requests beyond the auto-approve are taken, "Insgesamt, mit Antrag"), the notes and each budget on its own. LaTeX needs no project (access to Overleaf comes from the budgets): its card shows the access instead of the sums. The budgets are those the viewer may request from (eligible-for-me: those naming them in eligible_requesters), also where they manage them as well (a root admin manages every budget); without any, an area where the viewer manages budgets reads "Über eigene Budgets"; the areas are those of the catalogue (GET /v1/config, without the areas whose feature gate is closed for the viewer, withGatedAreas), Workspaces and Sprachmodelle only where the UI has the AI service (llmEnabled), as in the navigation.
 export function OffersView() {
     const { t } = useTranslation();
-    const api = useNodesApi();
-    const config = useProjectConfig();
-    const { user } = useAuth();
-    const cloudStatus = useCloudStatus();
     const [newProject, setNewProject] = useState(null);
-    const [mineQuery, myBudgetsQuery, eligibleQuery] = useQueries({
-        queries: [
-            { queryKey: projectKeys.mine(), queryFn: () => api.listMine(), enabled: !!api },
-            { queryKey: projectKeys.myBudgets(), queryFn: () => api.listMyBudgets(), enabled: !!api },
-            { queryKey: projectKeys.eligibleForMe(), queryFn: () => api.listEligibleForMe(), enabled: !!api },
-        ],
-    });
-    if (!api || !config || eligibleQuery.isPending || mineQuery.isPending) return <Loading />;
-    if (eligibleQuery.isError) return <LoadError query={eligibleQuery} />;
-
-    const resources = config.resources || [];
-    const me = getAuthUserEmail(user).toLowerCase();
-    const myProjects = (mineQuery.data?.items ?? []).filter(n => ownerEmail(n).toLowerCase() === me);
-    const myBudgets = myBudgetsQuery.data?.items ?? [];
-    const eligible = eligibleQuery.data?.items ?? [];
-    const kinds = catalogKinds(resources).filter(k => llmEnabled || !LAB_KINDS.includes(k));
+    const data = useOffersData();
+    if (data.pending) return <Loading />;
+    if (data.error) return <LoadError query={data.error} />;
+    const { resources, eligible, kinds, cloudStatus } = data;
 
     return (
         <Stack gap="lg">
@@ -52,29 +36,70 @@ export function OffersView() {
             <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg" style={{ alignItems: 'start' }}>
                 {kinds.map(k => (k === 'latex'
                     ? <LatexOfferCard key={k} access={overleafAccess(eligible, resources, cloudStatus.isRoot)} resources={resources} />
-                    : (
-                        <AreaOfferCard key={k} kind={k} resources={resources} myProjects={myProjects}
-                            budgets={mostSpecificFirst(eligible).filter(b => budgetKinds(b, resources).includes(k))}
-                            managesSome={myBudgets.some(b => budgetKinds(b, resources).includes(k))}
-                            onNew={(budget) => setNewProject({ budget, kind: k })} />
-                    )))}
+                    : <AreaOfferCard key={k} kind={k} {...offerProps(data, k)} onNew={(budget) => setNewProject({ budget, kind: k })} />))}
             </SimpleGrid>
-
-            <ProjectFormModal
-                key={newProject === null ? 'new-closed' : `new:${newProject.kind}:${newProject.budget}`}
-                opened={newProject !== null}
-                onClose={() => setNewProject(null)}
-                resources={resources}
-                roles={config.roles}
-                myBudgets={myBudgets}
-                eligibleBudgets={eligible}
-                myProjects={myProjects}
-                isRoot={cloudStatus.isRoot}
-                onBudgetChanged={cloudStatus.refresh}
-                initialBudgetId={newProject?.budget || null}
-                initialKind={newProject?.kind ?? null}
-            />
+            <NewProjectDialog data={data} newProject={newProject} onClose={() => setNewProject(null)} />
         </Stack>
+    );
+}
+
+// useOffersData loads what the offer cards need (the viewer's projects, the budgets they manage, the budgets they may request from) and the catalogue's kinds; shared by the start page (OffersView, all areas) and the tab "Ressourcen" of a service (AreaOffersView). Until it is ready it says "pending", or the failing query as "error".
+export function useOffersData() {
+    const api = useNodesApi();
+    const config = useProjectConfig();
+    const { user } = useAuth();
+    const cloudStatus = useCloudStatus();
+    const [mineQuery, myBudgetsQuery, eligibleQuery] = useQueries({
+        queries: [
+            { queryKey: projectKeys.mine(), queryFn: () => api.listMine(), enabled: !!api },
+            { queryKey: projectKeys.myBudgets(), queryFn: () => api.listMyBudgets(), enabled: !!api },
+            { queryKey: projectKeys.eligibleForMe(), queryFn: () => api.listEligibleForMe(), enabled: !!api },
+        ],
+    });
+    if (!api || !config || eligibleQuery.isPending || mineQuery.isPending) return { pending: true };
+    if (eligibleQuery.isError) return { error: eligibleQuery };
+
+    const resources = config.resources || [];
+    const me = getAuthUserEmail(user).toLowerCase();
+    return {
+        config,
+        resources,
+        cloudStatus,
+        myProjects: (mineQuery.data?.items ?? []).filter(n => ownerEmail(n).toLowerCase() === me),
+        myBudgets: myBudgetsQuery.data?.items ?? [],
+        eligible: eligibleQuery.data?.items ?? [],
+        kinds: catalogKinds(resources).filter(k => llmEnabled || !LAB_KINDS.includes(k)),
+    };
+}
+
+// offerProps are the props AreaOfferCard takes from the loaded data for one kind: the budgets that offer it, whether the viewer manages some of them.
+export function offerProps({ resources, myProjects, myBudgets, eligible }, kind) {
+    return {
+        resources,
+        myProjects,
+        budgets: mostSpecificFirst(eligible).filter(b => budgetKinds(b, resources).includes(kind)),
+        managesSome: myBudgets.some(b => budgetKinds(b, resources).includes(kind)),
+    };
+}
+
+// NewProjectDialog is the dialog "Neues Projekt" an offer card opens: newProject is null (closed) or { budget, kind }.
+export function NewProjectDialog({ data, newProject, onClose }) {
+    const { config, resources, myBudgets, eligible, myProjects, cloudStatus } = data;
+    return (
+        <ProjectFormModal
+            key={newProject === null ? 'new-closed' : `new:${newProject.kind}:${newProject.budget}`}
+            opened={newProject !== null}
+            onClose={onClose}
+            resources={resources}
+            roles={config.roles}
+            myBudgets={myBudgets}
+            eligibleBudgets={eligible}
+            myProjects={myProjects}
+            isRoot={cloudStatus.isRoot}
+            onBudgetChanged={cloudStatus.refresh}
+            initialBudgetId={newProject?.budget || null}
+            initialKind={newProject?.kind ?? null}
+        />
     );
 }
 
@@ -146,7 +171,7 @@ function offerItem(t, r, v) {
 }
 
 // AreaOfferCard is one area with projects: in one line what its budgets give at once (or, with nothing at once, what a request can get), or without a budget how to get one; the action (a new project; for Sprachmodelle the personal LLM project while there is none and one can be had at once); in the details the sums ("Sofort, ohne Antrag" and, where a budget takes requests beyond its auto-approve and that gives more, "Insgesamt, mit Antrag"), the notes, and folded each budget on its own with a button to start a project from it alone. A budget that only approves automatically (beyondAutoApproveRefused) adds only what it gives at once (offerOf).
-function AreaOfferCard({ kind, budgets, managesSome, resources, myProjects, onNew }) {
+export function AreaOfferCard({ kind, budgets, managesSome, resources, myProjects, onNew }) {
     const { t } = useTranslation();
     const [open, setOpen] = useState(false);
     const scope = resourcesOfKinds(resources, [kind]).filter(r => kindOfResource(r) === kind && !isAvailability(r));

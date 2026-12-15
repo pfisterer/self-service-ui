@@ -20,15 +20,15 @@ describe('navSectionsV2', () => {
 
     it('starts every service with Projekte', () => {
         const s = navSectionsV2(t, STUDENT);
-        expect(items(s, 'cloud')).toEqual(['/cloud/projects']);
-        expect(items(s, 'workspaces')).toEqual(['/workspaces/projects', '/workspaces/servers', '/workspaces/jobs', '/workspaces/usage']);
-        expect(items(s, 'llm')).toEqual(['/llm/projects', '/llm/overview', '/llm/available', '/llm/keys', '/llm/usage']);
+        expect(items(s, 'cloud')).toEqual(['/cloud/projects', '/cloud/resources']);
+        expect(items(s, 'workspaces')).toEqual(['/workspaces/projects', '/workspaces/resources', '/workspaces/servers', '/workspaces/jobs', '/workspaces/usage']);
+        expect(items(s, 'llm')).toEqual(['/llm/projects', '/llm/resources', '/llm/overview', '/llm/available', '/llm/keys', '/llm/usage']);
     });
 
-    it('has only Projekte on an offer', () => {
+    it('has only Projekte and Ressourcen on an offer', () => {
         const s = navSectionsV2(t, { ...STUDENT, workspaces: 'offer', llmArea: 'offer' });
-        expect(items(s, 'workspaces')).toEqual(['/workspaces/projects']);
-        expect(items(s, 'llm')).toEqual(['/llm/projects']);
+        expect(items(s, 'workspaces')).toEqual(['/workspaces/projects', '/workspaces/resources']);
+        expect(items(s, 'llm')).toEqual(['/llm/projects', '/llm/resources']);
     });
 
     it('has LaTeX only with access', () => {
@@ -39,6 +39,7 @@ describe('navSectionsV2', () => {
     it('lists no service twice', () => {
         const hrefs = navSectionsV2(t, { ...ADMIN, latex: true }).flatMap(s => s.items.map(i => i.href));
         expect(hrefs.filter(h => h.endsWith('/projects')).length).toBe(3);
+        expect(hrefs.filter(h => h.endsWith('/resources')).length).toBe(3);
         expect(hrefs.some(h => h.startsWith('/projects/'))).toBe(false);
     });
 

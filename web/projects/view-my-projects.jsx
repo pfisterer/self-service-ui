@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Link, useSearch } from 'wouter';
+import { useSearch } from 'wouter';
 import { useQueries, useQuery } from '@tanstack/react-query';
 import { ArrowUpDown } from 'lucide-react';
 import { useLocalStorage } from '@mantine/hooks';
-import { Alert, Anchor, Group, SegmentedControl, Select, Stack, Text, Title } from '@mantine/core';
+import { Alert, Group, SegmentedControl, Select, Stack, Text, Title } from '@mantine/core';
 import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from './api-nodes.jsx';
@@ -235,11 +235,6 @@ export function MyProjectsView({ area = 'cloud' }) {
             <ProjectsBoard nodes={ordered} ctxOf={tileCtx} view={view} onAction={handleAction} marked={linkedProject}
                 onOpen={(node, tab) => setPanel({ id: node.id, tab: tab || 'overview' })} />
             </Stack>
-
-            {/* What one can get is on the start page (Meine Ressourcen); on the start page itself there is nothing to link to. */}
-            {area !== 'all' && offers.length > 0 && (
-                <Text size="sm"><Anchor component={Link} href="~/#my-resources">{t('projects.v2.toOffers')}</Anchor></Text>
-            )}
 
             <ProjectPanel node={panelNode} ctx={panelNode ? tileCtx(panelNode) : {}} tab={panel?.tab ?? 'overview'}
                 onTab={(tab) => setPanel(p => (p ? { ...p, tab } : p))} onClose={() => setPanel(null)}

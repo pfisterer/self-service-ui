@@ -11,6 +11,7 @@ import { TokenLabelProvider } from './token-labels.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
 
 import { MyProjectsView } from './view-my-projects.jsx';
+import { AreaOffersView } from './view-area-offers.jsx';
 import { OffersView } from './view-offers.jsx';
 import { StartView } from './view-start.jsx';
 import { ProjectLink } from './view-project-link.jsx';
@@ -112,6 +113,11 @@ export function AreaProjects({ area }) {
     return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} /></ProjectsShell>;
 }
 
+// AreaResources is the tab "Ressourcen" of one area, for the sections Workspaces and LLM (mounted there under /resources); the shell gives it the catalogue.
+export function AreaResources({ area }) {
+    return <ProjectsShell page={`resources-${area}`}><AreaOffersView area={area} /></ProjectsShell>;
+}
+
 // CloudSection (/cloud): the cloud projects, the API tokens of this API and its documentation.
 export function CloudSection() {
     const [matchTokens] = useRoute('/tokens');
@@ -120,6 +126,7 @@ export function CloudSection() {
         <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : 'projects'}>
             <Switch>
                 <Route path="/projects"><MyProjectsView area="cloud" /></Route>
+                <Route path="/resources"><AreaOffersView area="cloud" /></Route>
                 <Route path="/tokens"><ApiTokens scope="projects" /></Route>
                 <Route path="/api-doc" component={CloudProjectsApiSwagger} />
                 <Route><Redirect to="/projects" replace /></Route>

@@ -22,6 +22,7 @@
         "llmFleet": "Fleet",
         "llmModels": "Models",
         "gpu": "GPU",
+        "resources": "Resources",
         "gpuServers": "Active Workspaces",
         "gpuJobs": "Batch Jobs",
         "gpuUsage": "Usage",

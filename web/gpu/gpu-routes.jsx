@@ -13,7 +13,7 @@ import { GpuJobDetail, GpuJobs } from '/gpu/jobs.jsx';
 import { GpuJobSubmit } from '/gpu/job-submit.jsx';
 import { MaintenanceNotice } from '/gpu/maintenance.jsx';
 import { NoProject } from '/projects/no-project.jsx';
-import { AreaProjects } from '/projects/projects.jsx';
+import { AreaProjects, AreaResources } from '/projects/projects.jsx';
 
 // Workspaces (docs/plan-workspaces.md): running servers, batch jobs and usage; the GPU administration is under "Verwaltung" (GpuAdministration). A project's workspace settings open from its card under Projects (gpu/workspace-settings.jsx). Served by llm-management-api; who may use it is its decision: a member of a project (workspace_projects in /v1/me); admins always, they manage the projects. Without a project it offers the way to one.
 export function GpuManagement() {
@@ -23,7 +23,12 @@ export function GpuManagement() {
     if (query.isPending) return <Container size="lg" py="md"><Loading /></Container>;
     if (query.isError) return <Container size="lg" py="md"><LoadError query={query} /></Container>;
     // The projects of this area are there for everybody: they are the way to a first one.
-    const projects = <Route path="/projects"><AreaProjects area="workspaces" /></Route>;
+    const projects = (
+        <>
+            <Route path="/projects"><AreaProjects area="workspaces" /></Route>
+            <Route path="/resources"><AreaResources area="workspaces" /></Route>
+        </>
+    );
     if (!hasWorkspaces(me, isAdmin)) {
         return (
             <Switch>
