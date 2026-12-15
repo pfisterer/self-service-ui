@@ -54,7 +54,7 @@ Reihenfolge und Unterpunkte (jede Zeile erscheint nur, wenn die Person den Diens
 | Cloud | Projekte · (später Objektspeicher) | `cloudProjects` |
 | Workspaces | Projekte · Aktive Workspaces · Batch-Jobs · Nutzung | `workspaces === 'member'`; nur „Projekte“ bei `'offer'` |
 | Sprachmodelle | Projekte · Übersicht · Modelle · Schlüssel · Nutzung | `llmArea === 'member'`; nur „Projekte“ bei `'offer'` |
-| LaTeX | Zugang | die Person hat Zugang zu Overleaf oder kann ihn aus einem Budget beantragen (wie die Startseite die LaTeX-Karte zeigt); nur „LaTeX-Ressourcen im Katalog“ reicht nicht, sonst führt der Punkt auf eine Seite „Kein Zugang“ |
+| LaTeX | Zugang | die Person hat Zugang zu Overleaf (`overleafAccess` nicht null, wie die Startseite die LaTeX-Karte zeigt; Zugang entsteht nur über Budgets mit automatischer Genehmigung, einen Antrag gibt es nicht); nur „LaTeX-Ressourcen im Katalog“ reicht nicht, sonst führt der Punkt auf eine Seite „Kein Zugang“ |
 | DNS und Zertifikate | Zonen · Zertifikate | unverändert |
 | Verwaltung | unverändert | unverändert |
 
