@@ -1433,6 +1433,7 @@
         "viewList": "Liste",
         "newProject": "Neues Projekt",
         "offers": {
+            "noneForArea": "Für diesen Dienst gibt es derzeit keine Ressourcen.",
             "title": "Meine Ressourcen",
             "intro": "Was ohne Antrag sofort geht und was mit Antrag möglich ist, je Bereich.",
             "unlimited": "ohne Obergrenze",

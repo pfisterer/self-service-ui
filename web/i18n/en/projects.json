@@ -1433,6 +1433,7 @@
         "viewList": "List",
         "newProject": "New Project",
         "offers": {
+            "noneForArea": "There are currently no resources for this service.",
             "title": "My Resources",
             "intro": "What is available at once without a request, and what is possible with one, per area.",
             "unlimited": "no upper limit",

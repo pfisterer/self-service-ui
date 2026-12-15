@@ -50,4 +50,13 @@ describe('AreaOffersView', () => {
         await waitFor(() => expect(dialog.textContent).toMatch(/LLM tokens/));
         expect(dialog.textContent).not.toMatch(/Cores/);
     });
+
+    it('says so when the catalogue has no such area', async () => {
+        const api = fakeNodesApi();
+        globalThis.__testApi = api;
+        const config = { ...CONFIG, resources: CONFIG.resources.filter(r => r.area !== 'llm') };
+        const { container } = renderView(<AreaOffersView area="llm" />, { config });
+        expect(await screen.findByText(i18n.t('projects.v2.offers.noneForArea'))).toBeTruthy();
+        expect(container.querySelector('[data-area]')).toBeNull();
+    });
 });

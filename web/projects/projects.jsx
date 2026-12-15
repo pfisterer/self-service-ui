@@ -1,8 +1,8 @@
-import { createContext, useContext, useEffect, useRef, lazy, Suspense } from 'react';
+import { createContext, useContext, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Route, Switch, useRoute, useSearch, Redirect } from 'wouter';
 import { Container, Stack } from '@mantine/core';
-import { useIsFetching, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
 import { ErrorBoundary } from '/helper/error-boundary.jsx';
@@ -83,26 +83,13 @@ export function ProjectsShell({ page, children }) {
     );
 }
 
-// MyResources: "Meine Ressourcen" under the anchor id the service pages link to (~/#my-resources).
-export function MyResources() {
-    // Arriving from a service page via ~/#my-resources: the browser does not scroll to the anchor by itself after a client-side navigation, and the element only has its height once the offers are loaded. So once on mount, when the URL hash is #my-resources, scroll as soon as no query is in flight; the page itself has no link to its own anchor.
-    const fetching = useIsFetching();
-    const scrolled = useRef(false);
-    useEffect(() => {
-        if (scrolled.current || fetching > 0 || window.location.hash !== '#my-resources') return;
-        scrolled.current = true;
-        document.getElementById('my-resources')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
-    }, [fetching]);
-    return <div id="my-resources"><OffersView /></div>;
-}
-
-// StartProjects (start page, for whoever has a project): all projects, and below them "Meine Ressourcen", the anchor ~/#my-resources the service pages link to.
+// StartProjects (start page, for whoever has a project): all projects, and below them "Meine Ressourcen".
 export function StartProjects() {
     return (
         <ProjectsShell page="start">
             <Stack gap="xl">
                 <MyProjectsView area="all" />
-                <MyResources />
+                <OffersView />
             </Stack>
         </ProjectsShell>
     );

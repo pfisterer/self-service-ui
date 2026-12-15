@@ -82,7 +82,6 @@ describe('Home (projects)', () => {
         expect(await screen.findByText(i18n.t('projects.v2.heading_all'))).toBeTruthy();
         expect(await screen.findByText(i18n.t('projects.v2.offers.title'))).toBeTruthy();
         expect(screen.queryByText(i18n.t('home.hero.title'))).toBeNull();
-        expect(document.getElementById('my-resources')).toBeTruthy();
     });
 
     it('without projects: the service cards and Meine Ressourcen', async () => {

@@ -10,7 +10,8 @@ import { useLlmMe } from '/llm/use-llm-me.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
 import { projectKeys } from '/projects/query-keys.js';
-import { MyResources, ProjectsShell, StartProjects } from '/projects/projects.jsx';
+import { OffersView } from '/projects/view-offers.jsx';
+import { ProjectsShell, StartProjects } from '/projects/projects.jsx';
 import { OverleafAccessText, OverleafOpenButton, useOverleafAccess } from '/latex-area.jsx';
 
 // First-run friendly landing page: what this portal offers, one card per
@@ -135,6 +136,6 @@ export function Home() {
                 )}
             </Stack>
     );
-    if (withProjectList) return <ProjectsShell page="start"><Stack gap="xl">{page}<MyResources /></Stack></ProjectsShell>;
+    if (withProjectList) return <ProjectsShell page="start"><Stack gap="xl">{page}<OffersView /></Stack></ProjectsShell>;
     return <Container size="lg" py="lg">{page}</Container>;
 }
