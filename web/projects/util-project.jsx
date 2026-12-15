@@ -612,24 +612,6 @@ export function requestedBy(node, email) {
     return !!email && (node?.created_by || '').toLowerCase() === email.toLowerCase();
 }
 
-// headroomExhaustedBy says why autoApproveHeadroom came out empty: 'share' when
-// the caller's own projects hold their whole per-person share, 'budget' when the
-// budget itself has nothing left, null when there was never anything to take
-// (a share of zero) — the one case where "nothing" is the honest answer.
-export function headroomExhaustedBy(budget, resources, myProjects) {
-    if (!hasAutoApprove(budget)) return null;
-    // A rate is never used up, so it never exhausts a share or a budget.
-    const counted = (resources || []).filter(r => !isAvailability(r) && !isRate(r));
-    if (!isPoolAutoApprove(budget)) {
-        const perRequester = budget.auto_approve.per_requester_limit || {};
-        const granted = counted.filter(r => (perRequester[r.id] ?? 0) > 0);
-        if (granted.length === 0) return null;
-        const mine = activeUsageUnder(budget, counted, myProjects);
-        if (granted.every(r => (mine[r.id] || 0) >= perRequester[r.id])) return 'share';
-    }
-    return counted.some(r => freeAmount(budget, r) <= 0) ? 'budget' : null;
-}
-
 // beyondAutoApproveRefused reports whether the budget refuses requests its
 // auto-approve does not cover, instead of queueing them for a manager.
 export function beyondAutoApproveRefused(budget) {

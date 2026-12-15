@@ -4,7 +4,7 @@ import i18n from '/i18n/index.js';
 // The real English resources, so a renamed key fails here rather than showing
 // the key itself on the screen.
 const t = i18n.getFixedT('en');
-import { endDate, resourceUsageText, sortProjects, usageLevel, UNLIMITED_QUOTA, deletesOnRequest, deletionRequested, isRetired, lastEventAt, scheduledDeletion, autoApproveHeadroom, childrenById, expiryTone, freeAmount, groupResources, headroomExhaustedBy, isAvailability, isExpired, isProvisioning, limitDelta, nodeChanges, nodeTitle, normalizeObjectResponse, openstackProjectUrl, overageEntries, overageText, ownerEmail, quotaFits, requestType, resourceBarSegments, usageState, resourceSummaryText, statusLabel, usedAmount, visibleResources, defaultsWithin, projectActions, effectiveLimit, availabilityElsewhere, liveAllocations, isCoFunded, fundedBy, projectAsked, projectDisplayLimit, holdsProject, managesAllocation, allocationActions, goesOnWithout, soleBudgetId, payingBudgets, roomIn, resourceLabel, pollWhileDeleting, DELETING_POLL_MS, projectKinds, catalogKinds, resourcesOfKinds, budgetKinds, mostSpecificFirst } from './util-project.jsx';
+import { endDate, resourceUsageText, sortProjects, usageLevel, UNLIMITED_QUOTA, deletesOnRequest, deletionRequested, isRetired, lastEventAt, scheduledDeletion, autoApproveHeadroom, childrenById, expiryTone, freeAmount, groupResources, isAvailability, isExpired, isProvisioning, limitDelta, nodeChanges, nodeTitle, normalizeObjectResponse, openstackProjectUrl, overageEntries, overageText, ownerEmail, quotaFits, requestType, resourceBarSegments, usageState, resourceSummaryText, statusLabel, usedAmount, visibleResources, defaultsWithin, projectActions, effectiveLimit, availabilityElsewhere, liveAllocations, isCoFunded, fundedBy, projectAsked, projectDisplayLimit, holdsProject, managesAllocation, allocationActions, goesOnWithout, soleBudgetId, payingBudgets, roomIn, resourceLabel, pollWhileDeleting, DELETING_POLL_MS, projectKinds, catalogKinds, resourcesOfKinds, budgetKinds, mostSpecificFirst } from './util-project.jsx';
 
 // asServer is a translator without translations: every resource text comes out as the server sent it.
 const asServer = (key, opts) => opts?.defaultValue ?? key;
@@ -89,32 +89,6 @@ describe('quotaFits', () => {
 
     it('treats a resource the request omits as zero', () => {
         expect(quotaFits(budget, { cpu: 6 }, RESOURCES)).toBe(true);
-    });
-});
-
-describe('headroomExhaustedBy', () => {
-    const budget = {
-        id: 'b1',
-        limit: { cpu: 10, ram: 64 },
-        usage: { approved: { limit: { cpu: 4 } } },
-        auto_approve: { per_requester_limit: { cpu: 4, ram: 8 } },
-    };
-
-    it('names the own projects when they hold the whole share', () => {
-        const mine = [{ status: 'approved', allocations: [{ budget_id: 'b1', status: 'approved', limit: { cpu: 4, ram: 8 } }] }];
-        expect(headroomExhaustedBy(budget, RESOURCES, mine)).toBe('share');
-    });
-
-    it('names the budget when it has nothing left for anyone', () => {
-        const full = { ...budget, usage: { approved: { limit: { cpu: 10 } } } };
-        expect(headroomExhaustedBy(full, RESOURCES, [])).toBe('budget');
-        const pool = { ...full, auto_approve: {} };
-        expect(headroomExhaustedBy(pool, RESOURCES, [])).toBe('budget');
-    });
-
-    it('has no reason when the share was zero to begin with', () => {
-        const none = { ...budget, auto_approve: { per_requester_limit: { cpu: 0 } } };
-        expect(headroomExhaustedBy(none, RESOURCES, [])).toBeNull();
     });
 });
 

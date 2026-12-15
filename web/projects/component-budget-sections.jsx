@@ -5,7 +5,7 @@ import { Badge, Box, Checkbox, Collapse, Group, Paper, Stack, Table, Text, Unsty
 import { ResourceBar } from './component-common.jsx';
 import { UNLIMITED_QUOTA, gpuClassResource, isAvailability, isConsumption, kindOfResource, resourceName } from './util-project.jsx';
 
-// BudgetResourceSections (new layout) is a budget's resources in sections — Cloud, Workspaces, GPU, Sprachmodelle, LaTeX, Freigaben — each folded to one line that sums it up. Every quantity is one bar of two tones (what is used, and what is handed out but not used), the GPU classes one small table, the availabilities chips. Rows nothing is granted, handed out or used of are left out unless "leere Zeilen anzeigen" is ticked.
+// BudgetResourceSections is a budget's resources in sections — Cloud, Workspaces, GPU, Sprachmodelle, LaTeX, Freigaben — each folded to one line that sums it up. Every quantity is one bar of two tones (what is used, and what is handed out but not used), the GPU classes one small table, the availabilities chips. Rows nothing is granted, handed out or used of are left out unless "leere Zeilen anzeigen" is ticked.
 
 export const SECTION_IDS = ['cloud', 'workspaces', 'gpu', 'llm', 'latex', 'free'];
 

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderView } from '/test/render-harness.jsx';
 import i18n from '/i18n/index.js';
 
-// BudgetResourceSections (new layout): an open section shows its quantities. Mantine's Collapse opens with "expanded"; with any other prop the section stayed shut although its chevron said open.
+// BudgetResourceSections: an open section shows its quantities. Mantine's Collapse opens with "expanded"; with any other prop the section stayed shut although its chevron said open.
 
 const { BudgetResourceSections, SECTION_IDS, sectionOf } = await import('/projects/component-budget-sections.jsx');
 

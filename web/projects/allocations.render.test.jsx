@@ -295,9 +295,8 @@ describe('a budget’s table row of a co-funded project', () => {
         expect(within(tr).getByText(t('projects.budgetProjects.coFunded', { count: 2 }))).toBeTruthy();
         expect(within(tr).getByText('owner@example.org')).toBeTruthy();
         // In use is the project's (5 cores), granted what this budget pays (4), not the project's 7.
-        expect(within(tr).getByText('5')).toBeTruthy();
-        expect(within(tr).getByText('4')).toBeTruthy();
-        expect(within(tr).queryByText('7')).toBeNull();
+        expect(within(tr).getByText('5 / 4')).toBeTruthy();
+        expect(within(tr).queryByText(/\/ 7/)).toBeNull();
         // It runs longest: nothing to leave behind.
         expect(within(tr).queryByLabelText(t('projects.allocation.endAlone'))).toBeNull();
 
@@ -307,12 +306,13 @@ describe('a budget’s table row of a co-funded project', () => {
         expect(onAction).toHaveBeenLastCalledWith('allocation-end', row, undefined);
         fireEvent.click(within(tr).getByLabelText(t('projects.allocation.change')));
         expect(onAction).toHaveBeenLastCalledWith('allocations', row.project, 'a_kurs');
-        // Its attributes are set in the allocation dialog.
+        // Its attributes show in the side panel's allocations tab, without opening the row as well.
         fireEvent.click(within(tr).getByLabelText(t('projects.allocation.attributes')));
-        expect(onAction).toHaveBeenLastCalledWith('allocations', row.project, 'a_kurs');
+        expect(onOpen).toHaveBeenLastCalledWith(row.project, 'allocations');
+        expect(onOpen).toHaveBeenCalledTimes(1);
 
         fireEvent.click(tr);
-        expect(onOpen).toHaveBeenCalledWith(row.project);
+        expect(onOpen).toHaveBeenLastCalledWith(row.project);
     });
 
     it('offers to go on without an allocation that ends earlier, and marks one left behind', async () => {

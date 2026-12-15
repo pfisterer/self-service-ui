@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { defaultV2Sort } from './component-budget-projects.jsx';
+import { defaultSort } from './component-budget-projects.jsx';
 import { barFigures, isEmptyRow, sectionOf } from './component-budget-sections.jsx';
 
 const CORES = { id: 'cores' };
@@ -9,15 +9,15 @@ const TOKENS = { id: 'llm-mtokens', provider: 'aiaas', area: 'llm' };
 const GPU = { id: 'ws-gpu-hours-mannheim-large', provider: 'aiaas', area: 'workspaces' };
 const NET = { id: 'dhbw-ipv4', kind: 'bool' };
 
-describe('defaultV2Sort', () => {
+describe('defaultSort', () => {
     it('starts with the biggest user of the kind\'s first quantity', () => {
-        expect(defaultV2Sort([NET, CORES, CPU_H, TOKENS], 'cloud')).toEqual({ key: 'used:cores', order: 'desc' });
-        expect(defaultV2Sort([NET, CORES, CPU_H, TOKENS], 'workspaces')).toEqual({ key: 'used:ws-vcpu-hours', order: 'desc' });
-        expect(defaultV2Sort([NET, CORES, CPU_H, TOKENS], 'llm')).toEqual({ key: 'used:llm-mtokens', order: 'desc' });
+        expect(defaultSort([NET, CORES, CPU_H, TOKENS], 'cloud')).toEqual({ key: 'used:cores', order: 'desc' });
+        expect(defaultSort([NET, CORES, CPU_H, TOKENS], 'workspaces')).toEqual({ key: 'used:ws-vcpu-hours', order: 'desc' });
+        expect(defaultSort([NET, CORES, CPU_H, TOKENS], 'llm')).toEqual({ key: 'used:llm-mtokens', order: 'desc' });
     });
 
     it('falls back to the name without a quantity', () => {
-        expect(defaultV2Sort([NET], 'cloud')).toEqual({ key: 'name', order: 'asc' });
+        expect(defaultSort([NET], 'cloud')).toEqual({ key: 'name', order: 'asc' });
     });
 });
 

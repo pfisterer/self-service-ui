@@ -26,7 +26,7 @@ import { LIMITS_TAB, listBars, panelActions, rowButtons, tileActions, tileBars, 
 
 export const PANEL_TABS = ['overview', 'allocations', 'members', 'usage', 'history'];
 
-// panelTab is the side panel's tab for a tab of the project's dialogs (the details dialog's ids, see modal-inspect.jsx): the panel takes the place of that dialog in the new layout, so "Details" or "Verbrauch" from anywhere lands on the matching tab.
+// panelTab is the side panel's tab for a tab of the project's dialogs (the details dialog's ids, see modal-inspect.jsx): the panel takes the place of that dialog, so "Details" or "Verbrauch" from anywhere lands on the matching tab.
 export function panelTab(tab) {
     if (PANEL_TABS.includes(tab)) return tab;
     return { access: 'members' }[tab] ?? 'overview';

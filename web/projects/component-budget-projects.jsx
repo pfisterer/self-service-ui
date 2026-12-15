@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { Activity, ArrowDown, ArrowUp, CalendarX, CircleMinus, Eye, Layers, LogOut, Package, Pencil, Rocket, Scale, Search, Server, Sparkles, SquareTerminal, Tags, Trash2, X } from 'lucide-react';
-import { ActionIcon, Badge, Box, Group, Loader, MultiSelect, Pagination, Paper, Progress, SegmentedControl, Stack, Switch, Table, Text, TextInput, Title, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
-import { useDebouncedValue, useElementSize, useLocalStorage } from '@mantine/hooks';
+import { ActionIcon, Badge, Group, Loader, MultiSelect, Pagination, Paper, Progress, SegmentedControl, Stack, Switch, Table, Text, TextInput, Title, Tooltip, UnstyledButton, VisuallyHidden } from '@mantine/core';
+import { useDebouncedValue, useLocalStorage } from '@mantine/hooks';
 import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
 import { InfoPopover, NodeStatusBadge } from './component-common.jsx';
 import { ProjectsPrincipalAutocomplete } from './principal-search.jsx';
-import { COLOR, UNLIMITED_QUOTA, budgetKinds, kindOfResource, resourcesOfKinds, deletesOnRequest, deletionRequested, finalDeletion, isRetired, expiryTone, expiryValue, isAvailability, isCoFunded, liveAllocations, nodeTitle, ownerEmail, projectActions, projectOf, resourceSummaryText, statusLabel, USAGE_COLOR, usageLevel, measuredUse, openstackSide, pollWhileDeleting, resourceName, resourceShortName, resourceUnitName, allocationActions, getAuthUserEmail, holdsProject } from './util-project.jsx';
+import { COLOR, UNLIMITED_QUOTA, budgetKinds, kindOfResource, resourcesOfKinds, deletesOnRequest, deletionRequested, finalDeletion, isRetired, expiryTone, expiryValue, isAvailability, isCoFunded, liveAllocations, nodeTitle, ownerEmail, projectActions, projectOf, resourceSummaryText, statusLabel, usageLevel, measuredUse, openstackSide, pollWhileDeleting, resourceName, resourceShortName, resourceUnitName, allocationActions, getAuthUserEmail, holdsProject } from './util-project.jsx';
 import { useProjectConfig } from './projects.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { LoadError } from '/helper/query-state.jsx';
@@ -35,8 +35,8 @@ const FILTER_STATUSES = ['approved', 'pending', 'change_pending', 'ended', 'reje
 // one page. Each row offers what the viewer may do — with this allocation
 // (change, decide, withdraw) and with the project (its dialog, releasing it
 // where the viewer manages all of it); clicking a row opens the project.
-// v2 (new layout): one tab per kind (no "all"), a column per resource always (the table scrolls instead of summing up), each cell a two-tone bar (used of granted), two sorts per column, the same marks as the old layout (Activity: belegt or verbraucht, Package: zugeteilt; the words in their tooltips), and by default the biggest user of the kind's first resource on top.
-export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = false }) {
+// One tab per kind (no "all"), a column per resource always (the table scrolls instead of summing up), each cell a two-tone bar (used of granted), two sorts per column (Activity: belegt or verbraucht, Package: zugeteilt; the words in their tooltips), and by default the biggest user of the kind's first resource on top.
+export function BudgetProjectsTable({ budget, resources, onAction, onOpen }) {
     const { t } = useTranslation();
     const api = useNodesApi();
     const { user } = useAuth();
@@ -47,18 +47,8 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
     const [group, setGroup] = useState('');
     const [groupDraft, setGroupDraft] = useState('');
     const [groupMode, setGroupMode] = useState('access');
-    // Remembered per browser, like the sub-budget switch below: whoever sorts
-    // by what is in use wants it that way on the next visit too.
-    const [storedSort, setSort] = useLocalStorage({
-        key: 'self-service.budget-projects.sort',
-        defaultValue: DEFAULT_SORT,
-        getInitialValueInEffect: false,
-    });
-    // Whatever the browser kept is only trusted in the shape it was written.
-    const storedOrDefault = typeof storedSort?.key === 'string' && (storedSort.order === 'asc' || storedSort.order === 'desc')
-        ? storedSort : DEFAULT_SORT;
-    // The new layout keeps the order for this visit only, starting at what is in use most.
-    const [v2Sort, setV2Sort] = useState(null);
+    // The order is kept for this visit only (null: the default, what is in use most first).
+    const [pickedSort, setPickedSort] = useState(null);
     const [page, setPage] = useState(1);
     // Projects of the sub-budgets too: a budget that only structures its
     // sub-budgets has no projects of its own and would show an empty table.
@@ -78,11 +68,8 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
         defaultValue: 'all',
         getInitialValueInEffect: false,
     });
-    const kind = v2
-        ? (kinds.includes(storedKind) ? storedKind : kinds[0] ?? 'all')
-        : kinds.length > 1 && kinds.includes(storedKind) ? storedKind : 'all';
-    const sort = v2 ? (v2Sort ?? defaultV2Sort(kind === 'all' ? resources : resourcesOfKinds(resources, [kind]), kind)) : storedOrDefault;
-    const writeSort = (update) => (v2 ? setV2Sort(update(sort)) : setSort(update));
+    const kind = kinds.includes(storedKind) ? storedKind : kinds[0] ?? 'all';
+    const sort = pickedSort ?? defaultSort(kind === 'all' ? resources : resourcesOfKinds(resources, [kind]), kind);
     const area = kind === 'all' ? '' : kind;
 
     // Every filter change starts over at the first page: page 7 of the old
@@ -106,7 +93,7 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
 
     // How many projects each kind has under the same filters, for the switch.
     const counts = useQueries({
-        queries: (kinds.length > 1 ? (v2 ? kinds : ['all', ...kinds]) : []).map(k => {
+        queries: (kinds.length > 1 ? kinds : []).map(k => {
             const p = { ...params, page: 1, area: k === 'all' ? '' : k, count: true };
             return {
                 queryKey: projectKeys.budgetProjects(budget.id, p),
@@ -116,16 +103,11 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
             };
         }),
     });
-    const countOf = (k) => counts[(v2 ? kinds : ['all', ...kinds]).indexOf(k)]?.data?.total ?? '…';
+    const countOf = (k) => counts[kinds.indexOf(k)]?.data?.total ?? '…';
 
     const items = query.data?.items ?? [];
     const kindResources = kind === 'all' ? resources : resourcesOfKinds(resources, [kind]);
     const columns = resourceColumns(t, kindResources, items, kind !== 'all' && kind !== 'cloud');
-    const summaries = summaryColumns(kindResources, columns, kind);
-    // Too narrow for a column per resource, the table shows a few sums instead (summaryColumns), the rest in the project's dialog. Measured, not guessed from the screen: the panel's width depends
-    // on the layout around it as much as on the window.
-    const { ref: tableBoxRef, width: tableWidth } = useElementSize();
-    const compact = !v2 && tableWidth > 0 && tableWidth < 440 + 58 * columns.length;
     const total = query.data?.total ?? 0;
     const pages = Math.max(1, Math.ceil(total / TABLE_PAGE_SIZE));
     const filtered = q || statuses.length > 0 || group;
@@ -133,9 +115,9 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
     // Amounts start with the biggest: "who uses most" is the question there.
     const toggleSort = (key) => {
         const numeric = key === 'servers' || key.includes(':');
-        writeSort(prev => (prev.key === key
-            ? { key, order: prev.order === 'asc' ? 'desc' : 'asc' }
-            : { key, order: numeric ? 'desc' : 'asc' }));
+        setPickedSort(sort.key === key
+            ? { key, order: sort.order === 'asc' ? 'desc' : 'asc' }
+            : { key, order: numeric ? 'desc' : 'asc' });
         setPage(1);
     };
 
@@ -163,8 +145,8 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
                         style={{ alignSelf: 'flex-start' }}
                         aria-label={t('projects.kind.label')}
                         value={kind}
-                        onChange={(k) => { setStoredKind(k); setPage(1); setV2Sort(null); }}
-                        data={(v2 ? kinds : ['all', ...kinds]).map(k => ({
+                        onChange={(k) => { setStoredKind(k); setPage(1); setPickedSort(null); }}
+                        data={kinds.map(k => ({
                             value: k,
                             label: (
                                 <Group gap={6} wrap="nowrap">
@@ -257,8 +239,7 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
                     // share, every resource a column of its own — one heading for
                     // all rows, so the figures line up from row to row. Only a
                     // phone-narrow panel still scrolls.
-                    <div ref={tableBoxRef}>
-                    <Table.ScrollContainer minWidth={v2 ? 420 + 72 * columns.length : 480}>
+                    <Table.ScrollContainer minWidth={420 + 72 * columns.length}>
                         <Table highlightOnHover verticalSpacing="xs" fz="sm" layout="fixed">
                             <Table.Thead>
                                 <Table.Tr>
@@ -278,20 +259,8 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
                                             <SortButton label={t('projects.budgetProjects.colValidUntil')} sortKey="termination_date" sort={sort} onSort={toggleSort} dimmed />
                                         </Group>
                                     </Table.Th>
-                                    {/* The row markers: in use on the first line of
-                                        a row, granted on the second. */}
-                                    {compact ? summaries.map(c => (
-                                        <Table.Th key={c.key} w={92} ta="right" px={6}>
-                                            <Tooltip label={t('projects.budgetProjects.summaryHint')} openDelay={300} multiline w={260}>
-                                                <Box>
-                                                    <SortButton label={t(`projects.budgetProjects.summary.${c.key}`)} sortKey={c.sortKey} sort={sort} onSort={toggleSort} />
-                                                </Box>
-                                            </Tooltip>
-                                        </Table.Th>
-                                    )) : (
-                                        <Table.Th w={22} px={0}><VisuallyHidden>{t('projects.budgetProjects.colResources')}</VisuallyHidden></Table.Th>
-                                    )}
-                                    {!compact && columns.map(c => (
+                                    <Table.Th w={22} px={0}><VisuallyHidden>{t('projects.budgetProjects.colResources')}</VisuallyHidden></Table.Th>
+                                    {columns.map(c => (
                                         <Table.Th key={c.id} ta="right" px={6}>
                                             <Text size="xs" fw={600} lh={1.2}>{c.label}</Text>
                                             {c.unit && <Text size="10px" c="dimmed" lh={1.2}>{c.unit}</Text>}
@@ -313,13 +282,13 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
                             </Table.Thead>
                             <Table.Tbody>
                                 {items.map(node => (
-                                    <ProjectRow key={node.id} node={node} resources={resources} columns={columns} summaries={summaries} compact={compact} v2={v2}
+                                    <ProjectRow key={node.id} node={node} resources={resources} columns={columns}
                                         showBudget={deep && node.parent_id !== budget.id} me={me}
                                         onAction={onAction} onOpen={onOpen} />
                                 ))}
                                 {items.length === 0 && !query.isPending && (
                                     <Table.Tr>
-                                        <Table.Td colSpan={compact ? 3 + summaries.length : 4 + columns.length}>
+                                        <Table.Td colSpan={4 + columns.length}>
                                             <Text size="sm" c="dimmed" ta="center" py="md">
                                                 {filtered ? t('projects.budgetProjects.noMatches') : t('projects.budgetProjects.none')}
                                             </Text>
@@ -329,7 +298,6 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen, v2 = 
                             </Table.Tbody>
                         </Table>
                     </Table.ScrollContainer>
-                    </div>
                 )}
 
                 {pages > 1 && (
@@ -382,33 +350,6 @@ const rowProject = (row) => projectOf(row) ?? row;
 // paidQuota is what a row's budget pays: the allocation's limit, or its waiting change while one waits — what the manager is asked about.
 const paidQuota = (row) => row.pending?.limit || row.limit || {};
 
-// SUMMARIES are the sums the narrow table shows instead of a column per resource: what a manager compares projects by, each summed over its resources (the GPU hours of all classes, say). In use now, or consumed in the current window for an amount per window.
-const SUMMARIES = [
-    { key: 'gpuHours', match: (r) => r.unit === 'GPU h' },
-    { key: 'cpuHours', match: (r) => r.unit === 'vCPU h' },
-    // Two more where the table shows Workspaces only; among all areas they would crowd the others out.
-    { key: 'ramHours', match: (r) => r.unit === 'GB h', only: 'workspaces' },
-    { key: 'storage', match: (r) => r.id === 'ws-storage-gb', only: 'workspaces' },
-    { key: 'llmTokens', match: (r) => r.unit === 'M tokens' },
-    { key: 'cores', match: (r) => r.id === 'cores' },
-];
-
-// summaryColumns are the SUMMARIES any listed project holds a resource of; sorted on the server by the sum over all of their resources (used:a,b,…), not only those on this page.
-function summaryColumns(resources, columns, kind) {
-    return SUMMARIES.filter(sum => !sum.only || sum.only === kind).flatMap(sum => {
-        const ids = (resources || []).filter(r => !isAvailability(r) && sum.match(r)).map(r => r.id);
-        if (!columns.some(c => ids.includes(c.id))) return [];
-        return [{ key: sum.key, ids, sortKey: `used:${ids.join(',')}` }];
-    });
-}
-
-// summaryValue is a project's sum of one summary; null when none of its resources was measured, so a dash, never a zero.
-function summaryValue(node, c) {
-    const inUse = measuredUse(rowProject(node)) || {};
-    const values = c.ids.map(id => inUse[id]).filter(v => typeof v === 'number');
-    return values.length ? values.reduce((a, b) => a + b, 0).toLocaleString() : null;
-}
-
 // The symbol of each kind in the switch.
 const KIND_ICONS = { cloud: Server, workspaces: SquareTerminal, llm: Sparkles };
 function KindIcon({ kind }) {
@@ -418,12 +359,7 @@ function KindIcon({ kind }) {
 
 const DEFAULT_SORT = { key: 'name', order: 'asc' };
 
-// ResourceCells are a project's figures, one cell per column: what is in use on
-// the first line, what it was granted on the second. Every row has both
-// lines and every cell a value, so the rows read alike: a figure where there is
-// one, a dimmed dash where there is none — nothing granted, or nothing
-// measured (an import, a project not synced yet, a resource
-// OpenStack does not count). A dash is never a zero.
+// resourceFigures are a project's figures of one column: what is in use and what it was granted, each null where there is none (nothing granted, or nothing measured: an import, a project not synced yet, a resource OpenStack does not count), so a dash, never a zero.
 function resourceFigures(node, c) {
     const quota = paidQuota(node);
     const project = rowProject(node);
@@ -437,60 +373,21 @@ function resourceFigures(node, c) {
     return { reserved, used };
 }
 
-// figure is one value; `level` colours what is in use by how full the project
-// is on it — normal, a hint from 80 %, a warning when all of it is used.
-function figure(v, level = null) {
-    const color = level && USAGE_COLOR[level];
-    return (v === null || v === undefined)
-        ? <Text size="xs" lh={1.6} c="dimmed">–</Text>
-        : <Text size="xs" lh={1.6} fw={color ? 600 : undefined} c={color ? `${color}.8` : undefined} style={{ whiteSpace: 'nowrap' }}>{v}</Text>;
-}
-
 function figureLevel({ used, reserved }) {
     return usageLevel(used, typeof reserved === 'number' ? reserved : null);
 }
 
-function RowMarker({ icon: Icon, label }) {
-    return (
-        <Tooltip label={label} openDelay={300}>
-            <Box h={19} style={{ display: 'flex', alignItems: 'center', color: 'var(--mantine-color-gray-6)' }}>
-                <Icon size={12} aria-label={label} />
-            </Box>
-        </Tooltip>
-    );
-}
-
-function ResourceCells({ node, columns, bars = false }) {
-    const { t } = useTranslation();
-    if (bars) {
-        return (
-            <>
-                <Table.Td px={0} />
-                {columns.map(c => <Table.Td key={c.id} px={6}><BarCell figures={resourceFigures(node, c)} /></Table.Td>)}
-            </>
-        );
-    }
+// ResourceCells are a project's figures, one bar per column, after the empty cell under the heading of the resources.
+function ResourceCells({ node, columns }) {
     return (
         <>
-            <Table.Td px={0}>
-                <RowMarker icon={Activity} label={t('projects.resources.inUse')} />
-                <RowMarker icon={Package} label={t('projects.resources.reserved')} />
-            </Table.Td>
-            {columns.map(c => {
-                const figures = resourceFigures(node, c);
-                const { reserved, used } = figures;
-                return (
-                    <Table.Td key={c.id} ta="right" px={6}>
-                        {figure(used, figureLevel(figures))}
-                        {figure(reserved)}
-                    </Table.Td>
-                );
-            })}
+            <Table.Td px={0} />
+            {columns.map(c => <Table.Td key={c.id} px={6}><BarCell figures={resourceFigures(node, c)} /></Table.Td>)}
         </>
     );
 }
 
-function ProjectRow({ node, resources, columns, summaries, compact = false, v2 = false, onAction, onOpen, showBudget = false, me = '' }) {
+function ProjectRow({ node, resources, columns, onAction, onOpen, showBudget = false, me = '' }) {
     const { t } = useTranslation();
     const config = useProjectConfig();
     // The row is the budget's allocation; the project it pays for is everything else.
@@ -571,9 +468,7 @@ function ProjectRow({ node, resources, columns, summaries, compact = false, v2 =
                     ) : <Text size="xs" c="dimmed">—</Text>}
                 </Group>
             </Table.Td>
-            {compact ? summaries.map(c => (
-                <Table.Td key={c.key} ta="right" px={6}>{figure(summaryValue(node, c))}</Table.Td>
-            )) : <ResourceCells node={node} columns={columns} bars={v2} />}
+            <ResourceCells node={node} columns={columns} />
             <Table.Td>
                 <Group gap="2" wrap="wrap" justify="flex-end">
                     {/* The project's one dialog: editable where it may be changed. */}
@@ -583,8 +478,8 @@ function ProjectRow({ node, resources, columns, summaries, compact = false, v2 =
                     {mine.decide && <RowAction label={t('projects.actions.decide')} color={COLOR.attention} onClick={act('decide', node)}><Scale size="14" /></RowAction>}
                     {mine.change && others.length > 0 && <RowAction label={t('projects.allocation.change')} onClick={act('allocations', project, node.id)}><Package size="14" /></RowAction>}
                     {/* What this budget's part is booked to (cost centre and the like): the allocation dialog, where its managers set it. */}
-                    {/* In the new layout the side panel's allocations tab instead, like everything that only shows a project: the dialog is one click further, behind "Ändern" there. */}
-                    {mine.end && <RowAction label={t('projects.allocation.attributes')} onClick={v2 ? (e) => { e.stopPropagation(); onOpen(project, 'allocations'); } : act('allocations', project, node.id)}><Tags size="14" /></RowAction>}
+                    {/* Shown in the side panel's allocations tab, like everything that only shows a project: the dialog is one click further, behind "Ändern" there. */}
+                    {mine.end && <RowAction label={t('projects.allocation.attributes')} onClick={(e) => { e.stopPropagation(); onOpen(project, 'allocations'); }}><Tags size="14" /></RowAction>}
                     {mine.endAlone && <RowAction label={t('projects.allocation.endAlone')} color={COLOR.attention} onClick={act('allocation-end-alone', { ...node, project })}><CalendarX size="14" /></RowAction>}
                     {!isAlloc && can.adopt && <RowAction label={t('projects.actions.adopt')} color={COLOR.outside} onClick={act('adopt', node)}><Rocket size="14" /></RowAction>}
                     {/* Every action as its own icon, none behind a menu: a row may
@@ -598,7 +493,7 @@ function ProjectRow({ node, resources, columns, summaries, compact = false, v2 =
     );
 }
 
-// BarCell is one resource of a row in the new layout: "used / granted" and a bar of two tones, the used part solid (orange from 80 %), the rest of what is granted lighter.
+// BarCell is one resource of a row: "used / granted" and a bar of two tones, the used part solid (orange from 80 %), the rest of what is granted lighter.
 function BarCell({ figures }) {
     const { used, reserved } = figures;
     const capped = typeof reserved === 'number' && reserved > 0;
@@ -622,8 +517,8 @@ function BarCell({ figures }) {
     );
 }
 
-// defaultV2Sort is where the new layout's table starts: the biggest user of the kind's first quantity.
-export function defaultV2Sort(resources, kind) {
+// defaultSort is where the table starts: the biggest user of the kind's first quantity.
+export function defaultSort(resources, kind) {
     const first = (resources || []).find(r => !isAvailability(r) && (kind === 'all' || kindOfResource(r) === kind));
     return first ? { key: `used:${first.id}`, order: 'desc' } : DEFAULT_SORT;
 }

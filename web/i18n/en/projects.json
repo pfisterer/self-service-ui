@@ -302,17 +302,7 @@
         "headingPlain": "My projects"
     },
     "offers": {
-        "heading": "Budgets for New Projects",
-        "instant": "Instant",
-        "onRequest": "On request",
-        "yoursRightAway": "Yours right away",
-        "yourShare": "Your share left",
-        "stillFree": "Still free here",
-        "everyProject": "Every project",
         "nothing": "Nothing",
-        "headingHint": "New projects are paid from one of these budgets. Each card says how much is available right away.",
-        "shareInUse": "None left — your share ({{share}}) is in use by your projects",
-        "budgetUsedUp": "None left — the budget is fully used",
         "noOwnLimit": "No cap of its own; a manager decides per request how much there is."
     },
     "llmLimits": {
@@ -626,15 +616,6 @@
         "allRemoved": "All entries have been removed."
     },
     "budgetProjects": {
-        "summaryHint": "Consumed in the last 30 days or in use now, summed over the resources of the kind. Click the row to see each one.",
-        "summary": {
-            "gpuHours": "GPU h",
-            "cpuHours": "CPU h",
-            "ramHours": "RAM GB h",
-            "storage": "Storage GB",
-            "llmTokens": "M tokens",
-            "cores": "Cores"
-        },
         "title": "Projects in This Budget ({{count}})",
         "searchPlaceholder": "Search name, owner, purpose…",
         "status": "Status",
@@ -912,8 +893,6 @@
         "servers_one": "{{count}} VM",
         "servers_other": "{{count}} VMs",
         "noServers": "no VM",
-        "reserved": "Reserved (granted)",
-        "inUse": "In use, as of the last sync",
         "vms": "VMs",
         "sortReserved": "Sort by reserved {{name}}",
         "sortInUse": "Sort by {{name}} in use",
@@ -1147,12 +1126,8 @@
         "cloudHint": "Virtual machines, networks and storage in OpenStack.",
         "workspacesHint": "JupyterLab and VS Code in the browser, on CPU and, depending on the budget, GPU; files and environment belong to the project.",
         "llmHint": "LLM tokens for chat, API and VS Code, one pool shared by all members.",
-        "heading_cloud": "Cloud Projects",
-        "heading_workspaces": "Workspace Projects",
-        "heading_llm": "LLM Projects",
         "noBudget": "No budget currently offers resources of this area.",
         "none": "No projects in this area.",
-        "filter_all": "All ({{count}})",
         "filter_cloud": "Cloud ({{count}})",
         "filter_workspaces": "Workspaces ({{count}})",
         "filter_llm": "LLM ({{count}})",

@@ -302,17 +302,7 @@
         "headingPlain": "Meine Projekte"
     },
     "offers": {
-        "heading": "Budgets für neue Projekte",
-        "instant": "Sofort",
-        "onRequest": "Auf Anfrage",
-        "yoursRightAway": "Sofort verfügbar",
-        "yourShare": "Eigener Anteil frei",
-        "stillFree": "Hier noch frei",
-        "everyProject": "Jedes Projekt",
         "nothing": "Nichts",
-        "headingHint": "Neue Projekte werden aus einem dieser Budgets bezahlt. Jede Karte zeigt, wie viel sofort verfügbar ist.",
-        "shareInUse": "Nichts mehr frei – der eigene Anteil ({{share}}) ist durch die eigenen Projekte belegt",
-        "budgetUsedUp": "Nichts mehr frei – das Budget ist ausgeschöpft",
         "noOwnLimit": "Keine eigene Obergrenze; wie viel es gibt, entscheidet ein Manager je Antrag."
     },
     "llmLimits": {
@@ -626,15 +616,6 @@
         "allRemoved": "Alle Einträge wurden entfernt."
     },
     "budgetProjects": {
-        "summaryHint": "Verbraucht in den letzten 30 Tagen bzw. zurzeit belegt, summiert über die Ressourcen der Art. Ein Klick auf die Zeile zeigt alles einzeln.",
-        "summary": {
-            "gpuHours": "GPU-h",
-            "cpuHours": "CPU-h",
-            "ramHours": "RAM-GB-h",
-            "storage": "Speicher GB",
-            "llmTokens": "Mio. Tokens",
-            "cores": "Kerne"
-        },
         "title": "Projekte in diesem Budget ({{count}})",
         "searchPlaceholder": "Name, Owner, Zweck suchen…",
         "status": "Status",
@@ -912,8 +893,6 @@
         "servers_one": "{{count}} VM",
         "servers_other": "{{count}} VMs",
         "noServers": "keine VM",
-        "reserved": "Reserviert (zugeteilt)",
-        "inUse": "Belegt, Stand des letzten Abgleichs",
         "vms": "VMs",
         "sortReserved": "Nach reserviertem {{name}} sortieren",
         "sortInUse": "Nach belegtem {{name}} sortieren",
@@ -1147,12 +1126,8 @@
         "cloudHint": "Virtuelle Maschinen, Netze und Speicher in OpenStack.",
         "workspacesHint": "JupyterLab und VS Code im Browser, auf CPU und, je nach Budget, GPU; Dateien und Umgebung gehören zum Projekt.",
         "llmHint": "LLM-Tokens für Chat, API und VS Code, ein gemeinsamer Topf für alle Mitglieder.",
-        "heading_cloud": "Cloud-Projekte",
-        "heading_workspaces": "Workspace-Projekte",
-        "heading_llm": "LLM-Projekte",
         "noBudget": "Kein Budget bietet gerade Ressourcen für diesen Bereich an.",
         "none": "Keine Projekte in diesem Bereich.",
-        "filter_all": "Alle ({{count}})",
         "filter_cloud": "Cloud ({{count}})",
         "filter_workspaces": "Workspaces ({{count}})",
         "filter_llm": "LLM ({{count}})",

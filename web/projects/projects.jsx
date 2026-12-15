@@ -100,7 +100,7 @@ export function StartProjects() {
     return (
         <ProjectsShell page="start">
             <Stack gap="xl">
-                <MyProjectsView area="all" v2 />
+                <MyProjectsView area="all" />
                 <MyResources />
             </Stack>
         </ProjectsShell>
@@ -109,7 +109,7 @@ export function StartProjects() {
 
 // AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects): tiles or a list with the side panel.
 export function AreaProjects({ area }) {
-    return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} v2 /></ProjectsShell>;
+    return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} /></ProjectsShell>;
 }
 
 // CloudSection (/cloud): the cloud projects, the API tokens of this API and its documentation.
@@ -119,7 +119,7 @@ export function CloudSection() {
     return (
         <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : 'projects'}>
             <Switch>
-                <Route path="/projects"><MyProjectsView area="cloud" v2 /></Route>
+                <Route path="/projects"><MyProjectsView area="cloud" /></Route>
                 <Route path="/tokens"><ApiTokens scope="projects" /></Route>
                 <Route path="/api-doc" component={CloudProjectsApiSwagger} />
                 <Route><Redirect to="/projects" replace /></Route>

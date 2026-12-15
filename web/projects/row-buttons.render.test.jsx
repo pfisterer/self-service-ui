@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderView } from '/test/render-harness.jsx';
 import i18n from '/i18n/index.js';
 
-// RowButtons (new layout, list view): the buttons of a row stand one under the other in a fixed order, so they line up from row to row.
+// RowButtons (list view): the buttons of a row stand one under the other in a fixed order, so they line up from row to row.
 
 const { RowButtons } = await import('/projects/project-tile.jsx');
 

@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { renderView } from '/test/render-harness.jsx';
 import i18n from '/i18n/index.js';
 
-// MoreMenu (new layout): a menu of one entry is that entry as a button, no "Mehr" to open first.
+// MoreMenu: a menu of one entry is that entry as a button, no "Mehr" to open first.
 
 const { MoreMenu } = await import('/projects/project-tile.jsx');
 

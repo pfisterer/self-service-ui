@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { autoApproveHeadroom, changeOutcome, freeAmount, headroomExhaustedBy, projectNeed, requestOutcome } from './util-project.jsx';
+import { autoApproveHeadroom, changeOutcome, freeAmount, projectNeed, requestOutcome } from './util-project.jsx';
 import { offerOf, offerTotals, quickStartAllocations, quickStartWant } from './util-offers.js';
 
 // A count (tokens) and a rate (requests per minute, a cap per project) as the catalogue sends them.
@@ -24,10 +24,6 @@ describe('rates are caps per project', () => {
         expect(autoApproveHeadroom(budget, resources, mine(60))).toEqual({ 'llm-mtokens': 6, 'llm-rpm': 60 });
         expect(requestOutcome({ budget, quota: { 'llm-mtokens': 5, 'llm-rpm': 60 }, resources, myProjects: mine(60) })).toBe('instant');
         expect(requestOutcome({ budget, quota: { 'llm-mtokens': 5, 'llm-rpm': 61 }, resources, myProjects: [] })).toBe('approval');
-    });
-    it('a rate does not exhaust a share', () => {
-        const used = [{ allocations: [{ budget_id: 'b', status: 'approved', limit: { 'llm-mtokens': 10, 'llm-rpm': 60 } }] }];
-        expect(headroomExhaustedBy(budget, resources, used)).toBe('share');
     });
     it('a growing rate is checked whole', () => {
         const node = { status: 'approved', limit: { 'llm-mtokens': 1, 'llm-rpm': 50 } };

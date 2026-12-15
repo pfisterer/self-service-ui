@@ -394,27 +394,28 @@ describe('the cloud project views render', () => {
         };
         renderView(<MyProjectsView />);
         expect(await screen.findByText('Geteiltes Projekt')).toBeDefined();
-        expect(screen.getByText(i18n.t('projects.projectCard.memberOf', { owner: 'someone@dhbw.de' }))).toBeDefined();
-        expect(screen.queryByText(i18n.t('projects.actions.edit'))).toBeNull();
-        expect(screen.queryByText(i18n.t('projects.actions.release'))).toBeNull();
-        expect(screen.getByText(i18n.t('projects.actions.details'))).toBeDefined();
+        expect(screen.queryByRole('button', { name: i18n.t('projects.v2.action.edit') })).toBeNull();
+        expect(screen.queryByText(i18n.t('projects.v2.action.release'))).toBeNull();
+        expect(screen.getByRole('button', { name: i18n.t('projects.v2.action.details') })).toBeDefined();
         expect(screen.queryByText(i18n.t('projects.myProjects.none'))).toBeNull();
         // Who else works in it stays hidden: a count instead of the list.
-        expect(screen.getByText(i18n.t('projects.memberView.others', { count: 23 }))).toBeDefined();
+        expect(screen.getByText(i18n.t('projects.v2.othersMembers', { count: 23 }), { exact: false })).toBeDefined();
         expectNoRenderFailure();
     });
 
     it('My Projects under Workspaces offers to start a workspace of a project the AI service knows', async () => {
-        // A project that holds nothing yet belongs to every area, Workspaces among them.
+        // A Workspaces project: its tile's first button starts a workspace.
+        const WS = { id: 'ws-vcpu-hours', name: 'Workspace CPU', unit: 'vCPU h', kind: 'window', window: '30d', provider: 'aiaas', area: 'workspaces' };
         const { items } = await globalThis.__testApi.listMine();
-        const node = { ...items.find(n => n.name === 'Mein Projekt'), limit: {}, pending: null, allocations: [] };
+        const node = { ...items.find(n => n.name === 'Mein Projekt'), limit: { 'ws-vcpu-hours': 100 }, pending: null, allocations: [] };
         globalThis.__testApi.listMine = async () => ({ items: [node], total: 1 });
         globalThis.__llmEnabled = true;
         globalThis.__gpuApi = { listProjects: async () => [{ slug: 'mein-projekt', tree_node: node.id, profiles: ['cpu'], limits: {} }] };
         try {
-            renderView(<MyProjectsView area="workspaces" />);
-            const start = await screen.findByRole('link', { name: i18n.t('projects.actions.startWorkspace') });
-            expect(start.getAttribute('href')).toMatch(/\/servers\/start\?project=mein-projekt$/);
+            renderView(<MyProjectsView area="workspaces" />, { config: { resources: [WS], roles: ['member'], caps: [] } });
+            const start = await screen.findByRole('button', { name: i18n.t('projects.v2.action.start') });
+            fireEvent.click(start);
+            await waitFor(() => expect(window.location.pathname + window.location.search).toMatch(/\/workspaces\/servers\/start\?project=mein-projekt$/));
             expectNoRenderFailure();
         } finally {
             globalThis.__llmEnabled = undefined;
@@ -439,7 +440,7 @@ describe('the cloud project views render', () => {
 
         it('the tile shows "1 eigene aktiv" as a link to the project\'s active workspaces', async () => {
             await setup([{ name: 'kurs-gpu', project: 'kurs-gpu', ready: true }, { name: 'x', project: 'other', ready: true }]);
-            renderView(<MyProjectsView area="workspaces" v2 />);
+            renderView(<MyProjectsView area="workspaces" />);
             const link = await screen.findByRole('link', { name: i18n.t('projects.v2.activeOwn', { count: 1 }) });
             expect(link.getAttribute('href')).toMatch(/\/workspaces\/servers\?project=kurs-gpu$/);
             expectNoRenderFailure();
@@ -449,7 +450,7 @@ describe('the cloud project views render', () => {
             await setup([]);
             const asked = vi.fn(async () => []);
             globalThis.__gpuApi.listServers = asked;
-            renderView(<MyProjectsView area="workspaces" v2 />);
+            renderView(<MyProjectsView area="workspaces" />);
             await screen.findByText('Mein Projekt');
             await waitFor(() => expect(asked).toHaveBeenCalled());
             expect(screen.queryByRole('link', { name: i18n.t('projects.v2.activeOwn', { count: 1 }) })).toBeNull();
@@ -463,7 +464,7 @@ describe('the cloud project views render', () => {
 });
 
 // The views with the unified tiles, the side panel, the budget sections and "Meine Ressourcen".
-describe('the new layout renders', () => {
+describe('the tiles, the side panel and Meine Ressourcen render', () => {
 
     it('AreaProjects shows the list with tiles', async () => {
         renderView(<AreaProjects area="cloud" />);
@@ -471,7 +472,7 @@ describe('the new layout renders', () => {
     });
 
     it('My Projects shows tiles with "Details" instead of "Mehr"; the name and "Details" open the side panel', async () => {
-        renderView(<MyProjectsView area="all" v2 />);
+        renderView(<MyProjectsView area="all" />);
         const name = await screen.findByText('Mein Projekt');
         expect(screen.queryByRole('button', { name: i18n.t('projects.v2.more') })).toBeNull();
         fireEvent.click(screen.getAllByRole('button', { name: i18n.t('projects.v2.action.details') })[0]);
@@ -489,7 +490,7 @@ describe('the new layout renders', () => {
             const shared = { ...page.items[0], id: 'p_shared', name: 'Geteiltes Projekt', owner: 'user:someone@dhbw.de', admin_scope: [], viewer_relation: 'member', authorized_users: [{ token: 'user:dennis.pfisterer@dhbw.de', role: 'member' }], members_hidden: 23, history: undefined };
             return { items: [shared], total: 1 };
         };
-        renderView(<MyProjectsView area="all" v2 />);
+        renderView(<MyProjectsView area="all" />);
         await screen.findByText('Geteiltes Projekt');
         fireEvent.click(screen.getAllByRole('button', { name: i18n.t('projects.v2.action.details') })[0]);
         expect(await screen.findByRole('tab', { name: i18n.t('projects.v2.tab.members') })).toBeDefined();
@@ -500,7 +501,7 @@ describe('the new layout renders', () => {
 
     it('My Projects shows the list', async () => {
         localStorage.setItem('self-service.projects.view', JSON.stringify('list'));
-        renderView(<MyProjectsView area="all" v2 />);
+        renderView(<MyProjectsView area="all" />);
         const table = await screen.findByRole('table');
         expect(await within(table).findByText('Mein Projekt')).toBeDefined();
         expectNoRenderFailure();

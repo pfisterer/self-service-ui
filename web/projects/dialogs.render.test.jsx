@@ -161,12 +161,15 @@ describe('node dialogs', () => {
         expect(fatal()).toEqual([]);
     });
 
-    it('new project: one button per kind, a kind without a budget disabled', async () => {
+    it('new project: one button that asks for the kind, a kind without a budget disabled', async () => {
         const picked = [];
         renderView(<NewProjectButton kinds={['cloud', 'llm']} available={['llm']} onPick={k => picked.push(k)} />);
-        const cloud = await screen.findByRole('button', { name: /Cloud Project|Cloud-Projekt/ });
-        const llm = screen.getByRole('button', { name: /LLM Project|LLM-Projekt/ });
-        expect(cloud.disabled).toBe(true);
+        fireEvent.click(await screen.findByRole('button', { name: i18n.t('projects.actions.newProject') }));
+        // The entries found by the start of their text (the kind's name, its hint follows); a query by accessible name did not find them while the menu opens.
+        const items = await screen.findAllByRole('menuitem', { hidden: true });
+        const cloud = items.find(e => e.textContent.startsWith(i18n.t('projects.kind.cloudProject')));
+        const llm = items.find(e => e.textContent.startsWith(i18n.t('projects.kind.llmProject')));
+        expect(cloud.disabled || cloud.getAttribute('data-disabled') === 'true').toBe(true);
         fireEvent.click(llm);
         expect(picked).toEqual(['llm']);
     });

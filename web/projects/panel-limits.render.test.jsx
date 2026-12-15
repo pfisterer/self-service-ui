@@ -4,7 +4,7 @@ import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CAPS, renderView } from '/test/render-harness.jsx';
 import i18n from '/i18n/index.js';
 
-// The side panel of a project (new layout): "Modelle und Grenzen" in its "Mehr" opens the edit dialog on the LLM resources, and the overview shows the caps its budgets set, read-only.
+// The side panel of a project: "Modelle und Grenzen" in its "Mehr" opens the edit dialog on the LLM resources, and the overview shows the caps its budgets set, read-only.
 
 vi.mock('/projects/cloud-status.jsx', () => ({
     useCloudStatus: () => ({ isRoot: false, pending: 0, hasBudgets: false, ready: true, offered: [], refresh: () => {} }),

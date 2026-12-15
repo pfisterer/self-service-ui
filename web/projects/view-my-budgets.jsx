@@ -680,7 +680,7 @@ export function MyBudgetsView({ params }) {
                         )}
                         {selected && (isBudget(selected) ? (
                             <Stack>
-                                <BudgetCard node={selected} resources={resources} v2
+                                <BudgetCard node={selected} resources={resources}
                                     link={linkTo(selected)}
                                     onAction={handleAction}
                                     manageable={!selected.request_only} />
@@ -689,7 +689,7 @@ export function MyBudgetsView({ params }) {
                                     to show. Keyed by budget so its filters reset
                                     when another budget is picked. */}
                                 {!selected.request_only && (
-                                    <BudgetProjectsTable key={selected.id} budget={selected} resources={resources} v2
+                                    <BudgetProjectsTable key={selected.id} budget={selected} resources={resources}
                                         onAction={handleAction}
                                         // A row opens its project in the side panel.
                                         onOpen={(node, tab) => openPanel(node, tab)} />

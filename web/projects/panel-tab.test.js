@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { panelTab } from './project-tile.jsx';
 
-// The side panel takes the place of the details dialog in the new layout: a tab asked for there lands on the matching one here.
+// The side panel takes the place of the details dialog: a tab asked for there lands on the matching one here.
 describe('panelTab', () => {
     it('keeps the panel\'s own tabs', () => {
         for (const tab of ['overview', 'allocations', 'members', 'usage', 'history']) expect(panelTab(tab)).toBe(tab);
