@@ -43,6 +43,8 @@ export function useTileModel(node, ctx) {
     const memberView = perspective === 'member' || isMemberView(node);
     const can = memberView ? { details: true } : projectActions(node, { manager: perspective === 'manager', canDelete: deletesOnRequest(config?.retirement) });
     const kinds = projectKinds(node, resources);
+    // The page's resources leave out the other services, so only allResources tells whether the project is of several services (what the kind line says).
+    const allKinds = projectKinds(node, allResources);
     const kind = tileKind(kinds, filter);
     const allocations = liveAllocations(node);
     const waitingMine = allocations.filter(a => (a.status === 'pending' || a.status === 'change_pending') && managesAllocation(a, managedIds, isRoot));
@@ -79,7 +81,7 @@ export function useTileModel(node, ctx) {
     // The purpose, unless it already is the title (a project without a name is called by its purpose).
     const description = node.reason && node.reason !== title ? node.reason : '';
     return {
-        node, kind, kinds, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
+        node, kind, kinds, allKinds, kindOnPage: filter !== 'all' && allKinds.length === 1 && allKinds[0] === filter, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
         owner: ownerEmail(node), allocations, summary: resourceSummaryText(t, resources, limit),
     };
 }
@@ -193,8 +195,15 @@ export function TileBar({ bar }) {
     );
 }
 
+// KindLine is the small line above a name saying what the project is. It is left out for a project of only the service whose page it is on (the page says it already); the start page and projects of several services keep it. The side panel's title always has it (kindLabel).
+function KindLine({ model }) {
+    const { t } = useTranslation();
+    if (model.kindOnPage) return null;
+    return <Text size="10px" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.06em' }}>{kindLabel(t, model)}</Text>;
+}
+
 function kindLabel(t, model) {
-    return model.kinds.length ? model.kinds.map(k => t(`projects.v2.kind.${k}`)).join(' · ') : t('projects.v2.kind.none');
+    return model.allKinds.length ? model.allKinds.map(k => t(`projects.v2.kind.${k}`)).join(' · ') : t('projects.v2.kind.none');
 }
 
 function endText(t, node) {
@@ -233,7 +242,7 @@ export function ProjectTile({ node, ctx, onAction, onOpen, marked = false }) {
             style={{ display: 'flex', flexDirection: 'column', gap: 8, height: '100%', ...(marked ? { outline: `2px solid var(--mantine-color-${COLOR.attention}-5)` } : {}) }}>
             <Stack gap={0}>
                 <Group gap="xs" wrap="wrap">
-                    <Text size="10px" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.06em' }}>{kindLabel(t, model)}</Text>
+                    <KindLine model={model} />
                     <TileFlag flag={model.flag} />
                     <AutoCreatedBadge node={model.node} />
                 </Group>
@@ -282,7 +291,7 @@ function ProjectRow({ node, ctx, onAction, onOpen, marked }) {
         <Table.Tr id={`project-${model.node.id}`} style={marked ? { outline: `2px solid var(--mantine-color-${COLOR.attention}-5)` } : undefined}>
             <Table.Td style={{ verticalAlign: 'top', overflowWrap: 'anywhere' }}>
                 <Group gap="xs" wrap="wrap">
-                    <Text size="10px" fw={600} c="dimmed" tt="uppercase" style={{ letterSpacing: '0.06em' }}>{kindLabel(t, model)}</Text>
+                    <KindLine model={model} />
                     <TileFlag flag={model.flag} />
                     <AutoCreatedBadge node={model.node} size="xs" />
                 </Group>

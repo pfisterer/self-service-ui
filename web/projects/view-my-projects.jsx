@@ -11,7 +11,7 @@ import { projectKeys } from './query-keys.js';
 import { ProjectPanel, ProjectsBoard, panelTab } from './project-tile.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
 import { QuickStartButton } from './component-quick-start.jsx';
-import { LlmAutoProjectNotice } from './component-llm-auto-project.jsx';
+import { LlmAutoProjectNotice, useLlmNoticeOffersCreate } from './component-llm-auto-project.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { RetireModal } from './modal-retire.jsx';
 import { DecisionModal } from './modal-decide.jsx';
@@ -44,6 +44,7 @@ export function MyProjectsView({ area = 'cloud' }) {
     const config = useProjectConfig();
     const { user } = useAuth();
     const cloudStatus = useCloudStatus();
+    const llmOffersCreate = useLlmNoticeOffersCreate(area === 'llm');
     // The new-project dialog: null = closed, otherwise { kind } of the project.
     const [newProject, setNewProject] = useState(null);
     const dlg = useNodeDialog();
@@ -176,10 +177,7 @@ export function MyProjectsView({ area = 'cloud' }) {
             <Stack gap="xs">
                 {/* One row: the heading, the order, and the way to a new one at its end. */}
                 <Group justify="space-between" align="center" gap="sm">
-                    <Stack gap={0}>
-                        <Title order={3}>{t(`projects.v2.heading_${area}`)}</Title>
-                        <Text size="xs" c="dimmed">{t('projects.v2.headingHint')}</Text>
-                    </Stack>
+                    <Title order={3}>{t(area === 'all' ? 'projects.v2.heading_all' : 'projects.v2.heading_service')}</Title>
                     <Group gap="sm" align="center" ml="auto">
                         <SegmentedControl size="xs" value={view} onChange={setView} aria-label={t('projects.v2.viewLabel')}
                             data={[{ value: 'cards', label: t('projects.v2.viewCards') }, { value: 'list', label: t('projects.v2.viewList') }]} />
@@ -195,13 +193,13 @@ export function MyProjectsView({ area = 'cloud' }) {
                                 allowDeselect={false}
                             />
                         )}
-                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. */}
-                        {area !== 'all' && newKinds.length > 0 && (
+                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Not on the LLM page while the notice offers the personal LLM project: that is the one main action there. */}
+                        {area !== 'all' && !llmOffersCreate && newKinds.length > 0 && (
                             <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         {newKinds.length > 0 && (
-                            <NewProjectButton kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
+                            <NewProjectButton variant={llmOffersCreate ? 'default' : undefined} kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
                         )}
                     </Group>
                 </Group>

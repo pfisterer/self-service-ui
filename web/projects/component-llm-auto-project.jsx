@@ -13,7 +13,7 @@ import { startLink } from './start-link.js';
 const projectHref = (project) => `~/projects?project=${encodeURIComponent(project.id)}`;
 
 // useLlmAutoProject is the state of the personal LLM project (GET /v1/areas/llm/auto-project: { declined, offer, project? }) and the two actions on it: create (POST, after undoing the mark first where the viewer declined it, so one click does both) and reset (only undo the mark). Both refresh the project lists (tree(), which holds the state as well) and the AI service's view of the viewer, whose LLM menu appears with the first project of the area. `answer` is what the last create got back ({ status, project? }).
-export function useLlmAutoProject() {
+export function useLlmAutoProject({ enabled = true } = {}) {
     const api = useNodesApi();
     const queryClient = useQueryClient();
     const [busy, setBusy] = useState(false);
@@ -23,7 +23,7 @@ export function useLlmAutoProject() {
     const query = useQuery({
         queryKey: projectKeys.llmAutoProject(),
         queryFn: () => api.getLlmAutoProject(),
-        enabled: !!api?.getLlmAutoProject,
+        enabled: enabled && !!api?.getLlmAutoProject,
         retry: false,
     });
 
@@ -49,6 +49,12 @@ export function useLlmAutoProject() {
         setResetDone(true);
     });
     return { query, state: query.data, busy, error, answer, resetDone, create, reset };
+}
+
+// useLlmNoticeOffersCreate says whether the notice of the LLM page offers to create the personal LLM project (no project yet, budgets give tokens at once), so the page can make that its main action and leave out the quick start. It asks the same query as the notice (one request, TanStack Query shares it); `enabled` keeps the other pages from asking at all.
+export function useLlmNoticeOffersCreate(enabled) {
+    const { state } = useLlmAutoProject({ enabled });
+    return enabled && !!state?.offer && !state.project;
 }
 
 // CreateAnswer says what a create got back: created or there already (with a link to the project), declined (somebody else's click in between), no offer.
@@ -97,7 +103,7 @@ export function LlmAutoProjectNotice() {
             <Alert color="blue" variant="light" p="sm" title={t(state.declined ? 'projects.llmAutoProject.declinedTitle' : 'projects.llmAutoProject.title')}>
                 <Stack gap="xs" align="flex-start">
                     <Text size="sm">{t(state.declined ? 'projects.llmAutoProject.declinedOfferText' : 'projects.llmAutoProject.offerText')}</Text>
-                    <Button size="xs" variant="light" loading={busy} onClick={create}>{t(state.declined ? 'projects.llmAutoProject.resetAndCreate' : 'projects.llmAutoProject.create')}</Button>
+                    <Button size="xs" variant="filled" loading={busy} onClick={create}>{t(state.declined ? 'projects.llmAutoProject.resetAndCreate' : 'projects.llmAutoProject.create')}</Button>
                     {error && <Text size="xs" c="red.8">{error}</Text>}
                 </Stack>
             </Alert>

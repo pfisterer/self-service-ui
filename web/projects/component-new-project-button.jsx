@@ -6,13 +6,14 @@ import { useTranslation } from 'react-i18next';
 //
 // available: the kinds a budget in reach offers; omitted = all of `kinds`.
 // label: the text of the button (default "New project").
-export function NewProjectButton({ kinds, available = null, onPick, size = 'sm', label = null }) {
+// variant: the Mantine variant of the button (default filled); "default" where another button is the main action of the page.
+export function NewProjectButton({ kinds, available = null, onPick, size = 'sm', label = null, variant = undefined }) {
     const { t } = useTranslation();
     if (kinds?.length > 1) {
         return (
             <Menu position="bottom-end" withinPortal>
                 <Menu.Target>
-                    <Button size={size} leftSection={<Plus size="16" />} rightSection={<ChevronDown size="14" />}>{label || t('projects.actions.newProject')}</Button>
+                    <Button size={size} variant={variant} leftSection={<Plus size="16" />} rightSection={<ChevronDown size="14" />}>{label || t('projects.actions.newProject')}</Button>
                 </Menu.Target>
                 <Menu.Dropdown>
                     {kinds.map(k => {
@@ -30,7 +31,7 @@ export function NewProjectButton({ kinds, available = null, onPick, size = 'sm',
     }
     const enabled = !available || !kinds?.length || available.includes(kinds[0]);
     const button = (
-        <Button size={size} leftSection={<Plus size="16" />} disabled={!enabled} onClick={() => onPick(kinds?.[0] ?? null)}>
+        <Button size={size} variant={variant} leftSection={<Plus size="16" />} disabled={!enabled} onClick={() => onPick(kinds?.[0] ?? null)}>
             {label || t('projects.actions.newProject')}
         </Button>
     );
