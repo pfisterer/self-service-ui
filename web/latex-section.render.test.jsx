@@ -56,4 +56,12 @@ describe('LatexSection', () => {
         await act(async () => {});
         expect(document.querySelector('[data-summary]').textContent).toContain('Overleaf');
     });
+
+    it('solange der Katalog lädt: Ladeanzeige, kein Hinweis auf fehlenden Zugang', async () => {
+        globalThis.__latex = { loading: true, access: null, resources: [] };
+        renderAt('/latex/access');
+        await act(async () => {});
+        expect(document.querySelector('[data-summary]')).toBeNull();
+        expect(document.querySelector('.mantine-Loader-root')).toBeTruthy();
+    });
 });

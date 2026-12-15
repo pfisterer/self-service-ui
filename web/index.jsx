@@ -175,6 +175,7 @@ function AppRoutes() {
                     {cloudProjectsEnabled && <Route path="/budgets" component={BudgetsSection} nest />}
                     {/* LaTeX is no project kind any more: access to Overleaf comes from the budgets. The new layout has its page of its own (/latex/access); the classic one shows it on the start page, so it waits for the gate before it goes there. */}
                     {cloudProjectsEnabled && uiV2 && <Route path="/latex" component={LatexSection} nest />}
+                    {/* Not before the gate is known: a reload on /latex/access waits instead of showing the wrong page. */}
                     {cloudProjectsEnabled && <Route path="/latex/*?">{ready ? <Redirect to="/" replace /> : <Loading />}</Route>}
                     {/* The start page for a project of an area (/projects/start?for=…). */}
                     {cloudProjectsEnabled && <Route path="/projects" component={ProjectsStart} nest />}
