@@ -1560,7 +1560,12 @@
         "noOffer": "No budget gives LLM tokens at once and without a request, so no personal LLM project can be created. A project for the language models is available through the quick start, once a budget gives something at once, or with a request.",
         "toStart": "Create or request a project for language models",
         "unavailable": "The personal LLM project is not available here.",
-        "close": "Close"
+        "close": "Close",
+        "choiceMine": "Just for me",
+        "choiceMineDeclined": "Just for me (switch back on)",
+        "choiceMineHint": "Ready at once, without a request",
+        "choiceGroup": "For a group",
+        "choiceGroupHint": "For a course or a team, with members"
     },
     "followMax": {
         "label": "Always the maximum",

@@ -1560,7 +1560,12 @@
         "noOffer": "Kein Budget gibt sofort und ohne Antrag LLM-Tokens, deshalb lässt sich kein persönliches LLM-Projekt anlegen. Ein Projekt für die Sprachmodelle gibt es über den Schnellstart, sobald ein Budget etwas sofort gibt, oder mit einem Antrag.",
         "toStart": "Projekt für Sprachmodelle anlegen oder beantragen",
         "unavailable": "Das persönliche LLM-Projekt ist hier nicht verfügbar.",
-        "close": "Schließen"
+        "close": "Schließen",
+        "choiceMine": "Nur für mich",
+        "choiceMineDeclined": "Nur für mich (wieder einschalten)",
+        "choiceMineHint": "Sofort da, ohne Antrag",
+        "choiceGroup": "Für eine Gruppe",
+        "choiceGroupHint": "Etwa für einen Kurs oder ein Team, mit Mitgliedern"
     },
     "followMax": {
         "label": "Immer das Maximum",

@@ -51,14 +51,8 @@ export function useLlmAutoProject({ enabled = true } = {}) {
     return { query, state: query.data, busy, error, answer, resetDone, create, reset };
 }
 
-// useLlmNoticeOffersCreate says whether the notice of the LLM page offers to create the personal LLM project (no project yet, budgets give tokens at once), so the page can make that its main action and leave out the quick start. It asks the same query as the notice (one request, TanStack Query shares it); `enabled` keeps the other pages from asking at all.
-export function useLlmNoticeOffersCreate(enabled) {
-    const { state } = useLlmAutoProject({ enabled });
-    return enabled && !!state?.offer && !state.project;
-}
-
 // CreateAnswer says what a create got back: created or there already (with a link to the project), declined (somebody else's click in between), no offer.
-function CreateAnswer({ answer, onOpen }) {
+export function CreateAnswer({ answer, onOpen }) {
     const { t } = useTranslation();
     const { status, project } = answer;
     if ((status === 'created' || status === 'exists') && project) {
@@ -88,7 +82,7 @@ function NoOffer({ onOpen }) {
     );
 }
 
-// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle: while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
+// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle: while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. Shown by the page only while the viewer has no project in the area (with projects its button offers the create). Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
 export function LlmAutoProjectNotice() {
     const { t } = useTranslation();
     const { state, busy, error, answer, resetDone, create, reset } = useLlmAutoProject();

@@ -11,7 +11,7 @@ import { projectKeys } from './query-keys.js';
 import { ProjectPanel, ProjectsBoard, panelTab } from './project-tile.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
 import { QuickStartButton } from './component-quick-start.jsx';
-import { LlmAutoProjectNotice, useLlmNoticeOffersCreate } from './component-llm-auto-project.jsx';
+import { CreateAnswer, LlmAutoProjectNotice, useLlmAutoProject } from './component-llm-auto-project.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { RetireModal } from './modal-retire.jsx';
 import { DecisionModal } from './modal-decide.jsx';
@@ -44,7 +44,8 @@ export function MyProjectsView({ area = 'cloud' }) {
     const config = useProjectConfig();
     const { user } = useAuth();
     const cloudStatus = useCloudStatus();
-    const llmOffersCreate = useLlmNoticeOffersCreate(area === 'llm');
+    // The state of the personal LLM project (one query, shared with the notice): the LLM page's button offers "just for me" with it, and its answer is shown above the list.
+    const llmAuto = useLlmAutoProject({ enabled: area === 'llm' });
     // The new-project dialog: null = closed, otherwise { kind } of the project.
     const [newProject, setNewProject] = useState(null);
     const dlg = useNodeDialog();
@@ -145,6 +146,13 @@ export function MyProjectsView({ area = 'cloud' }) {
     // The list also holds projects the viewer only works in, as an authorized user (viewer_relation member): shown after the others, read-only.
     const memberOnly = (n) => n.viewer_relation === 'member';
     const canRequest = myBudgets.length > 0 || eligibleBudgets.length > 0;
+    // LLM page: the personal LLM project is offered (none yet, budgets give tokens at once). Without projects the notice says so and the button, next to it, only opens the dialog; with projects there is no notice and the one button asks "just for me" (this) or "for a group" (the dialog).
+    const llmOffer = area === 'llm' && !!llmAuto.state?.offer && !llmAuto.state.project;
+    const noticeOffers = llmOffer && shown.length === 0;
+    const llmChoices = llmOffer && shown.length > 0 ? [
+        { id: 'mine', label: t(llmAuto.state.declined ? 'projects.llmAutoProject.choiceMineDeclined' : 'projects.llmAutoProject.choiceMine'), hint: t('projects.llmAutoProject.choiceMineHint'), onClick: llmAuto.create, loading: llmAuto.busy },
+        { id: 'group', label: t('projects.llmAutoProject.choiceGroup'), hint: t('projects.llmAutoProject.choiceGroupHint'), onClick: () => setNewProject({ kind: 'llm' }) },
+    ] : null;
     // The offers are what the user may REQUEST from (eligible-for-me: those naming them in eligible_requesters), also where they manage the budget as well: a root admin manages every budget, and leaving those out left nothing. A sub-budget, though, a manager creates directly, so the budgets they manage are no target of a request for one.
     const managedIds = new Set(myBudgets.map(b => b.id));
     const offers = mostSpecificFirst(eligibleBudgets).filter(offersArea);
@@ -193,13 +201,13 @@ export function MyProjectsView({ area = 'cloud' }) {
                                 allowDeselect={false}
                             />
                         )}
-                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Never on the LLM page: its way to a first project is the personal LLM project of the notice below, and a quick start next to it only confused (and flickered while the notice's query loaded). */}
+                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Never on the LLM page: its way to a first project is the personal LLM project (the notice below without projects, the entry "Nur für mich" of the button with projects), and a quick start next to it only confused (and flickered while the query loaded). */}
                         {area !== 'all' && area !== 'llm' && newKinds.length > 0 && (
                             <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         {newKinds.length > 0 && (
-                            <NewProjectButton variant={llmOffersCreate ? 'default' : 'filled'} kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
+                            <NewProjectButton variant={noticeOffers ? 'default' : 'filled'} choices={llmChoices} kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
                         )}
                     </Group>
                 </Group>
@@ -224,8 +232,11 @@ export function MyProjectsView({ area = 'cloud' }) {
                 )
             )}
 
-            {/* LLM: the personal LLM project — the button that creates it while there is none and budgets give tokens at once (undoing a decline first), or the switch that undoes a decline. */}
-            {area === 'llm' && <LlmAutoProjectNotice />}
+            {/* LLM without projects: the personal LLM project — the button that creates it while budgets give tokens at once (undoing a decline first), or the switch that undoes a decline. With projects the button of the header offers it instead, and what that create got back is shown here. */}
+            {area === 'llm' && shown.length === 0 && <LlmAutoProjectNotice />}
+            {area === 'llm' && shown.length > 0 && (llmAuto.answer || llmAuto.error) && (
+                llmAuto.answer ? <CreateAnswer answer={llmAuto.answer} /> : <Alert color={COLOR.negative} variant="light">{llmAuto.error}</Alert>
+            )}
 
             {/* Workspaces: projects where the person chooses a group themself right now, above the cards, so it is not missed. */}
             {area === 'workspaces' && <GroupChoices projects={workspaceProjects.data} />}

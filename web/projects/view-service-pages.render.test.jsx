@@ -36,13 +36,13 @@ const WS = { id: 'ws-vcpu-hours', name: 'Workspace CPU', unit: 'vCPU h', kind: '
 const CONFIG = { resources: [LLM, WS], roles: ['member'], caps: [] };
 
 // One project holding only LLM resources and one holding LLM and Workspaces.
-async function setup({ offer }) {
+async function setup({ offer, withProjects = true }) {
     const api = fakeNodesApi(fixtureTree());
     const { items } = await api.listMine();
     const base = { ...items.find(n => n.name === 'Mein Projekt'), pending: null, allocations: [] };
     const pure = { ...base, id: 'p_llm', name: 'Nur Sprachmodelle', limit: { 'llm-tokens': 1000 } };
     const mixed = { ...base, id: 'p_both', name: 'Beides', limit: { 'llm-tokens': 1000, 'ws-vcpu-hours': 100 } };
-    api.listMine = async () => ({ items: [pure, mixed], total: 2 });
+    api.listMine = async () => (withProjects ? { items: [pure, mixed], total: 2 } : { items: [], total: 0 });
     // Budgets in reach that give both services at once, so the quick starts have something to start.
     const budget = { id: 'b_ai', kind: 'budget', status: 'approved', name: 'KI', limit: { 'llm-tokens': 100000, 'ws-vcpu-hours': 1000 }, usage: {}, auto_approve: { per_requester_limit: { 'llm-tokens': 1000, 'ws-vcpu-hours': 100 } } };
     api.listEligibleForMe = async () => ({ items: [budget], total: 1 });
@@ -56,8 +56,8 @@ const filled = (name) => screen.getByRole('button', { name }).getAttribute('data
 afterEach(() => { cleanup(); delete globalThis.__testApi; });
 
 describe('the project pages of the services', () => {
-    it('LLM: heading Projekte, no quick start while the personal LLM project is offered, its button filled and the new-project button not', async () => {
-        await setup({ offer: true });
+    it('LLM without projects: heading Projekte, no quick start while the personal LLM project is offered, its button filled and the new-project button not', async () => {
+        await setup({ offer: true, withProjects: false });
         renderView(<MyProjectsView area="llm" />, { config: CONFIG });
         expect(await screen.findByRole('heading', { name: i18n.t('projects.v2.heading_service') })).toBeDefined();
         const create = await screen.findByRole('button', { name: i18n.t('projects.llmAutoProject.create') });
