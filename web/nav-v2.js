@@ -1,14 +1,15 @@
-// The navigation of the new layout (gate ui-v2), as plain data so it can be tested without React: at most five entries at the top, Start only through the logo.
+// The navigation of the new layout (gate ui-v2), as plain data so it can be tested without React: at most six entries at the top, one per service, Start only through the logo.
 //
-//   Projekte             every project in one place, the kind as a filter with its own address, and "Meine Ressourcen"
-//   Workspaces           its tools: servers, batch jobs, usage
-//   Sprachmodelle        its tools: overview, available models, keys, usage
+//   Cloud                Projekte
+//   Workspaces           Projekte, then its tools: servers, batch jobs, usage
+//   Sprachmodelle        Projekte, then its tools: overview, available models, keys, usage
+//   LaTeX                the access to Overleaf, only with access
 //   DNS und Zertifikate  zones, TLS certificates
 //   Verwaltung           what few people need: budgets, groups, the zones' administration, and for admins the fleets, the models and the root admin
 //
-// Who sees what follows the same conditions as the classic navigation (nav.jsx): an entry nobody may use there is left out here too. A section without items is left out.
+// Every service starts with its own "Projekte"; the project lists are no longer one page with filters. Who sees what follows the same conditions as the classic navigation (nav.jsx): an entry nobody may use there is left out here too. A section without items is left out.
 
-// PROJECT_FILTERS are the kinds a project page can be filtered to, in the menu's order, with their path segment. LaTeX is none of them: access to Overleaf comes from the budgets, not from a project, and is shown under "Meine Ressourcen" and on the start page; the LaTeX projects from before are listed under "Alle".
+// PROJECT_FILTERS and OFFERS_PATH are the addresses of the previous layout, still used by projects.jsx until the project lists move.
 export const PROJECT_FILTERS = [
     { kind: 'all', path: '/projects/all' },
     { kind: 'cloud', path: '/projects/cloud' },
@@ -17,49 +18,60 @@ export const PROJECT_FILTERS = [
 ];
 
 export const OFFERS_PATH = '/projects/offers';
+// LATEX_ACCESS_PATH is the access to Overleaf, the only LaTeX page: LaTeX is no project kind, the access comes from the budgets.
+export const LATEX_ACCESS_PATH = '/latex/access';
 export const TLS_PATH = '/dyndns/tls';
 // DNS_ADMIN_PATH is the zones' administration in the new layout: under "Verwaltung", with the other things few people need.
 export const DNS_ADMIN_PATH = '/admin/dns/administration';
 
-// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
+// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones, latex for the access to Overleaf), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
 export function navSectionsV2(t, ctx) {
     const {
-        cloudProjects = false, dnsZones = false, workspaces = false, llmArea = false, llm = {},
+        cloudProjects = false, dnsZones = false, latex = false, workspaces = false, llmArea = false, llm = {},
         isRoot = false, pending = 0, hasBudgets = false, canRequestBudgets = false,
         hasPolicy = false, adminEvents = 0, ownEvents = 0, groupsVisible = false,
     } = ctx || {};
-    const shows = { all: true, cloud: true, workspaces: !!workspaces, llm: !!llmArea };
+    const projects = { label: t('nav.projects') };
     const sections = [
         cloudProjects && {
-            id: 'projects',
-            label: t('nav.v2.projects'),
-            base: '/projects',
-            items: [
-                // The kinds are filters of one page and are drawn as one group (group: the header frames consecutive items of the same group); "Meine Ressourcen" is something else and stands apart behind a divider (apart).
-                ...PROJECT_FILTERS.filter(f => shows[f.kind]).map(f => ({ label: t(`nav.v2.filter_${f.kind}`), href: f.path, group: 'projects' })),
-                { label: t('nav.v2.offers'), href: OFFERS_PATH, apart: true },
-            ],
+            id: 'cloud',
+            label: t('nav.cloud'),
+            base: '/cloud',
+            items: [{ ...projects, href: '/cloud/projects' }],
         },
-        workspaces === 'member' && {
+        workspaces && {
             id: 'workspaces',
             label: t('nav.workspaces'),
             base: '/workspaces',
             items: [
-                { label: t('nav.gpuServers'), href: '/workspaces/servers' },
-                { label: t('nav.gpuJobs'), href: '/workspaces/jobs' },
-                { label: t('nav.gpuUsage'), href: '/workspaces/usage' },
-            ],
+                cloudProjects && { ...projects, href: '/workspaces/projects' },
+                // An offer is only the way to a project; the tools are for members.
+                ...(workspaces === 'member' ? [
+                    { label: t('nav.gpuServers'), href: '/workspaces/servers' },
+                    { label: t('nav.gpuJobs'), href: '/workspaces/jobs' },
+                    { label: t('nav.gpuUsage'), href: '/workspaces/usage' },
+                ] : []),
+            ].filter(Boolean),
         },
-        llmArea === 'member' && {
+        llmArea && {
             id: 'llm',
             label: t('nav.llm'),
             base: '/llm',
             items: [
-                { label: t('nav.llmOverview'), href: '/llm/overview' },
-                { label: t('nav.llmAvailable'), href: '/llm/available' },
-                { label: t('nav.llmKeys'), href: '/llm/keys' },
-                { label: t('nav.llmUsage'), href: '/llm/usage' },
-            ],
+                cloudProjects && { ...projects, href: '/llm/projects' },
+                ...(llmArea === 'member' ? [
+                    { label: t('nav.llmOverview'), href: '/llm/overview' },
+                    { label: t('nav.llmAvailable'), href: '/llm/available' },
+                    { label: t('nav.llmKeys'), href: '/llm/keys' },
+                    { label: t('nav.llmUsage'), href: '/llm/usage' },
+                ] : []),
+            ].filter(Boolean),
+        },
+        latex && {
+            id: 'latex',
+            label: t('nav.latex'),
+            base: '/latex',
+            items: [{ label: t('nav.latexAccess'), href: LATEX_ACCESS_PATH }],
         },
         dnsZones && {
             id: 'dyndns',
@@ -93,10 +105,11 @@ export function navSectionsV2(t, ctx) {
 // The addresses of the classic layout and where they live in the new one. Old links (bookmarks, mails, the guides on the homepage) keep working: legacyRedirect sends them on.
 const MOVED = [
     // [old prefix, new prefix, exact]: exact only moves the address itself, not what is below it.
-    ['/cloud/projects', '/projects/cloud', false],
-    ['/cloud', '/projects/cloud', true],
-    ['/workspaces/projects', '/projects/workspaces', false],
-    ['/llm/projects', '/projects/llm', false],
+    ['/projects/cloud', '/cloud/projects', false],
+    ['/projects/workspaces', '/workspaces/projects', false],
+    ['/projects/llm', '/llm/projects', false],
+    ['/projects/all', '/', true],
+    ['/projects/offers', '/', true],
     ['/workspaces/gpus', '/admin/workspaces/gpus', false],
     ['/llm/fleet', '/admin/llm/fleet', false],
     ['/llm/models', '/admin/llm/models', false],
@@ -105,7 +118,7 @@ const MOVED = [
     ['/dyndns/administration', '/admin/dns/administration', false],
 ];
 
-// The addresses of the LaTeX projects, of the classic layout and of the new one before LaTeX stopped being a project kind. A link naming a project (?project=, from a notification mail) goes to "Alle", where the LaTeX projects from before are; anything else to "Meine Ressourcen", where the access to Overleaf is shown now.
+// The addresses of the LaTeX projects, of the classic layout and of the new one before LaTeX stopped being a project kind. A link naming a project (?project=, from a notification mail) goes to Start, which lists the projects of every kind; anything else under /projects/latex to the access to Overleaf. /latex itself and below stays.
 const LATEX = ['/latex', '/projects/latex'];
 
 // legacyRedirect returns where an address of the classic layout lives in the new one (with its query, e.g. ?project= from a notification mail), or null when it stays where it is.
@@ -113,11 +126,13 @@ export function legacyRedirect(path, search = '') {
     const clean = (path || '/').replace(/\/+$/, '') || '/';
     const query = search ? (search.startsWith('?') ? search : `?${search}`) : '';
     if (LATEX.some(from => clean === from || clean.startsWith(from + '/'))) {
-        return new URLSearchParams(query).has('project') ? `/projects/all${query}` : OFFERS_PATH;
+        if (new URLSearchParams(query).has('project')) return `/${query}`;
+        return clean === '/latex' || clean.startsWith('/latex/') ? null : LATEX_ACCESS_PATH;
     }
     for (const [from, to, exact] of MOVED) {
         if (clean === from || (!exact && clean.startsWith(from + '/'))) {
-            return to + clean.slice(from.length) + query;
+            // A target of '/' keeps only the query, without a second slash.
+            return to === '/' ? `/${query}` : to + clean.slice(from.length) + query;
         }
     }
     return null;

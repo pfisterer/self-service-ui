@@ -5,6 +5,7 @@ import { useGroupsMe } from '/groups/use-groups-me.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { useDnsPolicyStatus } from '/dyndns/use-policy.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
+import { useOverleafAccess } from '/latex-area.jsx';
 import { navSectionsV2 } from '/nav-v2.js';
 
 // The whole navigation as data, in one place: the header renders it two ways
@@ -25,7 +26,8 @@ export const SUBNAV_HEIGHT = 40;
 // `sm` (768px): the widest case — three categories plus a signed-in user with a
 // long address — needs about 900px before the row starts wrapping, and a
 // wrapped header looks broken long before it becomes unusable.
-export const NAV_BREAKPOINT = 'md';
+// The new layout (gate ui-v2) has up to six main entries plus the account, which need about 1150px, hence `lg`.
+export const NAV_BREAKPOINT = 'lg';
 
 // useNav returns the sections the current user may see, plus which section and
 // item the current URL is in. Availability is decided here so no caller has to
@@ -42,10 +44,12 @@ export function useNav() {
     const { llm, workspaces, llmArea } = useAiAreasVisible();
     // Only for whoever maintains a group (or admins), as the role provider answers.
     const groups = useGroupsMe();
+    // Whether the viewer has access to Overleaf: only the new layout shows it in the menu.
+    const overleaf = useOverleafAccess();
 
     // The new layout (gate ui-v2): its own, shorter menu (nav-v2.js); the classic one below otherwise.
     const sections = uiV2 ? navSectionsV2(t, {
-        cloudProjects: cloudProjectsEnabled, dnsZones: dnsZonesEnabled, workspaces, llmArea, llm,
+        cloudProjects: cloudProjectsEnabled, dnsZones: dnsZonesEnabled, latex: !!overleaf?.access, workspaces, llmArea, llm,
         isRoot, pending, hasBudgets, canRequestBudgets, hasPolicy, adminEvents, ownEvents, groupsVisible: !!groups.visible,
     }) : [
         { id: 'home', label: t('nav.home'), href: '/', items: [] },

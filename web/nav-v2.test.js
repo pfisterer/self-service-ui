@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { legacyRedirect, navSectionsV2, subNavRuns } from './nav-v2.js';
+import { legacyRedirect, navSectionsV2 } from './nav-v2.js';
 
 const t = (key) => key;
 const ids = (sections) => sections.map(s => s.id);
@@ -10,21 +10,40 @@ const STAFF = { ...STUDENT, hasBudgets: true, groupsVisible: true };
 const ADMIN = { ...STAFF, isRoot: true, llm: { isAdmin: true, isFleetAdmin: true } };
 
 describe('navSectionsV2', () => {
-    it('has at most five entries and no Start (the logo is the way there)', () => {
-        for (const ctx of [STUDENT, STAFF, ADMIN]) {
-            const s = navSectionsV2(t, ctx);
-            expect(s.length).toBeLessThanOrEqual(5);
-            expect(ids(s)).not.toContain('home');
-        }
+    it('orders by service, at most six, without Start', () => {
+        const all = { ...ADMIN, latex: true };
+        expect(ids(navSectionsV2(t, all))).toEqual(['cloud', 'workspaces', 'llm', 'latex', 'dyndns', 'admin']);
+        expect(navSectionsV2(t, all).length).toBeLessThanOrEqual(6);
+        expect(ids(navSectionsV2(t, all))).not.toContain('home');
     });
 
-    it('gives a student four entries, without Verwaltung', () => {
-        expect(ids(navSectionsV2(t, STUDENT))).toEqual(['projects', 'workspaces', 'llm', 'dyndns']);
+    it('starts every service with Projekte', () => {
+        const s = navSectionsV2(t, STUDENT);
+        expect(items(s, 'cloud')).toEqual(['/cloud/projects']);
+        expect(items(s, 'workspaces')).toEqual(['/workspaces/projects', '/workspaces/servers', '/workspaces/jobs', '/workspaces/usage']);
+        expect(items(s, 'llm')).toEqual(['/llm/projects', '/llm/overview', '/llm/available', '/llm/keys', '/llm/usage']);
+    });
+
+    it('has only Projekte on an offer', () => {
+        const s = navSectionsV2(t, { ...STUDENT, workspaces: 'offer', llmArea: 'offer' });
+        expect(items(s, 'workspaces')).toEqual(['/workspaces/projects']);
+        expect(items(s, 'llm')).toEqual(['/llm/projects']);
+    });
+
+    it('has LaTeX only with access', () => {
+        expect(ids(navSectionsV2(t, STUDENT))).not.toContain('latex');
+        expect(items(navSectionsV2(t, { ...STUDENT, latex: true }), 'latex')).toEqual(['/latex/access']);
+    });
+
+    it('lists no service twice', () => {
+        const hrefs = navSectionsV2(t, { ...ADMIN, latex: true }).flatMap(s => s.items.map(i => i.href));
+        expect(hrefs.filter(h => h.endsWith('/projects')).length).toBe(3);
+        expect(hrefs.some(h => h.startsWith('/projects/'))).toBe(false);
     });
 
     it('gives budget managers Verwaltung with budgets and groups only', () => {
         const s = navSectionsV2(t, STAFF);
-        expect(ids(s)).toEqual(['projects', 'workspaces', 'llm', 'dyndns', 'admin']);
+        expect(ids(s)).toEqual(['cloud', 'workspaces', 'llm', 'dyndns', 'admin']);
         expect(items(s, 'admin')).toEqual(['/admin/budgets', '/admin/groups']);
     });
 
@@ -34,29 +53,6 @@ describe('navSectionsV2', () => {
 
     it('offers someone who may request sub-budgets the budgets too', () => {
         expect(items(navSectionsV2(t, { ...STUDENT, canRequestBudgets: true }), 'admin')).toEqual(['/admin/budgets']);
-    });
-
-    it('draws the kinds as one group and the resources apart', () => {
-        const runs = subNavRuns(navSectionsV2(t, STUDENT).find(x => x.id === 'projects').items);
-        expect(runs.map(r => r.items.map(i => i.href))).toEqual([['/projects/all', '/projects/cloud', '/projects/workspaces', '/projects/llm'], ['/projects/offers']]);
-        expect(runs.map(r => r.apart)).toEqual([false, true]);
-    });
-
-    it('lists the kinds as filters of the projects, and what one can get', () => {
-        expect(items(navSectionsV2(t, STUDENT), 'projects')).toEqual(['/projects/all', '/projects/cloud', '/projects/workspaces', '/projects/llm', '/projects/offers']);
-        expect(items(navSectionsV2(t, { cloudProjects: true }), 'projects')).toEqual(['/projects/all', '/projects/cloud', '/projects/offers']);
-    });
-
-    it('keeps the workspace and LLM tools for their members only; an offer is reached through the projects', () => {
-        const s = navSectionsV2(t, { ...STUDENT, workspaces: 'offer', llmArea: false });
-        expect(ids(s)).toEqual(['projects', 'dyndns']);
-        expect(items(s, 'projects')).toContain('/projects/workspaces');
-    });
-
-    it('has no LaTeX, neither as a filter nor as a section: access to Overleaf comes from the budgets', () => {
-        const s = navSectionsV2(t, { ...STUDENT, latexArea: 'member' });
-        expect(items(s, 'projects')).not.toContain('/projects/latex');
-        expect(ids(s)).toEqual(['projects', 'workspaces', 'llm', 'dyndns']);
     });
 
     it('has the TLS certificates beside the zones, the administration only with a rule', () => {
@@ -75,21 +71,18 @@ describe('navSectionsV2', () => {
 });
 
 describe('legacyRedirect', () => {
-    it('sends the old project lists to the filters, with their query', () => {
-        expect(legacyRedirect('/cloud/projects', '?project=p1')).toBe('/projects/cloud?project=p1');
-        expect(legacyRedirect('/cloud')).toBe('/projects/cloud');
-        expect(legacyRedirect('/workspaces/projects')).toBe('/projects/workspaces');
-        expect(legacyRedirect('/llm/projects', 'project=x')).toBe('/projects/llm?project=x');
-    });
+    it.each([
+        ['/projects/cloud', '', '/cloud/projects'],
+        ['/projects/workspaces', '?project=p_1', '/workspaces/projects?project=p_1'],
+        ['/projects/llm', '', '/llm/projects'],
+        ['/projects/all', '?project=p_1', '/?project=p_1'],
+        ['/projects/offers', '', '/'],
+        ['/projects/latex', '', '/latex/access'],
+        ['/latex/projects', '?project=p_9', '/?project=p_9'],
+        ['/budgets', '', '/admin/budgets'],
+    ])('%s%s -> %s', (p, q, to) => expect(legacyRedirect(p, q)).toBe(to));
 
-    it('sends the LaTeX lists to "Meine Ressourcen", a link naming a project to "Alle"', () => {
-        for (const p of ['/latex', '/latex/', '/latex/projects', '/projects/latex', '/projects/latex/']) {
-            expect(legacyRedirect(p), p).toBe('/projects/offers');
-        }
-        expect(legacyRedirect('/latex/projects', '?project=p1')).toBe('/projects/all?project=p1');
-        expect(legacyRedirect('/projects/latex', 'project=p1')).toBe('/projects/all?project=p1');
-        expect(legacyRedirect('/latexfoo')).toBeNull();
-    });
+    it.each(['/cloud/projects', '/workspaces/projects', '/llm/projects', '/latex/access', '/latex', '/projects/start', '/projects'])('%s stays', (p) => expect(legacyRedirect(p, '')).toBeNull());
 
     it('moves budgets, groups, fleets and models below /admin, with what is below them', () => {
         expect(legacyRedirect('/budgets')).toBe('/admin/budgets');
@@ -103,7 +96,7 @@ describe('legacyRedirect', () => {
     });
 
     it('leaves everything else where it is', () => {
-        for (const p of ['/', '/projects', '/projects/start', '/cloud/tokens', '/cloud/api-doc', '/workspaces/servers', '/workspaces/jobs/1', '/llm/keys', '/dyndns/zones', '/budgetsx', '/admin/budgets']) {
+        for (const p of ['/', '/cloud/tokens', '/cloud/api-doc', '/workspaces/servers', '/workspaces/jobs/1', '/llm/keys', '/dyndns/zones', '/budgetsx', '/admin/budgets']) {
             expect(legacyRedirect(p), p).toBeNull();
         }
     });
