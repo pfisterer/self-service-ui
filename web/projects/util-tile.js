@@ -1,4 +1,4 @@
-// The decisions behind the unified project tile of the new layout (gate ui-v2), as plain functions so they can be tested without rendering: which kind a tile speaks for, its two visible actions and the rest in its "Mehr" menu, the one chip it may carry, and its at most three bars.
+// The decisions behind the unified project tile, as plain functions so they can be tested without rendering: which kind a tile speaks for, its two visible actions and the rest in its "Mehr" menu, the one chip it may carry, and its at most three bars.
 
 import { USAGE_HIGH, UNLIMITED_QUOTA, isAvailability, resourcesOfKinds } from './util-project.jsx';
 

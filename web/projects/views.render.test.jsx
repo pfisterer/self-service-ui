@@ -462,11 +462,10 @@ describe('the cloud project views render', () => {
     });
 });
 
-// The new layout (gate ui-v2): the same views with the unified tiles, the side panel, the budget sections and "Meine Ressourcen".
+// The views with the unified tiles, the side panel, the budget sections and "Meine Ressourcen".
 describe('the new layout renders', () => {
 
-    it('AreaProjects shows the new list under ui-v2', async () => {
-        globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, uiV2: true, refresh: () => {} };
+    it('AreaProjects shows the list with tiles', async () => {
         renderView(<AreaProjects area="cloud" />);
         expect(await screen.findByText(i18n.t('projects.v2.viewCards'))).toBeDefined();
     });
@@ -508,7 +507,6 @@ describe('the new layout renders', () => {
     });
 
     it('My Budgets shows the sections and the table with bars', async () => {
-        globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, uiV2: true, refresh: () => {} };
         renderView(<MyBudgetsView />);
         const tree = () => within(screen.getByRole('tree'));
         await screen.findAllByText('Mannheim');

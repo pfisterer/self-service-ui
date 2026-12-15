@@ -36,7 +36,7 @@ export const SHOTS = [
         },
     },
     // projekte-und-budgets: one's budgets and projects.
-    { name: 'budgets', path: '/budgets' },
+    { name: 'budgets', path: '/admin/budgets' },
     { name: 'cloud-projekte', path: '/cloud/projects' },
     // sprachmodelle: the API keys.
     { name: 'llm-schluessel', path: '/llm/keys' },
@@ -128,11 +128,11 @@ export const README_SHOTS = [
         },
     },
     {
-        name: '04-delegate', lang: 'en', viewport: README_VIEW, path: '/budgets', fixtures: README_CLOUD, clip: '.mantine-Modal-content',
+        name: '04-delegate', lang: 'en', viewport: README_VIEW, path: '/admin/budgets', fixtures: README_CLOUD, clip: '.mantine-Modal-content',
         act: subBudget,
     },
     {
-        name: '06-auto-approve', lang: 'en', viewport: { width: 1280, height: 1500 }, path: '/budgets', fixtures: README_CLOUD, clip: '.mantine-Modal-content',
+        name: '06-auto-approve', lang: 'en', viewport: { width: 1280, height: 1500 }, path: '/admin/budgets', fixtures: README_CLOUD, clip: '.mantine-Modal-content',
         act: async (page) => {
             await subBudget(page);
             await page.getByRole('tab', { name: 'Auto-Approve' }).click();
@@ -141,15 +141,15 @@ export const README_SHOTS = [
         },
     },
     {
-        name: '05-approve-impact', lang: 'en', viewport: README_VIEW, path: '/budgets', fixtures: README_CLOUD, clip: '.mantine-Modal-content',
+        name: '05-approve-impact', lang: 'en', viewport: README_VIEW, path: '/admin/budgets', fixtures: README_CLOUD, clip: '.mantine-Modal-content',
         act: async (page) => {
             await page.getByText('Chatbot Projektarbeit').first().waitFor();
             await page.getByRole('button', { name: 'Decide' }).first().click();
             await page.locator('.mantine-Modal-content').waitFor();
         },
     },
-    { name: '08-root-admin', lang: 'en', viewport: README_VIEW, path: '/budgets/admin/sync', fixtures: README_ROOT },
-    { name: '03-budget-tree', lang: 'en', viewport: README_VIEW, path: '/budgets' },
+    { name: '08-root-admin', lang: 'en', viewport: README_VIEW, path: '/admin/budgets/admin/sync', fixtures: README_ROOT },
+    { name: '03-budget-tree', lang: 'en', viewport: README_VIEW, path: '/admin/budgets' },
     { name: '09-dns-zones', lang: 'en', viewport: README_VIEW, path: '/dyndns/zones/zone/wi24a.lehre.dhbw.cloud', fixtures: README_ZONES },
     {
         name: '10-subzones', lang: 'en', viewport: README_VIEW, path: OWN_ZONE, fixtures: README_ZONES, clip: '.mantine-Modal-content',
@@ -164,7 +164,7 @@ export const README_SHOTS = [
     { name: '13-zone-dyndns', lang: 'en', viewport: README_VIEW, path: OWN_ZONE, fixtures: README_ZONES, act: tab('Dynamic DNS') },
     { name: '14-zone-tls', lang: 'en', viewport: README_VIEW, path: OWN_ZONE, fixtures: README_ZONES, act: tab('TLS Certificates') },
     {
-        name: '17-groups', lang: 'en', viewport: README_VIEW, path: '/groups', groups: true,
+        name: '17-groups', lang: 'en', viewport: README_VIEW, path: '/admin/groups', groups: true,
         act: async (page) => {
             const row = (text) => page.getByRole('treeitem').filter({ has: page.getByText(text, { exact: true }) }).first();
             await row('lokal').waitFor();

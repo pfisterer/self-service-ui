@@ -31,10 +31,10 @@ export function Home() {
     const acmeServer = window.appconfig?.acmeServer || 'https://certificates.dhbw.cloud';
     const acmeHost = acmeServer.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const { me: llmMe, hasAccess, isAdmin } = useLlmMe();
-    const { offered, uiV2, ready } = useCloudStatus();
-    // The new layout: whoever has a project gets all of them and "Meine Ressourcen" instead of the service cards (same key as MyProjectsView, so the list is fetched once).
+    const { offered } = useCloudStatus();
+    // Whoever has a project gets all of them and "Meine Ressourcen" instead of the service cards (same key as MyProjectsView, so the list is fetched once).
     const nodesApi = useNodesApi();
-    const withProjectList = uiV2 && cloudProjectsEnabled;
+    const withProjectList = cloudProjectsEnabled;
     const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => nodesApi.listMine(), enabled: !!nodesApi && withProjectList });
     const hasProjects = withProjectList && (mine.data?.items?.length ?? 0) > 0;
     // Like the menu: with LLM tokens, or with a budget in reach to get some.
@@ -79,9 +79,8 @@ export function Home() {
         },
     ].filter(Boolean);
 
-    // Until the gate is known uiV2 is false only because nothing has been asked yet, and until the list is there it is not known who has projects: show nothing that could give way to something else (the classic cards to the projects), so the start page does not jump.
-    if (cloudProjectsEnabled && !ready) return <Loading />;
     if (hasProjects) return <StartProjects />;
+    // Until the list is there it is not known who has projects: show nothing that could give way to the project list, so the start page does not jump.
     if (withProjectList && mine.isPending) return <Loading />;
 
     const page = (

@@ -11,7 +11,7 @@ import { projectKeys } from '/projects/query-keys.js';
 
 vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), cloudProjectsEnabled: true, llmEnabled: true, overleafUrl: 'https://overleaf.example.org' }));
 vi.mock('/projects/cloud-status.jsx', () => ({
-    useCloudStatus: () => globalThis.__cloudStatus ?? { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], uiV2: false, ready: true, refresh: () => {} },
+    useCloudStatus: () => globalThis.__cloudStatus ?? { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], ready: true, refresh: () => {} },
     CloudStatusProvider: ({ children }) => children,
 }));
 vi.mock('/projects/token-labels.jsx', () => ({
@@ -33,6 +33,8 @@ const BUDGET = { id: 'b_kurs', kind: 'budget', status: 'approved', limit: { 'lat
 const api = ({ resources = [CORES, COMPILE, AI], eligible = [] } = {}) => ({
     getConfig: async () => ({ resources, roles: [] }),
     listEligibleForMe: async () => ({ items: eligible, total: eligible.length }),
+    // No project, so the start page shows the service cards.
+    listMine: async () => ({ items: [], total: 0 }),
 });
 
 afterEach(() => { cleanup(); delete globalThis.__nodesApi; delete globalThis.__cloudStatus; delete globalThis.__gpuApi; });
@@ -52,7 +54,7 @@ describe('Home (LaTeX)', () => {
         const { client } = renderView(<Home />);
         await waitFor(() => expect(client.getQueryState(projectKeys.config())?.status).toBe('success'));
         await waitFor(() => expect(screen.getByText(i18n.t('home.services.projects.title'))).toBeTruthy());
-        expect(screen.queryByText(i18n.t('home.services.latex.title'))).toBeNull();
+        expect(screen.queryByText(i18n.t('home.services.latex.lead'))).toBeNull();
         expect(screen.queryByRole('link', { name: i18n.t('projects.overleafAccess.open') })).toBeNull();
     });
 
@@ -61,13 +63,12 @@ describe('Home (LaTeX)', () => {
         const { client } = renderView(<Home />);
         await waitFor(() => expect(client.getQueryState(projectKeys.config())?.status).toBe('success'));
         expect(screen.getByText(i18n.t('home.services.projects.title'))).toBeTruthy();
-        expect(screen.queryByText(i18n.t('home.services.latex.title'))).toBeNull();
+        expect(screen.queryByText(i18n.t('home.services.latex.lead'))).toBeNull();
     });
 });
 
-// The start page of the new layout (ui-v2): all projects and "Meine Ressourcen" for whoever has a project, the service cards for whoever has none.
-describe('Home (ui-v2)', () => {
-    const v2 = () => { globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], uiV2: true, ready: true, refresh: () => {} }; };
+// The start page: all projects and "Meine Ressourcen" for whoever has a project, the service cards for whoever has none.
+describe('Home (projects)', () => {
     const withProjects = (items) => { globalThis.__nodesApi = { ...fakeNodesApi(), ...(items && { listMine: async () => ({ items, total: items.length }) }) }; };
     const renderAt = (path) => {
         const memory = memoryLocation({ path, record: true });
@@ -76,7 +77,6 @@ describe('Home (ui-v2)', () => {
     const own = async () => (await fakeNodesApi().listMine()).items;
 
     it('with projects: all projects and Meine Ressourcen, no service cards', async () => {
-        v2();
         withProjects(await own());
         renderAt('/');
         expect(await screen.findByText(i18n.t('projects.v2.heading_all'))).toBeTruthy();
@@ -86,7 +86,6 @@ describe('Home (ui-v2)', () => {
     });
 
     it('without projects: the service cards and Meine Ressourcen', async () => {
-        v2();
         withProjects([]);
         renderAt('/');
         expect(await screen.findByText(i18n.t('home.services.projects.title'))).toBeTruthy();
@@ -95,7 +94,6 @@ describe('Home (ui-v2)', () => {
     });
 
     it('/?project=p_1 opens the side panel of the project', async () => {
-        v2();
         withProjects(await own());
         renderAt('/?project=p_1');
         expect(await screen.findByRole('dialog')).toBeTruthy();
@@ -103,7 +101,6 @@ describe('Home (ui-v2)', () => {
     });
 
     it('starting a workspace from a tile leads to /workspaces/servers/start?project=', async () => {
-        v2();
         // A project of kind workspaces: its resource is one the catalogue puts in that area.
         const node = { ...(await own()).find(n => n.name === 'Mein Projekt'), limit: { 'ws-cpu': 2 }, pending: null, allocations: [] };
         withProjects([node]);
@@ -115,21 +112,18 @@ describe('Home (ui-v2)', () => {
         expect(memory.history.at(-1)).toMatch(/^\/workspaces\/servers\/start\?project=mein-projekt$/);
     });
 
-    it('before the gate is known: only the loader, no service cards', async () => {
-        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], uiV2: false, ready: false, refresh: () => {} };
-        withProjects(await own());
+    it('while the project list loads: only the loader, no service cards that would give way to it', async () => {
+        globalThis.__nodesApi = { ...fakeNodesApi(), listMine: () => new Promise(() => {}) };
         renderAt('/');
         await new Promise(r => setTimeout(r, 50));
         expect(screen.queryByText(i18n.t('home.services.projects.title'))).toBeNull();
         expect(screen.queryByText(i18n.t('home.hero.title'))).toBeNull();
     });
 
-    it('classic (uiV2 off): the service cards only, no project list', async () => {
+    it('does not wait for the cloud status: with it still pending the projects show', async () => {
+        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], ready: false, refresh: () => {} };
         withProjects(await own());
-        const { client } = renderAt('/');
-        expect(await screen.findByText(i18n.t('home.services.projects.title'))).toBeTruthy();
-        expect(client.getQueryData(projectKeys.mine())).toBeUndefined();
-        expect(screen.queryByText(i18n.t('projects.v2.heading_all'))).toBeNull();
-        expect(screen.queryByText(i18n.t('projects.v2.offers.title'))).toBeNull();
+        renderAt('/');
+        expect(await screen.findByText(i18n.t('projects.v2.heading_all'))).toBeTruthy();
     });
 });

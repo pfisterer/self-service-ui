@@ -141,7 +141,7 @@ const DEFAULTS = {
     'llm GET /v1/keys': page([]),
     'llm GET /v1/models/usable': USABLE_MODELS,
     'llm GET /v1/workspaces/projects/ml-grundlagen-wi24/credentials': page([]),
-    'projects GET /v1/config': { features: { 'ui-v2': true }, resources: RESOURCES, providers: ['aiaas'], roles: ['member'], provisioningEnabled: true, retirement: { delete: 'after-grace', deleteGraceDays: 30, aiaasDeleteGraceDays: 30, chargeReleased: true } },
+    'projects GET /v1/config': { resources: RESOURCES, providers: ['aiaas'], roles: ['member'], provisioningEnabled: true, retirement: { delete: 'after-grace', deleteGraceDays: 30, aiaasDeleteGraceDays: 30, chargeReleased: true } },
     'projects GET /config.json': {},
     'projects GET /v1/act-as': { actor: ME, may_act_as: false, effective_tokens: [`user:${ME}`] },
     // The personal LLM project: none, and nothing to offer, so the views show no line about it.

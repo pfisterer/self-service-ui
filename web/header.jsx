@@ -225,7 +225,7 @@ export function Header() {
                         {/* Right before the account it acts for: one click to act
                             on behalf of somebody, and back (admins only). */}
                         {user && <ActAsButton />}
-                        {/* The bell sits in this one header, which both layouts share (classic and ui-v2 differ in their navigation only). */}
+                        {/* The bell sits in this one header, on every page. */}
                         {bellEnabled({ enabled: notificationsEnabled, user, actingAs: actingAsAtLoad }) && <NotificationBell person={user.profile?.email} />}
                         {user ? (
                             <Menu trigger="hover" openDelay={100} closeDelay={200}>

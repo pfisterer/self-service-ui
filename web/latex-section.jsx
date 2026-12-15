@@ -4,7 +4,7 @@ import { Container, Loader, Stack, Title } from '@mantine/core';
 import { useOverleafAccess } from '/latex-area.jsx';
 import { LatexOfferCard } from '/projects/view-offers.jsx';
 
-// LatexSection (/latex, new layout only): the service LaTeX has one page, the access to Overleaf (/latex/access). LaTeX is no project kind, so there is no project list; every other address below /latex goes to the access.
+// LatexSection (/latex): the service LaTeX has one page, the access to Overleaf (/latex/access). LaTeX is no project kind, so there is no project list; every other address below /latex goes to the access.
 export function LatexSection() {
     return (
         <Switch>

@@ -9,7 +9,7 @@ import { GpuManagement } from '/gpu/gpu-routes.jsx';
 import { LlmManagement } from '/llm/llm-routes.jsx';
 import { DnsAdministration } from '/dyndns/dyndns-routes.jsx';
 
-// AdminSection (/admin, new layout only): "Verwaltung", what few people need, under one entry. The pages are the sections they always were, mounted below /admin (their routes are relative): the budgets with the root admin (/admin/budgets, /admin/budgets/admin), the groups, and of the AI service's sections the fleets and the models (/admin/workspaces/gpus, /admin/llm/fleet, /admin/llm/models), and the DNS zones' administration (/admin/dns/administration). Who may open what is still each section's decision, as before.
+// AdminSection (/admin): "Verwaltung", what few people need, under one entry. The pages are the sections they always were, mounted below /admin (their routes are relative): the budgets with the root admin (/admin/budgets, /admin/budgets/admin), the groups, and of the AI service's sections the fleets and the models (/admin/workspaces/gpus, /admin/llm/fleet, /admin/llm/models), and the DNS zones' administration (/admin/dns/administration). Who may open what is still each section's decision, as before.
 export function AdminSection() {
     return (
         <Switch>

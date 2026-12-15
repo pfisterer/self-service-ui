@@ -10,18 +10,18 @@ describe('linkTarget', () => {
         expect(linkTarget({ params: p('project=p_1'), mine, resources: RES, sections: { cloud: true } })).toBe('/cloud/projects?project=p_1');
         expect(linkTarget({ params: p('project=p_1'), mine, resources: RES, sections: { workspaces: true } })).toBe('/workspaces/projects?project=p_1');
     });
-    it('opens a LaTeX project from before under "Alle" in the new layout, else in Budgets', () => {
+    it('opens a LaTeX project from before on the start page, else in Budgets', () => {
         const res = [...RES, { id: 'latex-compile-seconds', area: 'latex', kind: 'rate' }];
         const mine = [{ id: 'p_3', limit: { 'latex-compile-seconds': 180 } }];
         expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true, all: true } })).toBe('/?project=p_3');
-        expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true } })).toBe('/budgets/p_3');
+        expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true } })).toBe('/admin/budgets/p_3');
         // A project that is cloud and LaTeX opens in the cloud list.
         expect(linkTarget({ params: p('project=p_4'), mine: [{ id: 'p_4', limit: { cores: 2, 'latex-compile-seconds': 180 } }], resources: res, sections: { cloud: true, all: true } })).toBe('/cloud/projects?project=p_4');
     });
     it('opens every other node in Budgets', () => {
-        expect(linkTarget({ params: p('project=p_2'), mine: [], sections: { cloud: true } })).toBe('/budgets/p_2');
-        expect(linkTarget({ params: p('budget=b_1') })).toBe('/budgets/b_1');
-        expect(linkTarget({ params: p('node=a_1') })).toBe('/budgets/a_1');
+        expect(linkTarget({ params: p('project=p_2'), mine: [], sections: { cloud: true } })).toBe('/admin/budgets/p_2');
+        expect(linkTarget({ params: p('budget=b_1') })).toBe('/admin/budgets/b_1');
+        expect(linkTarget({ params: p('node=a_1') })).toBe('/admin/budgets/a_1');
         expect(linkTarget({ params: p('') })).toBe('/');
     });
 });

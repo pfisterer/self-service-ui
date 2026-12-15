@@ -22,7 +22,7 @@ import {
 } from './util-project.jsx';
 import { LIMITS_TAB, listBars, panelActions, rowButtons, tileActions, tileBars, tileFlag, tileHasDetails, tileKind } from './util-tile.js';
 
-// The unified project tile of the new layout (gate ui-v2) and what belongs to it: the list row, the "Mehr" menu and the side panel. One shape for every kind: the kind, a chip only where something differs, the name (opening the side panel), the purpose in two lines, at most three bars, one line of facts, and two buttons plus "Details" (the side panel; "Mehr" is only there). The decisions are in util-tile.js.
+// The unified project tile and what belongs to it: the list row, the "Mehr" menu and the side panel. One shape for every kind: the kind, a chip only where something differs, the name (opening the side panel), the purpose in two lines, at most three bars, one line of facts, and two buttons plus "Details" (the side panel; "Mehr" is only there). The decisions are in util-tile.js.
 
 export const PANEL_TABS = ['overview', 'allocations', 'members', 'usage', 'history'];
 

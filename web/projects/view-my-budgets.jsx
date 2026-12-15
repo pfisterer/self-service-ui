@@ -21,12 +21,12 @@ import { BudgetFormModal } from './modal-budget-form.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { AllocationModal } from './modal-allocation.jsx';
 import { useEndAllocation } from './component-allocations.jsx';
-import { NodeInspectModal, TAB_USAGE } from './modal-inspect.jsx';
+import { NodeInspectModal } from './modal-inspect.jsx';
 import { useNodeDialog } from './use-node-dialog.jsx';
 import { useProjectConfig } from './projects.jsx';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useRouter } from 'wouter';
-import { childrenById, COLOR, formatError, getAuthUserEmail, holdsProject, isAllocation, isBudget, projectActions, requestedBy, requestTypes, requestType } from './util-project.jsx';
+import { childrenById, COLOR, formatError, getAuthUserEmail, holdsProject, isAllocation, isBudget, requestedBy, requestTypes, requestType } from './util-project.jsx';
 import { linkedBudgetId, linkedPaths } from './project-link.js';
 import { NodeStatusBadge } from './component-common.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
@@ -116,8 +116,7 @@ export function MyBudgetsView({ params }) {
     // see the whole organization).
     const dlg = useNodeDialog();
     const [budgetForm, setBudgetForm] = useState(null); // { mode, parent?, node? } | null
-    // The new layout (gate ui-v2): a project of the table opens in the side panel ({ node, tab }).
-    const uiV2 = cloudStatus.uiV2;
+    // A project of the table opens in the side panel ({ node, tab }).
     const [panel, setPanel] = useState(null);
     // A project from a budget's table is its allocation's copy, without its history: the panel gets the project as it is stored, as the dialogs do.
     const openPanel = (node, tab = 'overview') => (node?.kind === 'project' && !node.history
@@ -392,9 +391,9 @@ export function MyBudgetsView({ params }) {
         navigate(`/${encodeURIComponent(node.id)}`, { replace: true });
     };
 
-    // New layout: a link to a project (from a mail, /projects?project=… for somebody who sees it through a budget) opens the project in its side panel over the budget paying for it, selected in the tree, instead of showing the project in place of a budget. linkedBudgetId prefers a budget the viewer manages.
+    // A link to a project (from a mail, /projects?project=… for somebody who sees it through a budget) opens the project in its side panel over the budget paying for it, selected in the tree, instead of showing the project in place of a budget. linkedBudgetId prefers a budget the viewer manages.
     useEffect(() => {
-        if (!uiV2 || linked?.kind !== 'project') return;
+        if (linked?.kind !== 'project') return;
         const project = linked;
         const budgetId = linkedBudgetId(project, rootBudgets.map(b => b.id));
         // Panel and budget together, once the budget is known; a budget the viewer may not fetch leaves the project where it is, with its panel open.
@@ -404,7 +403,7 @@ export function MyBudgetsView({ params }) {
         });
         // select and api are new every render; the link is what matters.
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [uiV2, linked?.id]);
+    }, [linked?.id]);
 
     const handleDelete = async (node) => {
         // Like deleting a project for good: it cannot be undone, so the name
@@ -446,8 +445,8 @@ export function MyBudgetsView({ params }) {
             return endAllocation(node, { holder: holdsProject(node.project, userEmail), resources: config?.resources, atEnd: action === 'allocation-end-alone' })
                 .then(ok => ok && refresh());
         }
-        // In the new layout a project's details are its side panel, not a dialog (a budget's stay the dialog).
-        if (uiV2 && action === 'details' && node?.kind === 'project') return openPanel(node, panelTab(tab));
+        // A project's details are its side panel, not a dialog (a budget's stay the dialog).
+        if (action === 'details' && node?.kind === 'project') return openPanel(node, panelTab(tab));
         // A project from a budget's table comes as its allocation's copy, without its history: the dialogs get the project as it is stored.
         if (node?.kind === 'project' && !node.history && ['change', 'details', 'release', 'delete-for-good'].includes(action)) {
             return api.getNode(node.id).catch(() => node).then(full => dlg.open(action, full ?? node, tab));
@@ -681,7 +680,7 @@ export function MyBudgetsView({ params }) {
                         )}
                         {selected && (isBudget(selected) ? (
                             <Stack>
-                                <BudgetCard node={selected} resources={resources} v2={uiV2}
+                                <BudgetCard node={selected} resources={resources} v2
                                     link={linkTo(selected)}
                                     onAction={handleAction}
                                     manageable={!selected.request_only} />
@@ -690,13 +689,10 @@ export function MyBudgetsView({ params }) {
                                     to show. Keyed by budget so its filters reset
                                     when another budget is picked. */}
                                 {!selected.request_only && (
-                                    <BudgetProjectsTable key={selected.id} budget={selected} resources={resources} v2={uiV2}
+                                    <BudgetProjectsTable key={selected.id} budget={selected} resources={resources} v2
                                         onAction={handleAction}
-                                        // A row opens the project's one dialog, as its
-                                        // Edit or Details button does.
-                                        // A row opens its project on what it consumes: the table shows only the summary of it.
-                                        onOpen={(node, tab) => (uiV2 ? openPanel(node, tab)
-                                            : handleAction(projectActions(node, { manager: true }).change ? 'change' : 'details', node, TAB_USAGE))} />
+                                        // A row opens its project in the side panel.
+                                        onOpen={(node, tab) => openPanel(node, tab)} />
                                 )}
                             </Stack>
                         ) : (
@@ -711,12 +707,10 @@ export function MyBudgetsView({ params }) {
             )}
 
 
-            {uiV2 && (
-                <ProjectPanel node={panel?.node ?? null} tab={panel?.tab ?? 'overview'}
-                    ctx={{ resources, filter: 'all', perspective: 'manager', managedIds, isRoot: cloudStatus.isRoot }}
-                    onTab={(tab) => setPanel(p => (p ? { ...p, tab } : p))} onClose={() => setPanel(null)}
-                    onAction={handleAction} onOpen={(node, tab) => openPanel(node, tab || 'overview')} />
-            )}
+            <ProjectPanel node={panel?.node ?? null} tab={panel?.tab ?? 'overview'}
+                ctx={{ resources, filter: 'all', perspective: 'manager', managedIds, isRoot: cloudStatus.isRoot }}
+                onTab={(tab) => setPanel(p => (p ? { ...p, tab } : p))} onClose={() => setPanel(null)}
+                onAction={handleAction} onOpen={(node, tab) => openPanel(node, tab || 'overview')} />
 
             {/* ── Dialogs (one instance per view) ────────────────────────── */}
             {/* Keyed like every other dialog here, and for a sharper reason: this

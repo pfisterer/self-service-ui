@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { legacyRedirect, navSectionsV2 } from './nav-v2.js';
+import * as mod from './nav-v2.js';
+import { navSectionsV2 } from './nav-v2.js';
 
 const t = (key) => key;
 const ids = (sections) => sections.map(s => s.id);
@@ -70,34 +71,9 @@ describe('navSectionsV2', () => {
     });
 });
 
-describe('legacyRedirect', () => {
-    it.each([
-        ['/projects/cloud', '', '/cloud/projects'],
-        ['/projects/workspaces', '?project=p_1', '/workspaces/projects?project=p_1'],
-        ['/projects/llm', '', '/llm/projects'],
-        ['/projects/all', '?project=p_1', '/?project=p_1'],
-        ['/projects/offers', '', '/'],
-        ['/projects/latex', '', '/latex/access'],
-        ['/latex/projects', '?project=p_9', '/?project=p_9'],
-        ['/budgets', '', '/admin/budgets'],
-    ])('%s%s -> %s', (p, q, to) => expect(legacyRedirect(p, q)).toBe(to));
-
-    it.each(['/cloud/projects', '/workspaces/projects', '/llm/projects', '/latex/access', '/latex', '/projects/start', '/projects'])('%s stays', (p) => expect(legacyRedirect(p, '')).toBeNull());
-
-    it('moves budgets, groups, fleets and models below /admin, with what is below them', () => {
-        expect(legacyRedirect('/budgets')).toBe('/admin/budgets');
-        expect(legacyRedirect('/budgets/b_1')).toBe('/admin/budgets/b_1');
-        expect(legacyRedirect('/budgets/admin/users')).toBe('/admin/budgets/admin/users');
-        expect(legacyRedirect('/groups/g1')).toBe('/admin/groups/g1');
-        expect(legacyRedirect('/dyndns/administration/delegations')).toBe('/admin/dns/administration/delegations');
-        expect(legacyRedirect('/workspaces/gpus')).toBe('/admin/workspaces/gpus');
-        expect(legacyRedirect('/llm/fleet/nodes')).toBe('/admin/llm/fleet/nodes');
-        expect(legacyRedirect('/llm/models')).toBe('/admin/llm/models');
-    });
-
-    it('leaves everything else where it is', () => {
-        for (const p of ['/', '/cloud/tokens', '/cloud/api-doc', '/workspaces/servers', '/workspaces/jobs/1', '/llm/keys', '/dyndns/zones', '/budgetsx', '/admin/budgets']) {
-            expect(legacyRedirect(p), p).toBeNull();
-        }
+// The old addresses of the classic layout are gone for good: nothing sends them on any more.
+describe('no redirects of old addresses', () => {
+    it('exports no legacyRedirect', () => {
+        expect(mod.legacyRedirect).toBeUndefined();
     });
 });

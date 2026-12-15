@@ -9,7 +9,6 @@ import { ErrorBoundary } from '/helper/error-boundary.jsx';
 import { Loading } from '/helper/query-state.jsx';
 import { TokenLabelProvider } from './token-labels.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
-import { cloudProjectsEnabled } from '/features.js';
 
 import { MyProjectsView } from './view-my-projects.jsx';
 import { OffersView } from './view-offers.jsx';
@@ -96,7 +95,7 @@ export function MyResources() {
     return <div id="my-resources"><OffersView /></div>;
 }
 
-// StartProjects (start page of the new layout, for whoever has a project): all projects, and below them "Meine Ressourcen", the anchor ~/#my-resources the service pages link to.
+// StartProjects (start page, for whoever has a project): all projects, and below them "Meine Ressourcen", the anchor ~/#my-resources the service pages link to.
 export function StartProjects() {
     return (
         <ProjectsShell page="start">
@@ -108,22 +107,19 @@ export function StartProjects() {
     );
 }
 
-// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects). The new layout (gate ui-v2) shows the list with tiles and the side panel.
+// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects): tiles or a list with the side panel.
 export function AreaProjects({ area }) {
-    const { uiV2, ready } = useCloudStatus();
-    // Until the gate is known the list must not mount: it would start classic and flip to the new layout on the same instance, so ?project= would never open the side panel (its initial state is read once).
-    return <ProjectsShell page={`projects-${area}`}>{cloudProjectsEnabled && !ready ? <Loading /> : <MyProjectsView area={area} v2={uiV2} />}</ProjectsShell>;
+    return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} v2 /></ProjectsShell>;
 }
 
 // CloudSection (/cloud): the cloud projects, the API tokens of this API and its documentation.
 export function CloudSection() {
-    const { uiV2, ready } = useCloudStatus();
     const [matchTokens] = useRoute('/tokens');
     const [matchApiDoc] = useRoute('/api-doc');
     return (
         <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : 'projects'}>
             <Switch>
-                <Route path="/projects">{cloudProjectsEnabled && !ready ? <Loading /> : <MyProjectsView area="cloud" v2={uiV2} />}</Route>
+                <Route path="/projects"><MyProjectsView area="cloud" v2 /></Route>
                 <Route path="/tokens"><ApiTokens scope="projects" /></Route>
                 <Route path="/api-doc" component={CloudProjectsApiSwagger} />
                 <Route><Redirect to="/projects" replace /></Route>
@@ -154,27 +150,15 @@ export function BudgetsSection() {
 // ProjectsStart (/projects): the start page that gets somebody a project of an area
 // (/projects/start?for=…, linked from the other services), and the address of a single object (/projects?project=…, the links in notification mails), which ProjectLink sends on to where the viewer sees it.
 export function ProjectsStart() {
-    const { uiV2, ready } = useCloudStatus();
     const search = useSearch();
     const [matchKind, kindParams] = useRoute('/:kind');
-    if (uiV2) {
-        return (
-            <ProjectsShell page={matchKind ? kindParams.kind : 'start'}>
-                <Switch>
-                    <Route path="/start" component={StartView} />
-                    {/* /projects with a link's query (?project=…) finds the object; without one it is the start page, where all projects are. */}
-                    <Route path="/">{search ? <ProjectLink /> : <Redirect to="~/" replace />}</Route>
-                    <Route component={ProjectLink} />
-                </Switch>
-            </ProjectsShell>
-        );
-    }
     return (
-        <ProjectsShell page="start">
+        <ProjectsShell page={matchKind ? kindParams.kind : 'start'}>
             <Switch>
                 <Route path="/start" component={StartView} />
-                {/* Until the gate is known, uiV2 is false because nothing has been asked yet: a reload on a project page of the new layout (/projects/cloud, /projects/all, …) lands here first, and ProjectLink without a query would send it to the start page for good. So it waits; only a gate known to be off leaves the classic layout's catch-all to decide. */}
-                <Route>{ready ? <ProjectLink /> : <Loading />}</Route>
+                {/* /projects with a link's query (?project=…) finds the object; without one it is the start page, where all projects are. */}
+                <Route path="/">{search ? <ProjectLink /> : <Redirect to="~/" replace />}</Route>
+                <Route component={ProjectLink} />
             </Switch>
         </ProjectsShell>
     );
