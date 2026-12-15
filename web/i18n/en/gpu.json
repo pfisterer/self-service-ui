@@ -11,6 +11,8 @@
         "profile": "Kind",
         "state": "State",
         "none": "No active workspace.",
+        "filtered": "None of your workspaces of “{{project}}” are active.",
+        "showAll": "Show all",
         "default": "Default workspace",
         "ready": "ready",
         "starting": "starting",

@@ -27,6 +27,7 @@ import { useCloudStatus } from './cloud-status.jsx';
 import { useTranslation } from 'react-i18next';
 import { llmEnabled } from '/features.js';
 import { useGpuApi } from '/gpu/api-gpu.jsx';
+import { useAiAreasVisible } from '/ai-areas.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
@@ -74,6 +75,14 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
         queryFn: () => gpuApi.listProjects(false),
         enabled: llmEnabled && (area === 'workspaces' || area === 'all'),
         refetchInterval: (q) => ((q.state.data ?? []).some(p => p.image_build?.status === 'building') ? 10 * 1000 : false),
+    });
+    // The viewer's own running workspaces, to say on a project's tile how many run (the AI service answers 403 to anyone who is no member, so only members ask); followed every 30 s.
+    const { workspaces: workspacesArea } = useAiAreasVisible();
+    const servers = useQuery({
+        queryKey: gpuKeys.servers(),
+        queryFn: () => gpuApi.listServers(),
+        enabled: llmEnabled && (area === 'workspaces' || area === 'all') && workspacesArea === 'member',
+        refetchInterval: 30 * 1000,
     });
     const envBuildOf = (node) => {
         const p = (workspaceProjects.data ?? []).find(x => x.tree_node === node.id);
@@ -160,9 +169,16 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
     ];
     // What a tile of the new layout needs of a project.
     const slugOf = (node) => (workspaceProjects.data ?? []).find(x => x.tree_node === node.id)?.slug;
+    // The viewer's own running workspaces of a project, with the way to them (the active workspaces filtered by the project); null where none runs.
+    const activeOf = (node) => {
+        const slug = slugOf(node);
+        const count = slug ? (servers.data ?? []).filter(s => s.project === slug).length : 0;
+        return count > 0 ? { count, href: `/workspaces/servers?project=${encodeURIComponent(slug)}` } : null;
+    };
     const tileCtx = (node) => ({
         // allResources: what the page's filter leaves out still counts for actions that are about another kind ("Modelle und Grenzen" on a cloud project that also has LLM resources).
         resources: areaResources, allResources: resources, filter: area, perspective: memberOnly(node) ? 'member' : 'owner', start: startOf(node), envBuild: envBuildOf(node),
+        active: activeOf(node),
         jobsHref: jobsOf(node) && slugOf(node) ? `/workspaces/jobs?project=${encodeURIComponent(slugOf(node))}` : null,
         managedIds, isRoot: cloudStatus.isRoot,
     });

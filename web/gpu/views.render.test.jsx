@@ -4,6 +4,7 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { renderView } from '/test/render-harness.jsx';
+import i18n from '/i18n/index.js';
 
 // Does each GPU view render at all, with data in it? Same question as llm/views.render.test.jsx.
 
@@ -128,6 +129,44 @@ function expectNoRenderFailure() {
 }
 
 describe('the GPU views render', () => {
+    describe('Servers by project', () => {
+        const MINE = [
+            { name: 'ml', project: 'wwi23seb-ml', ready: true, url: 'https://j/ml/', profile: 'cpu' },
+            { name: 'st', project: 'statistik', ready: true, url: 'https://j/st/', profile: 'cpu' },
+        ];
+        afterEach(() => window.history.replaceState(null, '', '/'));
+
+        it('Servers filtered by ?project= show only that project and offer "alle anzeigen"', async () => {
+            globalThis.__gpuApi.listServers = async () => MINE;
+            window.history.replaceState(null, '', '/servers?project=wwi23seb-ml');
+            renderView(<GpuServers />);
+            expect(await screen.findByRole('link', { name: 'Machine Learning WWI23SEB' })).toBeTruthy();
+            expect(screen.queryByText('Statistik')).toBeNull();
+            const all = screen.getByRole('link', { name: i18n.t('gpu.servers.showAll') });
+            expect(all.getAttribute('href')).toMatch(/\/servers$/);
+            expectNoRenderFailure();
+        });
+
+        it('Servers with ?project= without a matching server show an empty list with a hint, no error', async () => {
+            globalThis.__gpuApi.listServers = async () => MINE;
+            window.history.replaceState(null, '', '/servers?project=gibt-es-nicht');
+            renderView(<GpuServers />);
+            expect(await screen.findByText(i18n.t('gpu.servers.filtered', { project: 'gibt-es-nicht' }))).toBeTruthy();
+            expect(screen.getByRole('link', { name: i18n.t('gpu.servers.showAll') })).toBeTruthy();
+            expectNoRenderFailure();
+        });
+
+        it('Servers link the project name to the project in the project list, where its node is known', async () => {
+            globalThis.__gpuApi.listServers = async () => MINE;
+            renderView(<GpuServers />);
+            const link = await screen.findByRole('link', { name: 'Machine Learning WWI23SEB' });
+            expect(link.getAttribute('href')).toMatch(/\/workspaces\/projects\?project=p_ml$/);
+            // No tree_node known for "Statistik": the plain name.
+            expect(await screen.findByText('Statistik')).toBeTruthy();
+            expect(screen.queryByRole('link', { name: 'Statistik' })).toBeNull();
+        });
+    });
+
     it('Servers lists the servers', async () => {
         renderView(<GpuServers />);
         expect(await screen.findByText('kurs-gpu')).toBeTruthy();

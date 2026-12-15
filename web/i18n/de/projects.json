@@ -1421,6 +1421,7 @@
         "members_other": "{{count}} Mitglieder",
         "othersMembers_one": "eigener Zugang und 1 weiteres Mitglied",
         "othersMembers_other": "eigener Zugang und {{count}} weitere",
+        "activeOwn": "{{count}} eigene aktiv",
         "openPanel": "{{name}} öffnen",
         "nothingYet": "Noch keine Ressourcen",
         "col": {

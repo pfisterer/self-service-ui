@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge, Button, Container, Group, Paper, Stack, Table, Text, Title, Tooltip } from '@mantine/core';
-import { Link } from 'wouter';
+import { Anchor, Badge, Button, Container, Group, Paper, Stack, Table, Text, Title, Tooltip } from '@mantine/core';
+import { Link, useSearch } from 'wouter';
 import { ArrowRight, Play, Square } from 'lucide-react';
 import { LoadError, Loading, useApiMutation } from '/helper/query-state.jsx';
 import { useConfirm } from '/providers/confirm.jsx';
@@ -20,6 +20,11 @@ export function GpuServers() {
     const servers = useQuery({ queryKey: gpuKeys.servers(), queryFn: () => api.listServers(), refetchInterval: 10000 });
     // The names of the person's projects, so a server shows its project instead of the generated server name.
     const options = useQuery({ queryKey: gpuKeys.startOptions(), queryFn: () => api.startOptions() });
+    // The person's workspace projects, for the way from a server to its project (the start options carry no project node).
+    const projects = useQuery({ queryKey: gpuKeys.projects(false), queryFn: () => api.listProjects(false) });
+    // ?project=<slug> narrows the list to one project (the link on a project's tile); the other servers stay one click away.
+    const only = new URLSearchParams(useSearch()).get('project') || '';
+    const projectNode = (slug) => projects.data?.find(p => p.slug === slug)?.tree_node || null;
     const projectName = (slug) => options.data?.projects?.find(p => p.slug === slug)?.name || slug;
     // The release times of the server, as the hub enforces them: the project's (budget and project, idle time with and without an open tab, upper bound), else the profile's from before; how long until its latest end (from its start, counted from the list's last refresh every 10 s), the time of day on hover. The countdown to the idle release itself is shown in JupyterLab, which knows the activity.
     const ends = (s) => {
@@ -56,7 +61,7 @@ export function GpuServers() {
     if (servers.isPending) return <Container size="lg" py="md"><Loading /></Container>;
     if (servers.isError) return <Container size="lg" py="md"><LoadError query={servers} /></Container>;
 
-    const list = servers.data ?? [];
+    const list = (servers.data ?? []).filter(s => !only || s.project === only);
     return (
         <Container size="lg" py="md">
             <Stack gap="lg">
@@ -70,6 +75,12 @@ export function GpuServers() {
                             {t('gpu.servers.startServer')}
                         </Button>
                     </Group>
+                    {only && (
+                        <Group gap="xs" mt="sm">
+                            <Badge variant="light" color="gray" style={{ textTransform: 'none' }}>{projectName(only)}</Badge>
+                            <Anchor component={Link} href="/servers" size="xs">{t('gpu.servers.showAll')}</Anchor>
+                        </Group>
+                    )}
                     <Table striped highlightOnHover mt="md">
                         <Table.Thead>
                             <Table.Tr>
@@ -81,12 +92,14 @@ export function GpuServers() {
                         </Table.Thead>
                         <Table.Tbody>
                             {list.length === 0 && (
-                                <Table.Tr><Table.Td colSpan={4}><Text size="sm" c="dimmed">{t('gpu.servers.none')}</Text></Table.Td></Table.Tr>
+                                <Table.Tr><Table.Td colSpan={4}><Text size="sm" c="dimmed">{only ? t('gpu.servers.filtered', { project: projectName(only) }) : t('gpu.servers.none')}</Text></Table.Td></Table.Tr>
                             )}
                             {list.map(s => (
                                 <Table.Tr key={s.name || '-'}>
                                     <Table.Td>
-                                        <Text size="sm" fw={500}>{s.project ? projectName(s.project) : s.name || t('gpu.servers.default')}</Text>
+                                        {s.project && projectNode(s.project)
+                                            ? <Anchor component={Link} href={`~/workspaces/projects?project=${encodeURIComponent(projectNode(s.project))}`} size="sm" fw={500}>{projectName(s.project)}</Anchor>
+                                            : <Text size="sm" fw={500}>{s.project ? projectName(s.project) : s.name || t('gpu.servers.default')}</Text>}
                                         {s.project && <Text size="xs" c="dimmed">{s.name}</Text>}
                                         {s.image && <Text size="xs" c="dimmed" ff="monospace">{s.image.split('/').pop()}</Text>}
                                     </Table.Td>

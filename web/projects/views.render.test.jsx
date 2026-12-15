@@ -61,6 +61,12 @@ vi.mock('/features.js', async (importOriginal) => {
     return mocked;
 });
 
+// The AI areas the viewer sees: the real decision unless a test sets globalThis.__areas.
+vi.mock('/ai-areas.jsx', async (importOriginal) => {
+    const actual = await importOriginal();
+    return { ...actual, useAiAreasVisible: () => globalThis.__areas ?? actual.useAiAreasVisible() };
+});
+
 const { MyBudgetsView } = await import('/projects/view-my-budgets.jsx');
 const { MyProjectsView } = await import('/projects/view-my-projects.jsx');
 const { RootAdminView } = await import('/projects/root-admin-view.jsx');
@@ -414,6 +420,40 @@ describe('the cloud project views render', () => {
             globalThis.__llmEnabled = undefined;
             globalThis.__gpuApi = undefined;
         }
+    });
+
+    describe('running workspaces on the tile', () => {
+        async function setup(servers) {
+            const { items } = await globalThis.__testApi.listMine();
+            const node = { ...items.find(n => n.name === 'Mein Projekt'), limit: {}, pending: null, allocations: [] };
+            globalThis.__testApi.listMine = async () => ({ items: [node], total: 1 });
+            globalThis.__llmEnabled = true;
+            globalThis.__areas = { llm: {}, workspaces: 'member', llmArea: null, anyVisible: true };
+            globalThis.__gpuApi = { listProjects: async () => [{ slug: 'kurs-gpu', tree_node: node.id, profiles: ['cpu'], limits: {} }], listServers: async () => servers };
+        }
+        afterEach(() => {
+            globalThis.__llmEnabled = undefined;
+            globalThis.__gpuApi = undefined;
+            globalThis.__areas = undefined;
+        });
+
+        it('the tile shows "1 eigene aktiv" as a link to the project\'s active workspaces', async () => {
+            await setup([{ name: 'kurs-gpu', project: 'kurs-gpu', ready: true }, { name: 'x', project: 'other', ready: true }]);
+            renderView(<MyProjectsView area="workspaces" v2 />);
+            const link = await screen.findByRole('link', { name: i18n.t('projects.v2.activeOwn', { count: 1 }) });
+            expect(link.getAttribute('href')).toMatch(/\/workspaces\/servers\?project=kurs-gpu$/);
+            expectNoRenderFailure();
+        });
+
+        it('without a running server the tile says nothing', async () => {
+            await setup([]);
+            const asked = vi.fn(async () => []);
+            globalThis.__gpuApi.listServers = asked;
+            renderView(<MyProjectsView area="workspaces" v2 />);
+            await screen.findByText('Mein Projekt');
+            await waitFor(() => expect(asked).toHaveBeenCalled());
+            expect(screen.queryByRole('link', { name: i18n.t('projects.v2.activeOwn', { count: 1 }) })).toBeNull();
+        });
     });
 
     it('Root Admin renders', async () => {

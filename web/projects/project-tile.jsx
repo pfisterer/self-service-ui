@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useLocation } from 'wouter';
+import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useClipboard } from '@mantine/hooks';
 import { ChevronDown, ChevronRight } from 'lucide-react';
@@ -32,13 +32,13 @@ export function panelTab(tab) {
     return { access: 'members' }[tab] ?? 'overview';
 }
 
-// useTileModel gathers what a tile, a row and the panel show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), envBuild, managedIds, isRoot.
+// useTileModel gathers what a tile, a row and the panel show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
 export function useTileModel(node, ctx) {
     const { t } = useTranslation();
     const config = useProjectConfig();
     const { user } = useAuth();
     const { llmArea } = useAiAreasVisible();
-    const { resources = [], allResources = resources, filter = 'all', perspective = 'owner', start = null, jobsHref = null, envBuild = null, managedIds = null, isRoot = false } = ctx;
+    const { resources = [], allResources = resources, filter = 'all', perspective = 'owner', start = null, jobsHref = null, active = null, envBuild = null, managedIds = null, isRoot = false } = ctx;
     const me = getAuthUserEmail(user).toLowerCase();
     const memberView = perspective === 'member' || isMemberView(node);
     const can = memberView ? { details: true } : projectActions(node, { manager: perspective === 'manager', canDelete: deletesOnRequest(config?.retirement) });
@@ -79,7 +79,7 @@ export function useTileModel(node, ctx) {
     // The purpose, unless it already is the title (a project without a name is called by its purpose).
     const description = node.reason && node.reason !== title ? node.reason : '';
     return {
-        node, kind, kinds, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref,
+        node, kind, kinds, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
         owner: ownerEmail(node), allocations, summary: resourceSummaryText(t, resources, limit),
     };
 }
@@ -204,13 +204,23 @@ function endText(t, node) {
 // MetaLine is the one line of facts: end, who pays, members.
 function MetaLine({ model }) {
     const { t } = useTranslation();
-    const { node, budgets, members, memberView } = model;
+    const { node, budgets, members, memberView, active } = model;
     const parts = [
         endText(t, node),
         budgets.length ? budgets.join(' + ') : null,
         memberView ? t('projects.v2.othersMembers', { count: node.members_hidden ?? 0 }) : t('projects.v2.members', { count: members }),
     ].filter(Boolean);
-    return <Text size="xs" c="dimmed">{parts.join(' · ')}</Text>;
+    return (
+        <Text size="xs" c="dimmed">
+            {parts.join(' · ')}
+            {active && (
+                <>
+                    {parts.length > 0 && ' · '}
+                    <Anchor component={Link} href={`~${active.href}`} size="xs">{t('projects.v2.activeOwn', { count: active.count })}</Anchor>
+                </>
+            )}
+        </Text>
+    );
 }
 
 // ProjectTile is one project as a card. ctx: what useTileModel needs of it.

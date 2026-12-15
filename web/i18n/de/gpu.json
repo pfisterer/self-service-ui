@@ -11,6 +11,8 @@
         "profile": "Art",
         "state": "Zustand",
         "none": "Kein Workspace aktiv.",
+        "filtered": "Kein eigener Workspace von „{{project}}“ aktiv.",
+        "showAll": "Alle anzeigen",
         "default": "Standard-Workspace",
         "ready": "bereit",
         "starting": "startet",
