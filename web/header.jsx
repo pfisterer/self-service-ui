@@ -11,7 +11,6 @@ import { ActAsButton } from '/act-as-controls.jsx';
 import { actingAsAtLoad } from '/providers/acting-as.js';
 import { NotificationBell } from '/notifications/bell.jsx';
 import { bellEnabled } from '/notifications/bell.js';
-import { subNavRuns } from '/nav-v2.js';
 import { Burger, Group, Button, Menu, Image, Box, Divider, Stack, Text } from '@mantine/core';
 
 import dhbwLogoUrl from '/img/DHBW-Logo.svg';
@@ -103,30 +102,9 @@ export function SubNavItem({ item, active, onClick, vertical = false, tight = fa
     );
 }
 
-// SubNavItems draws a section's items. A group (the projects page and its kinds) reads as its first item with the others in brackets after it, close together and dotted apart — "All [Cloud · Workspaces · LLM]" —, in the vertical menu indented under it instead. An item apart from the rest ("Meine Ressourcen") follows a divider.
+// SubNavItems draws a section's items side by side, in the vertical menu one under the other.
 function SubNavItems({ items, activeItem, onClick, vertical = false }) {
-    const link = (item, tight) => <SubNavItem key={item.href} item={item} onClick={onClick} vertical={vertical} tight={tight} active={activeItem?.href === item.href} />;
-    const mark = (key, text) => <Text key={key} span size="sm" c="dimmed" aria-hidden="true" style={{ alignSelf: 'center' }}>{text}</Text>;
-    return subNavRuns(items).map(run => {
-        const first = run.items[0];
-        const divider = run.apart && (vertical
-            ? <Divider key={`d-${first.href}`} my="6" />
-            : <Divider key={`d-${first.href}`} orientation="vertical" mx="10" my="10" />);
-        if (!run.group || run.items.length === 1) return [divider, ...run.items.map(i => link(i, false))];
-        const rest = run.items.slice(1);
-        if (vertical) {
-            return [divider, link(first, false), <Box key={`g-${first.href}`} pl="md">{rest.map(i => link(i, false))}</Box>];
-        }
-        const inner = rest.flatMap((item, i) => (i === 0 ? [link(item, true)] : [mark(`dot-${item.href}`, '·'), link(item, true)]));
-        return [divider, (
-            <Box key={`g-${first.href}`} style={{ display: 'flex', alignItems: 'stretch', height: '100%' }}>
-                {link(first, false)}
-                {mark(`open-${first.href}`, '[')}
-                {inner}
-                {mark(`close-${first.href}`, ']')}
-            </Box>
-        )];
-    });
+    return items.map(item => <SubNavItem key={item.href} item={item} onClick={onClick} vertical={vertical} tight={false} active={activeItem?.href === item.href} />);
 }
 
 export function Header() {

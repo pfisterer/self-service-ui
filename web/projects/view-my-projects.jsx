@@ -81,7 +81,7 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
     const servers = useQuery({
         queryKey: gpuKeys.servers(),
         queryFn: () => gpuApi.listServers(),
-        enabled: llmEnabled && (area === 'workspaces' || area === 'all') && workspacesArea === 'member',
+        enabled: llmEnabled && (area === 'workspaces' || area === 'all') && workspacesArea === 'member' && v2,
         refetchInterval: 30 * 1000,
     });
     const envBuildOf = (node) => {
@@ -276,8 +276,8 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
             )}
             </Stack>
 
-            {/* The new layout shows what one can get on the start page (Meine Ressourcen). */}
-            {v2 && offers.length > 0 && (
+            {/* The new layout shows what one can get on the start page (Meine Ressourcen); on the start page itself there is nothing to link to. */}
+            {v2 && area !== 'all' && offers.length > 0 && (
                 <Text size="sm"><Anchor component={Link} href="~/#my-resources">{t('projects.v2.toOffers')}</Anchor></Text>
             )}
             {!v2 && offers.length > 0 && <Divider my="sm" />}

@@ -115,6 +115,15 @@ describe('Home (ui-v2)', () => {
         expect(memory.history.at(-1)).toMatch(/^\/workspaces\/servers\/start\?project=mein-projekt$/);
     });
 
+    it('before the gate is known: only the loader, no service cards', async () => {
+        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], uiV2: false, ready: false, refresh: () => {} };
+        withProjects(await own());
+        renderAt('/');
+        await new Promise(r => setTimeout(r, 50));
+        expect(screen.queryByText(i18n.t('home.services.projects.title'))).toBeNull();
+        expect(screen.queryByText(i18n.t('home.hero.title'))).toBeNull();
+    });
+
     it('classic (uiV2 off): the service cards only, no project list', async () => {
         withProjects(await own());
         const { client } = renderAt('/');

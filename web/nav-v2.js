@@ -128,14 +128,3 @@ export function legacyRedirect(path, search = '') {
     }
     return null;
 }
-
-// subNavRuns splits the items of a section into runs: consecutive items with the same `group` form one run, every other item a run of its own. An item marked `apart` starts its run behind a divider.
-export function subNavRuns(items) {
-    const runs = [];
-    for (const item of items) {
-        const last = runs[runs.length - 1];
-        if (item.group && last?.group === item.group && !item.apart) last.items.push(item);
-        else runs.push({ group: item.group, apart: !!item.apart, items: [item] });
-    }
-    return runs;
-}
