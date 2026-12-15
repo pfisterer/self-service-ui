@@ -4,7 +4,7 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { MantineProvider } from '@mantine/core';
 import '/test/jsdom-stubs.js';
 import i18n from '/i18n/index.js';
-import { gpuClassResource, resourceAmount, resourceHint, resourceLabel, resourceName, resourceShortName, resourceSummaryText, resourceUnitName, shortName } from './util-project.jsx';
+import { gpuClassResource, resourceAmount, resourceAmountOnly, resourceHint, resourceLabel, resourceName, resourceShortName, resourceSummaryText, resourceUnitName, shortName } from './util-project.jsx';
 import { QuotaInputs, gpuPools } from './component-quota-inputs.jsx';
 
 // The catalogue arrives in English; the UI names a resource by its id where it has a translation, else by the server's text.
@@ -19,6 +19,21 @@ const network = { id: 'net-4711', name: 'Lab network', kind: 'bool', group: 'Net
 const gpuClass = { pool: 'general', pool_name: 'General', tier: 'medium', tier_name: 'medium', products: 'NVIDIA-L40S-12Q' };
 const gpus = { id: 'ws-gpus-general-medium', name: 'General · medium: GPUs at the same time', unit: 'GPU', group: 'Workspaces GPU', gpu_class: gpuClass, message: 'how many GPUs of the class General · medium the project may use at the same time' };
 const gpuHours = { id: 'ws-gpu-hours-general-medium', name: 'General · medium: GPU hours', unit: 'GPU h', kind: 'window', window: '30d', group: 'Workspaces GPU', gpu_class: gpuClass, message: 'GPU hours per 30 days on GPUs of the class General · medium' };
+
+describe('amounts from 1000 on', () => {
+    const tpm = { id: 'llm-tpm', name: 'LLM tokens per minute', unit: 'tokens/min', kind: 'rate', group: 'LLM', message: 'tokens per minute' };
+    it('get the language\'s thousands separator', () => {
+        expect(resourceAmountOnly(de, tpm, 5000000)).toBe('5.000.000 Tokens/min');
+        expect(resourceAmountOnly(en, tpm, 5000000)).toBe('5,000,000 tokens/min');
+        expect(resourceAmount(de, ram, 2048)).toBe('2.048 GB Arbeitsspeicher');
+    });
+    it('leave smaller numbers, decimals and texts as they are', () => {
+        expect(resourceAmountOnly(de, tpm, 999)).toBe('999 Tokens/min');
+        expect(resourceAmountOnly(de, tpm, 1.5)).toBe('1.5 Tokens/min');
+        expect(resourceAmount(de, ram, '12/2000')).toBe('12/2000 GB Arbeitsspeicher');
+        expect(resourceAmount(de, ram, '∞')).toBe('∞ GB Arbeitsspeicher');
+    });
+});
 
 describe('resourceName', () => {
     it('translates a known id', () => {

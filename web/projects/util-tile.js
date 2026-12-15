@@ -1,6 +1,6 @@
 // The decisions behind the unified project tile, as plain functions so they can be tested without rendering: which kind a tile speaks for, its two visible actions and the rest in its "Mehr" menu, the one chip it may carry, and its at most three bars.
 
-import { USAGE_HIGH, UNLIMITED_QUOTA, isAvailability, resourcesOfKinds } from './util-project.jsx';
+import { USAGE_HIGH, UNLIMITED_QUOTA, isAvailability, isRate, resourcesOfKinds } from './util-project.jsx';
 
 // tileKind is the kind the tile speaks for: the filter of the page when the project is of that kind, else the first kind the project is (cloud, workspaces, llm, latex), else null (a project that holds nothing yet).
 export function tileKind(kinds, filter) {
@@ -70,9 +70,9 @@ export function tileFlag(facts) {
     return null;
 }
 
-// tileBars picks the at most three quantities a tile shows: those granted (limit not 0), fullest first, the catalogue's order among equals. Each { resource, used, limit, share, high }; used is undefined where nothing was measured. An unlimited one has no share and goes last.
+// tileBars picks the at most three quantities a tile shows: those granted (limit not 0), fullest first, the catalogue's order among equals. Each { resource, used, limit, share, high }; used is undefined where nothing was measured. An unlimited one has no share and goes last. A rate (limit per minute) is no quantity of the project's own and is only read in the details, so neither a tile nor a row shows it (and listBars gets this by way of tileBars).
 export function tileBars(resources, limit, inUse, max = 3) {
-    const granted = (resources || []).filter(r => !isAvailability(r) && (limit?.[r.id] ?? 0) !== 0);
+    const granted = (resources || []).filter(r => !isAvailability(r) && !isRate(r) && (limit?.[r.id] ?? 0) !== 0);
     const bars = granted.map((r, i) => {
         const l = limit[r.id];
         const used = inUse?.[r.id];

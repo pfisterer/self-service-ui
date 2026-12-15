@@ -18,7 +18,7 @@ import { SyncErrorDetails } from './component-project-resources.jsx';
 import {
     COLOR, UNLIMITED_QUOTA, deletesOnRequest, deletionRequested, expiryTone, getAuthUserEmail, holdsProject, isMemberView, isProvisioning, isRetired,
     liveAllocations, managesAllocation, measuredUse, nodeTitle, openstackProjectUrl, openstackSide, overageEntries, ownerEmail, projectActions, projectKinds,
-    isConsumption, resourceName, resourceSummaryText, resourceUnitName, windowName,
+    formatCount, isConsumption, isRate, resourceName, resourceSummaryText, resourceUnitName, windowName,
 } from './util-project.jsx';
 import { LIMITS_TAB, listBars, panelActions, rowButtons, tileActions, tileBars, tileFlag, tileHasDetails, tileKind } from './util-tile.js';
 
@@ -82,7 +82,10 @@ export function useTileModel(node, ctx) {
     const description = node.reason && node.reason !== title ? node.reason : '';
     return {
         node, kind, kinds, allKinds, kindOnPage: filter !== 'all' && allKinds.length === 1 && allKinds[0] === filter, actions, flag, bars, rowBars, inUse, limit, budgets, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
-        owner: ownerEmail(node), allocations, summary: resourceSummaryText(t, resources, limit),
+        owner: ownerEmail(node), allocations,
+        // Without bars the tile says what is granted in words, but never the rates (limits per minute are read in the details); a project with only rates then says nothing rather than "no resources yet", which would be wrong.
+        summary: resourceSummaryText(t, resources.filter(r => !isRate(r)), limit),
+        onlyRates: resources.some(r => isRate(r) && (limit[r.id] ?? 0) !== 0),
     };
 }
 
@@ -178,7 +181,7 @@ export function TileBar({ bar }) {
     const { t } = useTranslation();
     const unlimited = bar.limit === UNLIMITED_QUOTA;
     const measured = typeof bar.used === 'number';
-    const limitText = unlimited ? '∞' : bar.limit;
+    const limitText = unlimited ? '∞' : formatCount(t, bar.limit);
     const unit = resourceUnitName(t, bar.resource);
     // A consumption resource is consumed per window: its limit is "up to so much per 30 days".
     const per = isConsumption(bar.resource) && bar.resource.window ? ` ${t('projects.v2.perWindow', { window: windowName(t, bar.resource.window) })}` : '';
@@ -187,7 +190,7 @@ export function TileBar({ bar }) {
             <Group justify="space-between" wrap="nowrap" gap="xs">
                 <Text size="xs" c="dimmed" truncate>{resourceName(t, bar.resource)}</Text>
                 <Text size="xs" fw={bar.high ? 600 : 500} c={bar.high ? 'orange.8' : undefined} style={{ fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
-                    {measured ? `${bar.used} / ${limitText}` : limitText}{unit ? ` ${unit}` : ''}{per}
+                    {measured ? `${formatCount(t, bar.used)} / ${limitText}` : limitText}{unit ? ` ${unit}` : ''}{per}
                 </Text>
             </Group>
             {measured && !unlimited && <Progress size="xs" value={Math.min(100, (bar.share ?? 0) * 100)} color={bar.high ? 'orange' : 'blue'} />}
@@ -254,7 +257,7 @@ export function ProjectTile({ node, ctx, onAction, onOpen, marked = false }) {
             {model.description && <Text size="xs" c="dimmed" lineClamp={2}>{model.description}</Text>}
             <Stack gap={6} style={{ flex: 1 }}>
                 {model.bars.map(b => <TileBar key={b.resource.id} bar={b} />)}
-                {model.bars.length === 0 && <Text size="xs" c="dimmed">{model.summary || t('projects.v2.nothingYet')}</Text>}
+                {model.bars.length === 0 && (model.summary || !model.onlyRates) && <Text size="xs" c="dimmed">{model.summary || t('projects.v2.nothingYet')}</Text>}
             </Stack>
             <MetaLine model={model} />
             <TileButtons model={model} acts={acts} size="xs" details />

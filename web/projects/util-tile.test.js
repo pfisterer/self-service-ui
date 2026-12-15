@@ -97,6 +97,23 @@ describe('tileBars', () => {
     });
 });
 
+describe('rates', () => {
+    const LLM = [{ id: 'llm-mtokens', provider: 'aiaas', area: 'llm' }, { id: 'llm-rpm', kind: 'rate', provider: 'aiaas', area: 'llm' }, { id: 'llm-tpm', kind: 'rate', provider: 'aiaas', area: 'llm' }];
+    const limit = { 'llm-mtokens': 100, 'llm-rpm': 500, 'llm-tpm': 5000000 };
+    it('keeps limits per minute out of the tile, they are read in the details', () => {
+        expect(tileBars(LLM, limit, null).map(b => b.resource.id)).toEqual(['llm-mtokens']);
+    });
+    it('keeps them out of a row of the list too', () => {
+        expect(listBars(LLM, limit, null, 'llm').map(b => b.resource.id)).toEqual(['llm-mtokens']);
+        expect(listBars(LLM, limit, null, null).map(b => b.resource.id)).toEqual(['llm-mtokens']);
+    });
+    it('leaves no bar for a project with only rates granted', () => {
+        const only = { 'llm-mtokens': 0, 'llm-rpm': 500, 'llm-tpm': 5000000 };
+        expect(tileBars(LLM, only, null)).toEqual([]);
+        expect(listBars(LLM, only, null, 'llm')).toEqual([]);
+    });
+});
+
 describe('listBars', () => {
     const R = [{ id: 'cores' }, { id: 'ram' }, { id: 'disk' }, { id: 'vms' }, { id: 'net', kind: 'bool' }, { id: 'tokens', provider: 'llm', area: 'llm' }];
     it('keeps the catalogue order however full, so rows line up', () => {

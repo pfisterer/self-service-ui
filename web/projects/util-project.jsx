@@ -401,17 +401,25 @@ export function resourceUnitName(t, r) {
     return t(`projects.resources.${r.id}.unit`, { defaultValue: r.unit });
 }
 
+// formatCount writes a whole number of 1000 or more with the language's thousands separator ("5.000.000" in German, "5,000,000" in English) so a long figure can be read at a glance; decimals, smaller numbers and anything that is not a number (a text like "3/10" or "∞") stay as they are. The language is the one of `t` (a fixed t knows its own), else the UI's.
+export function formatCount(t, amount) {
+    if (typeof amount !== 'number' || !Number.isInteger(amount) || Math.abs(amount) < 1000) return amount;
+    return new Intl.NumberFormat(t?.lng || i18n.resolvedLanguage).format(amount);
+}
+
 // resourceAmount is an amount of a resource in running text: "8 GB Arbeitsspeicher", "4 Kerne"; an availability reads as its name alone.
 export function resourceAmount(t, r, amount) {
     if (isAvailability(r)) return resourceName(t, r);
     const unit = resourceUnitName(t, r);
-    return unit ? `${amount} ${unit} ${resourceName(t, r)}` : `${amount} ${resourceName(t, r)}`;
+    const shown = formatCount(t, amount);
+    return unit ? `${shown} ${unit} ${resourceName(t, r)}` : `${shown} ${resourceName(t, r)}`;
 }
 
 // resourceAmountOnly is an amount with its unit and without the name: "60 req/min".
 export function resourceAmountOnly(t, r, amount) {
     const unit = resourceUnitName(t, r);
-    return unit ? `${amount} ${unit}` : String(amount);
+    const shown = formatCount(t, amount);
+    return unit ? `${shown} ${unit}` : String(shown);
 }
 
 // resourceLabel is how a resource is named next to a value: its name, its unit,
@@ -1057,6 +1065,7 @@ export function getAuthUserEmail(user) {
 // the decision itself lives in one module for the whole UI.
 export { formatDate, formatDateTime } from '../format-date.js';
 import { formatDate } from '../format-date.js';
+import i18n from '/i18n/index.js';
 
 // Formats a date value as "05.08.2026 (in 2 months)" or '—' if falsy.
 export function formatRelativeDate(d) {
