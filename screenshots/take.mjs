@@ -45,7 +45,7 @@ try {
         if (only && !only.has(shot.name)) continue;
         // German for the guides, English for the README (shot.lang); the UI keeps the choice under dhbw-cloud.lang (i18n/index.js).
         const lang = shot.lang ?? 'de';
-        const context = await browser.newContext({ viewport: shot.viewport ?? { width: 1100, height: 1000 }, deviceScaleFactor: 2, locale: lang === 'de' ? 'de-DE' : 'en-GB', timezoneId: 'Europe/Berlin', colorScheme: 'light' });
+        const context = await browser.newContext({ viewport: shot.viewport ?? { width: 1280, height: 1000 }, deviceScaleFactor: 2, locale: lang === 'de' ? 'de-DE' : 'en-GB', timezoneId: 'Europe/Berlin', colorScheme: 'light' });
         // A fixed day, so dates and remaining times read the same on every run.
         await context.addInitScript((lang) => {
             const fixed = new Date('2026-11-10T09:30:00+01:00').valueOf();
