@@ -13,7 +13,7 @@ describe('linkTarget', () => {
     it('opens a LaTeX project from before under "Alle" in the new layout, else in Budgets', () => {
         const res = [...RES, { id: 'latex-compile-seconds', area: 'latex', kind: 'rate' }];
         const mine = [{ id: 'p_3', limit: { 'latex-compile-seconds': 180 } }];
-        expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true, all: true } })).toBe('/projects/all?project=p_3');
+        expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true, all: true } })).toBe('/?project=p_3');
         expect(linkTarget({ params: p('project=p_3'), mine, resources: res, sections: { cloud: true } })).toBe('/budgets/p_3');
         // A project that is cloud and LaTeX opens in the cloud list.
         expect(linkTarget({ params: p('project=p_4'), mine: [{ id: 'p_4', limit: { cores: 2, 'latex-compile-seconds': 180 } }], resources: res, sections: { cloud: true, all: true } })).toBe('/cloud/projects?project=p_4');

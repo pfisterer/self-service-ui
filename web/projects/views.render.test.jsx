@@ -64,6 +64,7 @@ vi.mock('/features.js', async (importOriginal) => {
 const { MyBudgetsView } = await import('/projects/view-my-budgets.jsx');
 const { MyProjectsView } = await import('/projects/view-my-projects.jsx');
 const { RootAdminView } = await import('/projects/root-admin-view.jsx');
+const { AreaProjects } = await import('/projects/projects.jsx');
 const { OffersView } = await import('/projects/view-offers.jsx');
 const { budgetResultsToTreeData } = await import('/projects/component-budget-tree.jsx');
 const { NavTree } = await import('/helper/tree.jsx');
@@ -423,6 +424,12 @@ describe('the cloud project views render', () => {
 
 // The new layout (gate ui-v2): the same views with the unified tiles, the side panel, the budget sections and "Meine Ressourcen".
 describe('the new layout renders', () => {
+
+    it('AreaProjects shows the new list under ui-v2', async () => {
+        globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, uiV2: true, refresh: () => {} };
+        renderView(<AreaProjects area="cloud" />);
+        expect(await screen.findByText(i18n.t('projects.v2.viewCards'))).toBeDefined();
+    });
 
     it('My Projects shows tiles with "Details" instead of "Mehr"; the name and "Details" open the side panel', async () => {
         renderView(<MyProjectsView area="all" v2 />);

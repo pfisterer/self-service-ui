@@ -17,8 +17,6 @@ import { MyBudgetsView } from './view-my-budgets.jsx';
 import { RootAdminView } from './root-admin-view.jsx';
 import { ApiTokens } from '/tokens/api-tokens.jsx';
 import { AssistantPanel } from './component-assistant.jsx';
-import { OffersView } from './view-offers.jsx';
-import { OFFERS_PATH, PROJECT_FILTERS } from '/nav-v2.js';
 
 // Swagger UI is ~1 MB — load it only when the API-doc route is opened. Same
 // component as the dyndns section's, pointed at the other API.
@@ -83,19 +81,21 @@ function ProjectsShell({ page, children }) {
     );
 }
 
-// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects).
+// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects). The new layout (gate ui-v2) shows the list with tiles and the side panel.
 export function AreaProjects({ area }) {
-    return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} /></ProjectsShell>;
+    const { uiV2 } = useCloudStatus();
+    return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} v2={uiV2} /></ProjectsShell>;
 }
 
 // CloudSection (/cloud): the cloud projects, the API tokens of this API and its documentation.
 export function CloudSection() {
+    const { uiV2 } = useCloudStatus();
     const [matchTokens] = useRoute('/tokens');
     const [matchApiDoc] = useRoute('/api-doc');
     return (
         <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : 'projects'}>
             <Switch>
-                <Route path="/projects"><MyProjectsView area="cloud" /></Route>
+                <Route path="/projects"><MyProjectsView area="cloud" v2={uiV2} /></Route>
                 <Route path="/tokens"><ApiTokens scope="projects" /></Route>
                 <Route path="/api-doc" component={CloudProjectsApiSwagger} />
                 <Route><Redirect to="/projects" replace /></Route>
@@ -133,14 +133,9 @@ export function ProjectsStart() {
         return (
             <ProjectsShell page={matchKind ? kindParams.kind : 'start'}>
                 <Switch>
-                    {/* The new layout: every project on one page, the kind a filter with its own address, and what the viewer can get for a new one. */}
-                    {PROJECT_FILTERS.map(f => (
-                        <Route key={f.kind} path={f.path.replace('/projects', '')}><MyProjectsView area={f.kind} v2 /></Route>
-                    ))}
-                    <Route path={OFFERS_PATH.replace('/projects', '')} component={OffersView} />
                     <Route path="/start" component={StartView} />
-                    {/* /projects with a link's query (?project=…) finds the object; without one it is the list. */}
-                    <Route path="/">{search ? <ProjectLink /> : <Redirect to="/all" replace />}</Route>
+                    {/* /projects with a link's query (?project=…) finds the object; without one it is the start page, where all projects are. */}
+                    <Route path="/">{search ? <ProjectLink /> : <Redirect to="~/" replace />}</Route>
                     <Route component={ProjectLink} />
                 </Switch>
             </ProjectsShell>

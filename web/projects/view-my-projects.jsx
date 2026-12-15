@@ -10,7 +10,6 @@ import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
 import { ProjectCard } from './card-project.jsx';
 import { ProjectPanel, ProjectsBoard, panelTab } from './project-tile.jsx';
-import { OFFERS_PATH } from '/nav-v2.js';
 import { BudgetOffers } from './component-budget-offers.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
 import { QuickStartButton } from './component-quick-start.jsx';
@@ -261,9 +260,9 @@ export function MyProjectsView({ area = 'cloud', v2 = false }) {
             )}
             </Stack>
 
-            {/* The new layout shows what one can get on a page of its own (Projekte › Meine Ressourcen). */}
+            {/* The new layout shows what one can get on the start page (Meine Ressourcen). */}
             {v2 && offers.length > 0 && (
-                <Text size="sm"><Anchor component={Link} href={OFFERS_PATH.replace('/projects', '')}>{t('projects.v2.toOffers')}</Anchor></Text>
+                <Text size="sm"><Anchor component={Link} href="~/#my-resources">{t('projects.v2.toOffers')}</Anchor></Text>
             )}
             {!v2 && offers.length > 0 && <Divider my="sm" />}
 

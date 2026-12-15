@@ -9,15 +9,6 @@
 //
 // Every service starts with its own "Projekte"; the project lists are no longer one page with filters. Who sees what follows the same conditions as the classic navigation (nav.jsx): an entry nobody may use there is left out here too. A section without items is left out.
 
-// PROJECT_FILTERS and OFFERS_PATH are the addresses of the previous layout, still used by projects.jsx until the project lists move.
-export const PROJECT_FILTERS = [
-    { kind: 'all', path: '/projects/all' },
-    { kind: 'cloud', path: '/projects/cloud' },
-    { kind: 'workspaces', path: '/projects/workspaces' },
-    { kind: 'llm', path: '/projects/llm' },
-];
-
-export const OFFERS_PATH = '/projects/offers';
 // LATEX_ACCESS_PATH is the access to Overleaf, the only LaTeX page: LaTeX is no project kind, the access comes from the budgets.
 export const LATEX_ACCESS_PATH = '/latex/access';
 export const TLS_PATH = '/dyndns/tls';
