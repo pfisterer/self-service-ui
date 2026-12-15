@@ -1,8 +1,8 @@
-import { createContext, useContext, lazy, Suspense } from 'react';
+import { createContext, useContext, useEffect, useRef, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Route, Switch, useRoute, useSearch, Redirect } from 'wouter';
-import { Container } from '@mantine/core';
-import { useQuery } from '@tanstack/react-query';
+import { Container, Stack } from '@mantine/core';
+import { useIsFetching, useQuery } from '@tanstack/react-query';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
 import { ErrorBoundary } from '/helper/error-boundary.jsx';
@@ -11,6 +11,7 @@ import { TokenLabelProvider } from './token-labels.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
 
 import { MyProjectsView } from './view-my-projects.jsx';
+import { OffersView } from './view-offers.jsx';
 import { StartView } from './view-start.jsx';
 import { ProjectLink } from './view-project-link.jsx';
 import { MyBudgetsView } from './view-my-budgets.jsx';
@@ -36,7 +37,7 @@ const EMPTY_CONFIG = { resources: [], roles: [] };
 // (resource definitions, OpenStack roles) through ProjectConfigContext, the token
 // labels, and an error boundary per page. Every section that shows projects or
 // budgets (Cloud, Workspaces, LLM, Budgets) renders its pages inside one.
-function ProjectsShell({ page, children }) {
+export function ProjectsShell({ page, children }) {
     const { t } = useTranslation();
     const api = useNodesApi();
 
@@ -78,6 +79,31 @@ function ProjectsShell({ page, children }) {
             </Container>
             </TokenLabelProvider>
         </ProjectConfigContext.Provider>
+    );
+}
+
+// MyResources: "Meine Ressourcen" under the anchor id the service pages link to (~/#my-resources).
+export function MyResources() {
+    // The service pages link to ~/#my-resources: after a client-side navigation the browser does not scroll to the anchor by itself, and the element only has its height once the offers are loaded, so wait until no query is in flight.
+    const fetching = useIsFetching();
+    const scrolled = useRef(false);
+    useEffect(() => {
+        if (scrolled.current || fetching > 0 || window.location.hash !== '#my-resources') return;
+        scrolled.current = true;
+        document.getElementById('my-resources')?.scrollIntoView?.({ behavior: 'smooth', block: 'start' });
+    }, [fetching]);
+    return <div id="my-resources"><OffersView /></div>;
+}
+
+// StartProjects (start page of the new layout, for whoever has a project): all projects, and below them "Meine Ressourcen", the anchor ~/#my-resources the service pages link to.
+export function StartProjects() {
+    return (
+        <ProjectsShell page="start">
+            <Stack gap="xl">
+                <MyProjectsView area="all" v2 />
+                <MyResources />
+            </Stack>
+        </ProjectsShell>
     );
 }
 

@@ -1,11 +1,16 @@
 import { Link } from 'wouter';
 import { Container, Stack, Title, Text, Paper, Button, ThemeIcon, SimpleGrid, List, Group } from '@mantine/core';
 import { Globe, ShieldCheck, ArrowRight, FolderKanban, Sparkles, SquareTerminal, FileText } from 'lucide-react';
+import { Loading } from '/helper/query-state.jsx';
 import { Trans, useTranslation } from 'react-i18next';
+import { useQuery } from '@tanstack/react-query';
 import { cloudProjectsEnabled, dnsZonesEnabled } from '/features.js';
 import { hasWorkspaces } from '/gpu/access.js';
 import { useLlmMe } from '/llm/use-llm-me.jsx';
 import { useCloudStatus } from '/projects/cloud-status.jsx';
+import { useNodesApi } from '/projects/api-nodes.jsx';
+import { projectKeys } from '/projects/query-keys.js';
+import { MyResources, ProjectsShell, StartProjects } from '/projects/projects.jsx';
 import { OverleafAccessText, OverleafOpenButton, useOverleafAccess } from '/latex-area.jsx';
 
 // First-run friendly landing page: what this portal offers, one card per
@@ -26,7 +31,12 @@ export function Home() {
     const acmeServer = window.appconfig?.acmeServer || 'https://certificates.dhbw.cloud';
     const acmeHost = acmeServer.replace(/^https?:\/\//, '').replace(/\/$/, '');
     const { me: llmMe, hasAccess, isAdmin } = useLlmMe();
-    const { offered } = useCloudStatus();
+    const { offered, uiV2 } = useCloudStatus();
+    // The new layout: whoever has a project gets all of them and "Meine Ressourcen" instead of the service cards (same key as MyProjectsView, so the list is fetched once).
+    const nodesApi = useNodesApi();
+    const withProjectList = uiV2 && cloudProjectsEnabled;
+    const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => nodesApi.listMine(), enabled: !!nodesApi && withProjectList });
+    const hasProjects = withProjectList && (mine.data?.items?.length ?? 0) > 0;
     // Like the menu: with LLM tokens, or with a budget in reach to get some.
     const withLlm = !!llmMe && (hasAccess || offered.includes('llm'));
     // Like the menu: member of a project with workspaces (or admin), or a budget in reach offers one.
@@ -69,8 +79,11 @@ export function Home() {
         },
     ].filter(Boolean);
 
-    return (
-        <Container size="lg" py="lg">
+    if (hasProjects) return <StartProjects />;
+    // Until the list is there nothing is shown that could jump: the cards would give way to the projects.
+    if (withProjectList && mine.isPending) return <Loading />;
+
+    const page = (
             <Stack gap="lg">
                 <div>
                     <Title order={2}>{t('home.hero.title')}</Title>
@@ -121,6 +134,7 @@ export function Home() {
                     </Group>
                 )}
             </Stack>
-        </Container>
     );
+    if (withProjectList) return <ProjectsShell page="start"><Stack gap="xl">{page}<MyResources /></Stack></ProjectsShell>;
+    return <Container size="lg" py="lg">{page}</Container>;
 }
