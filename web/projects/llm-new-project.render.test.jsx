@@ -112,6 +112,21 @@ describe('the LLM page without projects', () => {
     });
 });
 
+describe('the notice of the LLM page', () => {
+    it('keeps what its create got back after the list has its first project', async () => {
+        const api = await setup({ state: { declined: false, offer: true }, withProjects: false });
+        let created = false;
+        api.listMine = async () => (created ? { items: [{ id: 'p_new', kind: 'project', name: 'LLM persönlich', status: 'approved', owner: 'user:x', limit: { 'llm-tokens': 10 }, allocations: [], pending: null }], total: 1 } : { items: [], total: 0 });
+        api.createLlmAutoProject = vi.fn(async () => { created = true; return { status: 'created', project: CREATED }; });
+        renderView(<MyProjectsView area="llm" />, { config: CONFIG });
+        fireEvent.click(await screen.findByRole('button', { name: i18n.t('projects.llmAutoProject.create') }));
+        expect(await screen.findByText(i18n.t('projects.llmAutoProject.created', { name: 'LLM persönlich' }))).toBeTruthy();
+        await waitFor(() => expect(screen.queryByText(i18n.t('projects.llmAutoProject.offerText'))).toBeNull());
+        expect(screen.getByText(i18n.t('projects.llmAutoProject.created', { name: 'LLM persönlich' }))).toBeTruthy();
+        expect(api.createLlmAutoProject).toHaveBeenCalledTimes(1);
+    });
+});
+
 describe('the cloud page', () => {
     it('has no just for me', async () => {
         await setup({ state: { declined: false, offer: true } });

@@ -82,10 +82,11 @@ function NoOffer({ onOpen }) {
     );
 }
 
-// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle: while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. Shown by the page only while the viewer has no project in the area (with projects its button offers the create). Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
-export function LlmAutoProjectNotice() {
+// LlmAutoProjectNotice is the area LLM's line about the personal LLM project, under Sprachmodelle: while there is none and budgets give tokens at once (offer), the button that creates it — the chat cannot create it by itself for lack of the person's token; where the viewer declined it (deleted the one the service had created), the same button undoes that first. Declined without an offer: only the switch that undoes it, so the next request of the LLM service creates it again. `auto` is the hook result of a page that owns it (so the answer outlives the notice, which goes away with the first project); without it the notice uses its own. Shown by the page only while the viewer has no project in the area (with projects its button offers the create). Nothing where a project exists, nothing is offered and nothing was declined, or the API is not there (an older server, a deployment without it).
+export function LlmAutoProjectNotice({ auto = null }) {
     const { t } = useTranslation();
-    const { state, busy, error, answer, resetDone, create, reset } = useLlmAutoProject();
+    const own = useLlmAutoProject({ enabled: !auto });
+    const { state, busy, error, answer, resetDone, create, reset } = auto ?? own;
 
     if (answer) return <CreateAnswer answer={answer} />;
     if (resetDone) {

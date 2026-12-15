@@ -7,14 +7,14 @@ import { useTranslation } from 'react-i18next';
 // available: the kinds a budget in reach offers; omitted = all of `kinds`.
 // label: the text of the button (default "New project").
 // variant: the Mantine variant of the button (default filled); "default" where another button is the main action of the page.
-// choices: [{ id, label, hint, onClick, loading? }] replaces the kinds with menu entries of the caller's own (title bold, hint dimmed, as with the kinds), for a page where "new project" has more ways than the kinds: the entries do what they say themselves and onPick is not called. Omitted or empty = the kinds as above.
+// choices: [{ id, label, hint, onClick, loading? }] replaces the kinds with menu entries of the caller's own (title bold, hint dimmed, as with the kinds; an entry with `loading` is disabled and puts the button into its loading state, so a second click cannot create twice), for a page where "new project" has more ways than the kinds: the entries do what they say themselves and onPick is not called. Omitted or empty = the kinds as above.
 export function NewProjectButton({ kinds, available = null, onPick, size = 'sm', label = null, variant = 'filled', choices = null }) {
     const { t } = useTranslation();
     if (choices?.length > 0) {
         return (
             <Menu position="bottom-end" withinPortal>
                 <Menu.Target>
-                    <Button size={size} variant={variant} leftSection={<Plus size="16" />} rightSection={<ChevronDown size="14" />}>{label || t('projects.actions.newProject')}</Button>
+                    <Button size={size} variant={variant} loading={choices.some(c => c.loading)} leftSection={<Plus size="16" />} rightSection={<ChevronDown size="14" />}>{label || t('projects.actions.newProject')}</Button>
                 </Menu.Target>
                 <Menu.Dropdown>
                     {choices.map(c => (
