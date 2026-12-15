@@ -6,7 +6,7 @@ import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { useDnsPolicyStatus } from '/dyndns/use-policy.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
 import { useOverleafAccess } from '/latex-area.jsx';
-import { navSectionsV2 } from '/nav-v2.js';
+import { navSections } from '/nav-sections.js';
 
 // The whole navigation as data, in one place: the header renders it two ways
 // (two bars on a wide screen, one vertical list in the burger) and the shell
@@ -47,8 +47,8 @@ export function useNav() {
     // Whether the viewer has access to Overleaf: the menu has LaTeX only then.
     const overleaf = useOverleafAccess();
 
-    // The menu itself is plain data in nav-v2.js, so it can be tested without React.
-    const sections = navSectionsV2(t, {
+    // The menu itself is plain data in nav-sections.js, so it can be tested without React.
+    const sections = navSections(t, {
         cloudProjects: cloudProjectsEnabled, dnsZones: dnsZonesEnabled, latex: !!overleaf?.access, workspaces, llmArea, llm,
         isRoot, pending, hasBudgets, canRequestBudgets, hasPolicy, adminEvents, ownEvents, groupsVisible: !!groups.visible,
     });
@@ -70,7 +70,7 @@ export function useNav() {
         activeItem,
         // Only a section with at least two items gets a second bar: Home would
         // otherwise leave an empty strip under the header, and a single item
-        // is where clicking the section goes anyway (Cloud: Projects).
+        // is where clicking the section goes anyway (LaTeX: the access to Overleaf).
         subNavItems: (activeSection?.items?.length ?? 0) > 1 ? activeSection.items : [],
     };
 }

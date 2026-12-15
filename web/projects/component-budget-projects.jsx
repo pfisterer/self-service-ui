@@ -259,7 +259,6 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen }) {
                                             <SortButton label={t('projects.budgetProjects.colValidUntil')} sortKey="termination_date" sort={sort} onSort={toggleSort} dimmed />
                                         </Group>
                                     </Table.Th>
-                                    <Table.Th w={22} px={0}><VisuallyHidden>{t('projects.budgetProjects.colResources')}</VisuallyHidden></Table.Th>
                                     {columns.map(c => (
                                         <Table.Th key={c.id} ta="right" px={6}>
                                             <Text size="xs" fw={600} lh={1.2}>{c.label}</Text>
@@ -377,11 +376,10 @@ function figureLevel({ used, reserved }) {
     return usageLevel(used, typeof reserved === 'number' ? reserved : null);
 }
 
-// ResourceCells are a project's figures, one bar per column, after the empty cell under the heading of the resources.
+// ResourceCells are a project's figures, one bar per column.
 function ResourceCells({ node, columns }) {
     return (
         <>
-            <Table.Td px={0} />
             {columns.map(c => <Table.Td key={c.id} px={6}><BarCell figures={resourceFigures(node, c)} /></Table.Td>)}
         </>
     );

@@ -29,7 +29,7 @@ import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
 import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
-// MyProjectsView lists the projects of one area (cloud, workspaces, llm, or all of them on the start page) the signed-in user owns or shares, as tiles or a list with a side panel per project, and lets them request new ones, propose changes and release finished projects; what the budgets offer is on the start page (Meine Ressourcen). Each section of the menu shows its own (see nav.jsx). A project of several areas appears in each, its tile showing only that area's resources; the dialogs and the side panel keep the whole project.
+// MyProjectsView lists the projects of one area (cloud, workspaces, llm, or all of them on the start page) the signed-in user owns or shares, as tiles or a list with a side panel per project, and lets them request new ones, propose changes and release finished projects; what the budgets offer is on the start page (Meine Ressourcen) and in the tab Ressourcen of each service. Each section of the menu shows its own (see nav-sections.js). A project of several areas appears in each, its tile showing only that area's resources; the dialogs and the side panel keep the whole project.
 export function MyProjectsView({ area = 'cloud' }) {
     const { t } = useTranslation();
     // The order the viewer picked last; anything the browser kept that is no

@@ -1,7 +1,7 @@
 import { createContext, useContext, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Route, Switch, useRoute, useSearch, Redirect } from 'wouter';
-import { Container, Stack } from '@mantine/core';
+import { Alert, Container, Stack } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
@@ -109,8 +109,10 @@ export function AreaResources({ area }) {
 export function CloudSection() {
     const [matchTokens] = useRoute('/tokens');
     const [matchApiDoc] = useRoute('/api-doc');
+    // Its own page key per tab, so a crash on one tab does not survive switching to the other (the error boundary resets on a new key).
+    const [matchResources] = useRoute('/resources');
     return (
-        <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : 'projects'}>
+        <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : matchResources ? 'resources' : 'projects'}>
             <Switch>
                 <Route path="/projects"><MyProjectsView area="cloud" /></Route>
                 <Route path="/resources"><AreaOffersView area="cloud" /></Route>
@@ -122,7 +124,7 @@ export function CloudSection() {
     );
 }
 
-// BudgetsSection (/budgets): the budgets the user manages, and the root admin pages.
+// BudgetsSection (/admin/budgets): the budgets the user manages, and the root admin pages.
 export function BudgetsSection() {
     const { isRoot, ready } = useCloudStatus();
     const [matchAdmin] = useRoute('/admin/:page?');
@@ -142,8 +144,9 @@ export function BudgetsSection() {
 }
 
 // ProjectsStart (/projects): the start page that gets somebody a project of an area
-// (/projects/start?for=…, linked from the other services), and the address of a single object (/projects?project=…, the links in notification mails), which ProjectLink sends on to where the viewer sees it.
+// (/projects/start?for=…, linked from the other services), and the address of a single object (/projects?project=…, the links in notification mails), which ProjectLink sends on to where the viewer sees it; any other address below /projects is not found.
 export function ProjectsStart() {
+    const { t } = useTranslation();
     const search = useSearch();
     const [matchKind, kindParams] = useRoute('/:kind');
     return (
@@ -152,7 +155,12 @@ export function ProjectsStart() {
                 <Route path="/start" component={StartView} />
                 {/* /projects with a link's query (?project=…) finds the object; without one it is the start page, where all projects are. */}
                 <Route path="/">{search ? <ProjectLink /> : <Redirect to="~/" replace />}</Route>
-                <Route component={ProjectLink} />
+                {/* Any other address below /projects (an old /projects/cloud, say) says so, like the other sections, instead of guessing where it should go. */}
+                <Route>
+                    <Container size="md" py="md">
+                        <Alert color="gray" variant="light">{t('app.notFound')}</Alert>
+                    </Container>
+                </Route>
             </Switch>
         </ProjectsShell>
     );

@@ -7,7 +7,7 @@ import { projectKeys } from './query-keys.js';
 import { useProjectConfig } from './projects.jsx';
 import { linkTarget } from './project-link.js';
 
-// ProjectLink (/projects?project=<id>, /projects?budget=<id>, /projects?node=<id>): the address links from outside use for an object — the mails of the notification service above all. It does not know where the object is shown for the viewer, so it finds out: a project the viewer owns or works in opens in the list of its area with the card marked; anything else (a project the viewer pays for as a budget's manager, a budget, a request) opens in Budgets, whose detail panel shows any node the viewer may see and says so when it is none.
+// ProjectLink (/projects?project=<id>, /projects?budget=<id>, /projects?node=<id>): the address links from outside use for an object — the mails of the notification service above all. It does not know where the object is shown for the viewer, so it finds out: a project the viewer owns or works in opens in the list of its area with the card marked; anything else (a project the viewer pays for as a budget's manager, a budget, a request) opens in Verwaltung → Budgets, whose detail panel shows any node the viewer may see and says so when it is none.
 export function ProjectLink() {
     const params = new URLSearchParams(useSearch());
     const projectId = params.get('project');

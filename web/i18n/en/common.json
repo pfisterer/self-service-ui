@@ -4,15 +4,12 @@
         "change": "Change language"
     },
     "nav": {
-        "home": "Home",
         "projects": "Projects",
-        "dnsZones": "DNS / TLS",
         "apiTokens": "API Tokens",
         "myBudgets": "My Budgets",
         "rootAdmin": "Root Admin",
         "apiDocumentation": "API Documentation",
         "zoneManagement": "Zone Management",
-        "administration": "Administration",
         "pendingDot": "Requests are waiting for your decision",
         "llm": "LLM",
         "llmOverview": "Overview",
@@ -21,7 +18,6 @@
         "llmUsage": "Usage",
         "llmFleet": "Fleet",
         "llmModels": "Models",
-        "gpu": "GPU",
         "resources": "Resources",
         "gpuServers": "Active Workspaces",
         "gpuJobs": "Batch Jobs",

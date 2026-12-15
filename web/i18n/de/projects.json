@@ -628,7 +628,6 @@
         "colName": "Name",
         "colOwner": "Owner",
         "colStatus": "Status",
-        "colResources": "Ressourcen",
         "colValidUntil": "Gültig bis",
         "colActions": "Aktionen",
         "noMatches": "Kein Projekt passt zu diesen Filtern.",

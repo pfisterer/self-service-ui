@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { formatError } from '/helper/api-error.js';
 import { actingAsAtLoad } from '/providers/acting-as.js';
+import i18n from '/i18n/index.js';
 import dayjs from 'dayjs';
 import relativeTime from 'dayjs/plugin/relativeTime';
 
@@ -962,23 +963,6 @@ export function usageLevel(used, limit) {
 // USAGE_COLOR is the colour of a level: normal, a hint, a warning.
 export const USAGE_COLOR = { ok: null, high: COLOR.attention, full: COLOR.negative };
 
-export function resourceUsageText(t, resources, quota, inUse) {
-    return resourceUsageItems(t, resources, quota, inUse, ' / ').join(' · ');
-}
-
-// resourceUsageItems is the same as a list, one entry per resource, for places
-// that lay the entries out themselves; `sep` goes between used and granted.
-export function resourceUsageItems(t, resources, quota, inUse, sep = '/') {
-    if (!resources || !quota) return [];
-    return resources
-        .filter(r => (quota[r.id] ?? 0) !== 0)
-        .map(r => {
-            const limit = quota[r.id] === UNLIMITED_QUOTA ? '∞' : quota[r.id];
-            const used = inUse?.[r.id];
-            return resourceAmount(t, r, used === undefined ? limit : `${used}${sep}${limit}`);
-        });
-}
-
 // The resources a project is CHARGED for beyond what it declared, i.e. where
 // OpenStack measures more than the granted limit.
 //
@@ -1065,7 +1049,6 @@ export function getAuthUserEmail(user) {
 // the decision itself lives in one module for the whole UI.
 export { formatDate, formatDateTime } from '../format-date.js';
 import { formatDate } from '../format-date.js';
-import i18n from '/i18n/index.js';
 
 // Formats a date value as "05.08.2026 (in 2 months)" or '—' if falsy.
 export function formatRelativeDate(d) {

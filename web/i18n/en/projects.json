@@ -628,7 +628,6 @@
         "colName": "Name",
         "colOwner": "Owner",
         "colStatus": "Status",
-        "colResources": "Resources",
         "colValidUntil": "Valid Until",
         "colActions": "Actions",
         "noMatches": "No project matches these filters.",

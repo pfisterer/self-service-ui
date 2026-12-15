@@ -1,13 +1,13 @@
 // The navigation, as plain data so it can be tested without React: at most six entries at the top, one per service, Start only through the logo.
 //
-//   Cloud                Projekte
-//   Workspaces           Projekte, then its tools: servers, batch jobs, usage
-//   Sprachmodelle        Projekte, then its tools: overview, available models, keys, usage
+//   Cloud                Projekte, Ressourcen
+//   Workspaces           Projekte, Ressourcen, then its tools: servers, batch jobs, usage
+//   Sprachmodelle        Projekte, Ressourcen, then its tools: overview, available models, keys, usage
 //   LaTeX                the access to Overleaf, only with access
 //   DNS und Zertifikate  zones, TLS certificates
 //   Verwaltung           what few people need: budgets, groups, the zones' administration, and for admins the fleets, the models and the root admin
 //
-// Every service starts with its own "Projekte". An entry the viewer may not use is left out, and so is a section without items.
+// Every service starts with its own "Projekte", followed by its "Ressourcen". An entry the viewer may not use is left out, and so is a section without items.
 
 // LATEX_ACCESS_PATH is the access to Overleaf, the only LaTeX page: LaTeX is no project kind, the access comes from the budgets.
 export const LATEX_ACCESS_PATH = '/latex/access';
@@ -15,8 +15,8 @@ export const TLS_PATH = '/dyndns/tls';
 // DNS_ADMIN_PATH is the zones' administration: under "Verwaltung", with the other things few people need.
 export const DNS_ADMIN_PATH = '/admin/dns/administration';
 
-// navSectionsV2 returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones, latex for the access to Overleaf), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
-export function navSectionsV2(t, ctx) {
+// navSections returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones, latex for the access to Overleaf), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
+export function navSections(t, ctx) {
     const {
         cloudProjects = false, dnsZones = false, latex = false, workspaces = false, llmArea = false, llm = {},
         isRoot = false, pending = 0, hasBudgets = false, canRequestBudgets = false,

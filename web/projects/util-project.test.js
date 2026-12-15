@@ -4,7 +4,7 @@ import i18n from '/i18n/index.js';
 // The real English resources, so a renamed key fails here rather than showing
 // the key itself on the screen.
 const t = i18n.getFixedT('en');
-import { endDate, resourceUsageText, sortProjects, usageLevel, UNLIMITED_QUOTA, deletesOnRequest, deletionRequested, isRetired, lastEventAt, scheduledDeletion, autoApproveHeadroom, childrenById, expiryTone, freeAmount, groupResources, isAvailability, isExpired, isProvisioning, limitDelta, nodeChanges, nodeTitle, normalizeObjectResponse, openstackProjectUrl, overageEntries, overageText, ownerEmail, quotaFits, requestType, resourceBarSegments, usageState, resourceSummaryText, statusLabel, usedAmount, visibleResources, defaultsWithin, projectActions, effectiveLimit, availabilityElsewhere, liveAllocations, isCoFunded, fundedBy, projectAsked, projectDisplayLimit, holdsProject, managesAllocation, allocationActions, goesOnWithout, soleBudgetId, payingBudgets, roomIn, resourceLabel, pollWhileDeleting, DELETING_POLL_MS, projectKinds, catalogKinds, resourcesOfKinds, budgetKinds, mostSpecificFirst } from './util-project.jsx';
+import { endDate, sortProjects, usageLevel, UNLIMITED_QUOTA, deletesOnRequest, deletionRequested, isRetired, lastEventAt, scheduledDeletion, autoApproveHeadroom, childrenById, expiryTone, freeAmount, groupResources, isAvailability, isExpired, isProvisioning, limitDelta, nodeChanges, nodeTitle, normalizeObjectResponse, openstackProjectUrl, overageEntries, overageText, ownerEmail, quotaFits, requestType, resourceBarSegments, usageState, resourceSummaryText, statusLabel, usedAmount, visibleResources, defaultsWithin, projectActions, effectiveLimit, availabilityElsewhere, liveAllocations, isCoFunded, fundedBy, projectAsked, projectDisplayLimit, holdsProject, managesAllocation, allocationActions, goesOnWithout, soleBudgetId, payingBudgets, roomIn, resourceLabel, pollWhileDeleting, DELETING_POLL_MS, projectKinds, catalogKinds, resourcesOfKinds, budgetKinds, mostSpecificFirst } from './util-project.jsx';
 
 // asServer is a translator without translations: every resource text comes out as the server sent it.
 const asServer = (key, opts) => opts?.defaultValue ?? key;
@@ -774,21 +774,6 @@ describe('retirement', () => {
         expect(projectActions(archived, { canDelete: false }).deleteForGood).toBe(false);
         expect(projectActions(deleting, { canDelete: true }).deleteForGood).toBe(false);
         expect(projectActions({ status: 'approved' }, { canDelete: true }).deleteForGood).toBe(false);
-    });
-});
-
-describe('resourceUsageText', () => {
-    const res = [
-        { id: 'cores', name: 'Cores' },
-        { id: 'ram', name: 'RAM', unit: 'GB' },
-        { id: 'net', name: 'DHBW IPv4', kind: 'bool' },
-    ];
-    it('puts what is in use before what was granted', () => {
-        expect(resourceUsageText(asServer, res, { cores: 80, ram: 320, net: 1 }, { cores: 72, ram: 288 }))
-            .toBe('72 / 80 Cores · 288 / 320 GB RAM · DHBW IPv4');
-    });
-    it('shows an unmeasured resource as granted only, never as zero', () => {
-        expect(resourceUsageText(asServer, res, { cores: 4, ram: 8 }, { cores: 0 })).toBe('0 / 4 Cores · 8 GB RAM');
     });
 });
 

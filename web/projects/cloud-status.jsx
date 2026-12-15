@@ -13,7 +13,7 @@ import { budgetKinds, PROJECT_KINDS } from './util-project.jsx';
 //              nobody learns that something arrived until they go looking.
 //   hasBudgets whether the user manages a budget. The budget view is for
 //              running budgets; somebody who only draws from them finds them
-//              on "My Projects", and the entry is left out (see nav.jsx).
+//              on "My Projects", and the entry is left out (see nav-sections.js).
 //   canRequestBudgets whether a budget offered to the user takes sub-budget requests (allow_sub_budget_requests): the budget view is where those are made and followed, so the entry is shown for them too.
 //   offered    the kinds (cloud, workspaces, llm, latex) a budget in reach (managed, or
 //              one the user may request from) offers resources of. Without one,

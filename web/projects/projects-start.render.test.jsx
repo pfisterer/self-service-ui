@@ -57,9 +57,9 @@ describe('ProjectsStart on a reload', () => {
         expect(memory.history).toEqual(['/projects/start']);
     });
 
-    it('an address below /projects without a query goes to the start page', async () => {
-        const { memory } = renderAt('/projects/cloud');
-        await act(async () => {});
-        expect(memory.history.at(-1)).toBe('/');
+    it('an address below /projects is not found, it is not forwarded', async () => {
+        const { memory, findByText } = renderAt('/projects/cloud');
+        await findByText(/404/);
+        expect(memory.history).toEqual(['/projects/cloud']);
     });
 });
