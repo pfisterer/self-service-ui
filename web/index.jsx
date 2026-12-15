@@ -59,6 +59,8 @@ const GpuManagement = lazy(() =>
     import('./gpu/gpu-routes.jsx').then(m => ({ default: m.GpuManagement })));
 const AdminSection = lazy(() =>
     import('./admin-routes.jsx').then(m => ({ default: m.AdminSection })));
+const LatexSection = lazy(() =>
+    import('./latex-section.jsx').then(m => ({ default: m.LatexSection })));
 const GroupsSection = lazy(() =>
     import('./groups/groups-routes.jsx').then(m => ({ default: m.GroupsSection })));
 // The dialog a link with ?llm-auto-project=1 opens (projects/llm-auto-project-link.js): lazy as well, it needs the projects API.
@@ -171,7 +173,8 @@ function AppRoutes() {
                     {dnsZonesEnabled && <Route path="/dyndns" component={DynamicDnsManagement} nest />}
                     {cloudProjectsEnabled && <Route path="/cloud" component={CloudSection} nest />}
                     {cloudProjectsEnabled && <Route path="/budgets" component={BudgetsSection} nest />}
-                    {/* LaTeX is no project kind any more: access to Overleaf comes from the budgets and is shown on the start page. The new layout sends /latex on to "Meine Ressourcen" (legacyRedirect above), so the classic one waits for the gate before it goes to the start page. */}
+                    {/* LaTeX is no project kind any more: access to Overleaf comes from the budgets. The new layout has its page of its own (/latex/access); the classic one shows it on the start page, so it waits for the gate before it goes there. */}
+                    {cloudProjectsEnabled && uiV2 && <Route path="/latex" component={LatexSection} nest />}
                     {cloudProjectsEnabled && <Route path="/latex/*?">{ready ? <Redirect to="/" replace /> : <Loading />}</Route>}
                     {/* The start page for a project of an area (/projects/start?for=…). */}
                     {cloudProjectsEnabled && <Route path="/projects" component={ProjectsStart} nest />}

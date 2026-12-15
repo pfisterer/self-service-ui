@@ -9,7 +9,7 @@ import { useCloudStatus } from '/projects/cloud-status.jsx';
 import { projectKeys } from '/projects/query-keys.js';
 import { catalogKinds, hasAutoApprove, isPoolAutoApprove, ROOT_NODE_ID, UNLIMITED_QUOTA, visibleResources } from '/projects/util-project.jsx';
 
-// useOverleafAccess is overleafAccess for the current viewer, for the start page: null where the portal's catalogue has no LaTeX resources (the gate latex closed to the viewer, or no projects API), else { loading, access } with access as overleafAccess returns it. The budgets are the ones the viewer may request from (eligible), asked for under the same key as the project pages, so a change there shows here at once.
+// useOverleafAccess is overleafAccess for the current viewer, for the start page: null where the portal's catalogue has no LaTeX resources (the gate latex closed to the viewer, or no projects API), else { loading, access, resources } with access as overleafAccess returns it and resources the catalogue. The budgets are the ones the viewer may request from (eligible), asked for under the same key as the project pages, so a change there shows here at once.
 export function useOverleafAccess() {
     const api = useNodesApi();
     const { user } = useAuth();
@@ -20,7 +20,7 @@ export function useOverleafAccess() {
     const withLatex = catalogKinds(resources).includes('latex');
     const eligible = useQuery({ queryKey: projectKeys.eligibleForMe(), queryFn: () => api.listEligibleForMe(), enabled: enabled && withLatex });
     if (!enabled || !withLatex) return null;
-    return { loading: eligible.isPending, access: overleafAccess(eligible.data?.items ?? [], resources, isRoot) };
+    return { loading: eligible.isPending, access: overleafAccess(eligible.data?.items ?? [], resources, isRoot), resources };
 }
 
 // The resources of the area (os-mgt-api, provider latex) and the compile time and storage it presets where the catalogue names no max.

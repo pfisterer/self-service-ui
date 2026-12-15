@@ -90,11 +90,14 @@ const AREA = {
 const STATUS = { now: 'green', request: 'blue', own: 'cyan', none: 'gray' };
 
 // AreaCard is the frame every area shares: icon, name and status badge, one line of what it gives (dimmed), the action and, where there is more, a "Details" toggle; folded below, the details. Folded by default; whether an area is unfolded is remembered per browser (self-service.offers.open.<area>). Cards take their own height (the grid aligns them at the top), so a short card beside an unfolded one stays short.
-function AreaCard({ kind, status, summary, action, details }) {
+function AreaCard({ kind, status, summary, action, details, unfolded }) {
     const { t } = useTranslation();
     const { icon: Icon, color } = AREA[kind];
     const [open, setOpen] = useLocalStorage({ key: `self-service.offers.open.${kind}`, defaultValue: false, getInitialValueInEffect: false });
-    const shown = !!details && open === true;
+    // A page of its own for the area (unfolded) starts with the details open and does not touch the remembered state.
+    const [openHere, setOpenHere] = useState(true);
+    const shown = !!details && (unfolded ? openHere : open === true);
+    const toggle = () => (unfolded ? setOpenHere(!shown) : setOpen(!shown));
     return (
         <Card withBorder radius="md" padding="lg" data-area={kind}>
             <Group gap="sm" wrap="nowrap">
@@ -107,7 +110,7 @@ function AreaCard({ kind, status, summary, action, details }) {
                 <Group justify="space-between" align="center" mt="md" gap="sm">
                     {action || <span />}
                     {details && (
-                        <UnstyledButton onClick={() => setOpen(!shown)} aria-expanded={shown}>
+                        <UnstyledButton onClick={toggle} aria-expanded={shown}>
                             <Group gap={4} wrap="nowrap">
                                 {shown ? <ChevronDown size={16} /> : <ChevronRight size={16} />}
                                 <Text size="sm">{t('projects.v2.offers.details')}</Text>
@@ -235,8 +238,8 @@ function OfferTable({ rows, totals, avail, term, showAsk }) {
     );
 }
 
-// LatexOfferCard is the area LaTeX: with access (an overleafAccess result) the compile time per run, the storage and the AI in the editor in one line, the way to Overleaf, and in the details the same as a table with the note that no project is needed; without, how access comes about. No project and no budgets to pick: Overleaf asks os-mgt-api by itself.
-function LatexOfferCard({ access, resources }) {
+// LatexOfferCard is the area LaTeX (unfolded: the details start open, as on the page of its own): with access (an overleafAccess result) the compile time per run, the storage and the AI in the editor in one line, the way to Overleaf, and in the details the same as a table with the note that no project is needed; without, how access comes about. No project and no budgets to pick: Overleaf asks os-mgt-api by itself.
+export function LatexOfferCard({ access, resources, unfolded }) {
     const { t } = useTranslation();
     if (!access) return <AreaCard kind="latex" status="none" summary={t('projects.v2.offers.latex.noAccess')} />;
     const ai = latexAiInCatalogue(resources);
@@ -265,7 +268,7 @@ function LatexOfferCard({ access, resources }) {
             <Text size="xs" c="dimmed" mt="xs">{t('projects.v2.offers.latexNoProject')}</Text>
         </>
     );
-    return <AreaCard kind="latex" status="now" summary={summary} details={details} action={<OverleafOpenButton variant="default" size="sm">{t('projects.v2.action.overleaf')}</OverleafOpenButton>} />;
+    return <AreaCard kind="latex" status="now" unfolded={unfolded} summary={summary} details={details} action={<OverleafOpenButton variant="default" size="sm">{t('projects.v2.action.overleaf')}</OverleafOpenButton>} />;
 }
 
 // BudgetOfferRow is one budget: name and whether it grants at once, who runs it and its longest term, the viewer's own share (or that it all goes on request), what happens beyond it, the pool, and "Nur hieraus".
