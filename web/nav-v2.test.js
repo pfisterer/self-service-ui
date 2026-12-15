@@ -71,7 +71,7 @@ describe('navSectionsV2', () => {
     });
 });
 
-// The old addresses of the classic layout are gone for good: nothing sends them on any more.
+// The old addresses from before the menu by services are gone for good: nothing sends them on any more.
 describe('no redirects of old addresses', () => {
     it('exports no legacyRedirect', () => {
         expect(mod.legacyRedirect).toBeUndefined();

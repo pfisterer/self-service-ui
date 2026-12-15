@@ -47,7 +47,7 @@ function duration(seconds, t) {
     return t('llm.fleet.minutes', { count: Math.round(seconds / 60) });
 }
 
-// The fleet admins' pages, each a URL of its own (/llm/fleet/<page>) under a third navigation level like the root admins' pages under Cloud Projects: the machines, the GPU cluster's inference pool, and how machines join.
+// The fleet admins' pages, each a URL of its own (/admin/llm/fleet/<page>, the links relative to where the page is mounted) under a third navigation level like the root admins' pages under the budgets: the machines, the GPU cluster's inference pool, and how machines join.
 const FLEET_PAGES = [
     { id: 'machines', label: 'llm.fleet.page.machines', component: MachinesPage },
     { id: 'gpu', label: 'llm.fleet.page.gpu', component: InferencePage },

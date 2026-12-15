@@ -34,13 +34,6 @@ const NotificationSettings = lazy(() =>
 export function AppRoutes() {
     const [location] = useLocation();
 
-    // Whether the Cloud Projects section exists at all. This used to be implied
-    // by "did the API client finish loading" — with the client bundled at build
-    // time that side effect is gone, so the gate has to be stated. Getting it
-    // wrong would open the section on an environment that deliberately hides it
-    // (production sets no cloudResourcesBaseUrl). nav.jsx reads the same thing.
-    // (see /features.js — the same flag nav.jsx and the projects API read)
-
     // Reset the error boundary only when switching between top-level sections
     // (/, /dyndns, /projects) — NOT on every sub-navigation. Keying on the full
     // location remounted the entire route subtree on each tab/zone switch, which
@@ -54,6 +47,7 @@ export function AppRoutes() {
                 <Switch>
                     <Route path="/" component={Home} />
                     {dnsZonesEnabled && <Route path="/dyndns" component={DynamicDnsManagement} nest />}
+                    {/* The sections of the cloud projects exist only where the portal has the projects API (cloudProjectsEnabled, /features.js, the flag nav.jsx reads too): production without cloudResourcesBaseUrl hides them on purpose. */}
                     {cloudProjectsEnabled && <Route path="/cloud" component={CloudSection} nest />}
                     {/* LaTeX is no project kind: access to Overleaf comes from the budgets, on a page of its own (/latex/access). */}
                     {cloudProjectsEnabled && <Route path="/latex" component={LatexSection} nest />}

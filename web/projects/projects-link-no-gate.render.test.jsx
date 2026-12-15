@@ -5,7 +5,7 @@ import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { fakeNodesApi, renderView } from '/test/render-harness.jsx';
 
-// The app's routes as the browser mounts them, right after a page load: nothing waits for a gate any more. A notification mail's link /projects?project=<id> lands on the project's service page with its side panel open, and a reload on /admin/... shows the page, never "not found", while the cloud status is still being asked.
+// The app's routes as the browser mounts them, right after a page load: nothing waits for a gate any more. A notification mail's link /projects?project=<id> lands on the project's service page with its side panel open, and a reload on /admin/... or /latex/access shows the page, never "not found", while the cloud status is still being asked.
 
 vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), cloudProjectsEnabled: true, groupsEnabled: true }));
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({ ...(await importOriginal()), useNodesApi: () => globalThis.__nodesApi }));
@@ -56,6 +56,14 @@ describe('the app routes right after a page load', () => {
         expect((await screen.findAllByText('Organization Root')).length).toBeGreaterThan(0);
         expect(screen.queryByText(/404|nicht gefunden|not found/i)).toBeNull();
         expect(memory.history).toEqual(['/admin/budgets']);
+    });
+
+    it('shows /latex/access on a reload directly, not "not found" and without a redirect', async () => {
+        globalThis.__nodesApi = fakeNodesApi();
+        const { memory } = renderAt('/latex/access');
+        expect(await screen.findByText('LaTeX', { selector: 'h2' })).toBeTruthy();
+        expect(screen.queryByText(/404|nicht gefunden|not found/i)).toBeNull();
+        expect(memory.history).toEqual(['/latex/access']);
     });
 
     it('has no top-level /budgets and /groups any more', async () => {

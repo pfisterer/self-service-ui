@@ -15,7 +15,7 @@ import { MaintenanceNotice } from '/gpu/maintenance.jsx';
 import { NoProject } from '/projects/no-project.jsx';
 import { AreaProjects } from '/projects/projects.jsx';
 
-// Workspaces (docs/plan-workspaces.md): running servers, batch jobs and usage. A project's workspace settings open from its card under Projects (gpu/workspace-settings.jsx). Served by llm-management-api; who may use it is its decision: a member of a project (workspace_projects in /v1/me); admins always, they manage the projects. Without a project it offers the way to one.
+// Workspaces (docs/plan-workspaces.md): running servers, batch jobs and usage; the GPU administration is under "Verwaltung" (GpuAdministration). A project's workspace settings open from its card under Projects (gpu/workspace-settings.jsx). Served by llm-management-api; who may use it is its decision: a member of a project (workspace_projects in /v1/me); admins always, they manage the projects. Without a project it offers the way to one.
 export function GpuManagement() {
     const { t } = useTranslation();
     const { query, me, isAdmin } = useLlmMe();
@@ -43,7 +43,6 @@ export function GpuManagement() {
             <Route path="/jobs/:id" component={GpuJobDetail} />
             <Route path="/jobs" component={GpuJobs} />
             <Route path="/usage" component={GpuUsage} />
-            <Route path="/gpus" component={GpuFleet} />
             <Route path="/"><Redirect to={cloudProjectsEnabled ? '/projects' : '/servers'} replace /></Route>
             <Route>
                 <Container size="md" py="md">
@@ -52,5 +51,23 @@ export function GpuManagement() {
             </Route>
         </Switch>
         </>
+    );
+}
+
+// GpuAdministration (/admin/workspaces): the GPU administration under "Verwaltung", its only address (/admin/workspaces/gpus), for the AI service's admins as the menu offers it; anybody else gets "no access" rather than a page of 403s.
+export function GpuAdministration() {
+    const { t } = useTranslation();
+    const { query, isAdmin } = useLlmMe();
+    if (query.isPending) return <Container size="lg" py="md"><Loading /></Container>;
+    if (query.isError) return <Container size="lg" py="md"><LoadError query={query} /></Container>;
+    return (
+        <Switch>
+            {isAdmin && <Route path="/gpus" component={GpuFleet} />}
+            <Route>
+                <Container size="md" py="md">
+                    <Alert color="gray" variant="light">{t('gpu.noAccess.page')}</Alert>
+                </Container>
+            </Route>
+        </Switch>
     );
 }

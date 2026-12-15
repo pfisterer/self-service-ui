@@ -5,18 +5,18 @@ import { cloudProjectsEnabled, dnsZonesEnabled, groupsEnabled, llmEnabled } from
 import { useNav } from '/nav.jsx';
 import { BudgetsSection } from '/projects/projects.jsx';
 import { GroupsSection } from '/groups/groups-routes.jsx';
-import { GpuManagement } from '/gpu/gpu-routes.jsx';
-import { LlmManagement } from '/llm/llm-routes.jsx';
+import { GpuAdministration } from '/gpu/gpu-routes.jsx';
+import { LlmAdministration } from '/llm/llm-routes.jsx';
 import { DnsAdministration } from '/dyndns/dyndns-routes.jsx';
 
-// AdminSection (/admin): "Verwaltung", what few people need, under one entry. The pages are the sections they always were, mounted below /admin (their routes are relative): the budgets with the root admin (/admin/budgets, /admin/budgets/admin), the groups, and of the AI service's sections the fleets and the models (/admin/workspaces/gpus, /admin/llm/fleet, /admin/llm/models), and the DNS zones' administration (/admin/dns/administration). Who may open what is still each section's decision, as before.
+// AdminSection (/admin): "Verwaltung", what few people need, under one entry and only here: the budgets with the root admin (/admin/budgets, /admin/budgets/admin), the groups, the GPU administration (/admin/workspaces/gpus), the LLM fleet and models (/admin/llm/fleet, /admin/llm/models) and the DNS zones' administration (/admin/dns/administration). Their routes are relative, so their own links stay below /admin. Who may open what is each page's decision (the roles of the AI service, of the DNS zones, of the budgets).
 export function AdminSection() {
     return (
         <Switch>
             {cloudProjectsEnabled && <Route path="/budgets" component={BudgetsSection} nest />}
             {groupsEnabled && <Route path="/groups" component={GroupsSection} nest />}
-            {llmEnabled && <Route path="/workspaces" component={GpuManagement} nest />}
-            {llmEnabled && <Route path="/llm" component={LlmManagement} nest />}
+            {llmEnabled && <Route path="/workspaces" component={GpuAdministration} nest />}
+            {llmEnabled && <Route path="/llm" component={LlmAdministration} nest />}
             {dnsZonesEnabled && <Route path="/dns" component={DnsAdministration} nest />}
             <Route component={AdminStart} />
         </Switch>

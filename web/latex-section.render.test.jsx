@@ -5,7 +5,7 @@ import { Route, Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { renderView } from '/test/render-harness.jsx';
 
-// The page /latex/access of the new layout: the card of the area LaTeX, unfolded, with the way to Overleaf.
+// The page /latex/access: the card of the area LaTeX, unfolded, with the way to Overleaf.
 
 globalThis.__latex = null;
 vi.mock('/latex-area.jsx', () => ({

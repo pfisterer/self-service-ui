@@ -31,11 +31,7 @@ export function DynamicDnsManagement() {
                 {/* The API tokens of the zones API, next to its documentation. */}
                 <Route path="/tokens"><ApiTokens scope="dns" /></Route>
                 <Route path="/api-doc" component={DynamicZonesApiSwagger} />
-                {/* The tab lives in the URL (/administration/delegations, ...),
-                    so a reload and a shared link land on the SAME tab — plain
-                    component state used to reset to the first tab on reload. */}
-                <Route path="/administration/:tab?" component={DnsPolicy} />
-                {/* The certificates as a page of their own (the new layout's menu links here); the zone's TLS tab stays. */}
+                {/* The certificates as a page of their own (the menu links here); the zone's TLS tab stays. */}
                 <Route path="/tls" component={TlsCertificatesPage} />
                 <Route path="/">
                     <Redirect to="/zones" replace />
@@ -45,7 +41,7 @@ export function DynamicDnsManagement() {
     );
 }
 
-// DnsAdministration (/admin/dns, new layout): the zones' administration under "Verwaltung", the same page as /dyndns/administration in the classic layout. Its tabs stay in the URL (/admin/dns/administration/delegations, ...), relative as before.
+// DnsAdministration (/admin/dns): the zones' administration under "Verwaltung", its only address. The tab lives in the URL (/admin/dns/administration/delegations, ...), so a reload and a shared link land on the same tab; plain component state used to reset to the first tab on reload.
 export function DnsAdministration() {
     const { t } = useTranslation();
     const { config: dynDnsConfig, error: configLoadError } = useDynDnsConfig();

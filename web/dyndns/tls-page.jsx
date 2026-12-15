@@ -8,7 +8,7 @@ import { useZonesApi } from '/dyndns/api-zones.jsx';
 import { dyndnsKeys } from '/dyndns/query-keys.js';
 import { TlsCertificates } from '/dyndns/zones/tls-certificates.jsx';
 
-// TlsCertificatesPage (/dyndns/tls, new layout): the certificates as a page of their own instead of only a tab in every zone. One picks a zone and gets the same prefilled snippets as on the zone's TLS tab (TlsCertificates), which stays where it is. The zone is part of the address (?zone=…), so a link from a guide can name one.
+// TlsCertificatesPage (/dyndns/tls): the certificates as a page of their own instead of only a tab in every zone. One picks a zone and gets the same prefilled snippets as on the zone's TLS tab (TlsCertificates), which stays where it is. The zone is part of the address (?zone=…), so a link from a guide can name one.
 export function TlsCertificatesPage() {
     const { t } = useTranslation();
     const api = useZonesApi();

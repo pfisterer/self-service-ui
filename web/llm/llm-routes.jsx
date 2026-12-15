@@ -17,14 +17,10 @@ const LlmAvailableModels = lazy(() => import('/llm/available.jsx').then(m => ({ 
 const LlmModels = lazy(() => import('/llm/models.jsx').then(m => ({ default: m.LlmModels })));
 const LlmApiSwagger = lazy(() => import('/swagger/swagger.jsx').then(m => ({ default: m.LlmApiSwagger })));
 
-// The section exists in every deployment with an llmBaseUrl, but who may use
-// it is the service's decision (LLM tokens through a project, see use-llm-me.jsx);
-// without, it offers the way to a project. A route a
-// role does not allow is not registered, so a bookmarked admin page reached
-// without the role ends at "no access" rather than at a page of 403s.
+// The section exists in every deployment with an llmBaseUrl, but who may use it is the service's decision (LLM tokens through a project, see use-llm-me.jsx); without, it offers the way to a project. Its administration (fleet, models) is under "Verwaltung" (LlmAdministration).
 export function LlmManagement() {
     const { t } = useTranslation();
-    const { query, hasAccess, isFleetAdmin, isAdmin } = useLlmMe();
+    const { query, hasAccess } = useLlmMe();
 
     if (query.isPending) return <Container size="lg" py="md"><Loading /></Container>;
     if (query.isError) return <Container size="lg" py="md"><LoadError query={query} /></Container>;
@@ -51,10 +47,29 @@ export function LlmManagement() {
                 <Route path="/available" component={LlmAvailableModels} />
                 <Route path="/keys" component={LlmKeys} />
                 <Route path="/usage" component={LlmUsage} />
-                {isFleetAdmin && <Route path="/fleet/:page?" component={LlmFleet} />}
-                {isAdmin && <Route path="/models" component={LlmModels} />}
                 <Route path="/api-doc" component={LlmApiSwagger} />
                 <Route path="/"><Redirect to="/overview" replace /></Route>
+                <Route>
+                    <Container size="md" py="md">
+                        <Alert color="gray" variant="light">{t('llm.noAccess.page')}</Alert>
+                    </Container>
+                </Route>
+            </Switch>
+        </Suspense>
+    );
+}
+
+// LlmAdministration (/admin/llm): the AI service's administration under "Verwaltung", its only address: the fleet (/admin/llm/fleet/<page>, the fleet's own links are relative) and the models. A route a role does not allow is not registered, so a bookmarked admin page reached without the role ends at "no access" rather than at a page of 403s.
+export function LlmAdministration() {
+    const { t } = useTranslation();
+    const { query, isFleetAdmin, isAdmin } = useLlmMe();
+    if (query.isPending) return <Container size="lg" py="md"><Loading /></Container>;
+    if (query.isError) return <Container size="lg" py="md"><LoadError query={query} /></Container>;
+    return (
+        <Suspense fallback={<Container size="lg" py="md"><Loading /></Container>}>
+            <Switch>
+                {isFleetAdmin && <Route path="/fleet/:page?" component={LlmFleet} />}
+                {isAdmin && <Route path="/models" component={LlmModels} />}
                 <Route>
                     <Container size="md" py="md">
                         <Alert color="gray" variant="light">{t('llm.noAccess.page')}</Alert>
