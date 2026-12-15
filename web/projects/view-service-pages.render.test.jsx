@@ -67,11 +67,15 @@ describe('the project pages of the services', () => {
         expect(screen.queryByText(i18n.t('projects.v2.headingHint'))).toBeNull();
     });
 
-    it('LLM without an offer keeps the quick start, and so does Workspaces', async () => {
+    it('LLM without an offer (a personal project exists) has no quick start either and a filled new-project button; Workspaces keeps its quick start', async () => {
         await setup({ offer: false });
+        const api = globalThis.__testApi;
+        api.getLlmAutoProject = async () => ({ declined: false, offer: true, project: { id: 'p_llm', name: 'Nur Sprachmodelle' } });
         const { unmount } = renderView(<MyProjectsView area="llm" />, { config: CONFIG });
         await screen.findByText('Nur Sprachmodelle');
-        expect(screen.getByRole('button', { name: i18n.t('projects.quickStart.button') })).toBeDefined();
+        await waitFor(() => expect(api.getLlmAutoProject).toBeDefined());
+        expect(screen.queryByRole('button', { name: i18n.t('projects.quickStart.button') })).toBeNull();
+        expect(filled(i18n.t('projects.kind.llmProject'))).toBe('filled');
         unmount();
         renderView(<MyProjectsView area="workspaces" />, { config: CONFIG });
         await screen.findByText('Beides');

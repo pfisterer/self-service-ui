@@ -7,7 +7,7 @@ import { useTranslation } from 'react-i18next';
 // available: the kinds a budget in reach offers; omitted = all of `kinds`.
 // label: the text of the button (default "New project").
 // variant: the Mantine variant of the button (default filled); "default" where another button is the main action of the page.
-export function NewProjectButton({ kinds, available = null, onPick, size = 'sm', label = null, variant = undefined }) {
+export function NewProjectButton({ kinds, available = null, onPick, size = 'sm', label = null, variant = 'filled' }) {
     const { t } = useTranslation();
     if (kinds?.length > 1) {
         return (

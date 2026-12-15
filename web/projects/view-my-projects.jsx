@@ -193,13 +193,13 @@ export function MyProjectsView({ area = 'cloud' }) {
                                 allowDeselect={false}
                             />
                         )}
-                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Not on the LLM page while the notice offers the personal LLM project: that is the one main action there. */}
-                        {area !== 'all' && !llmOffersCreate && newKinds.length > 0 && (
+                        {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Never on the LLM page: its way to a first project is the personal LLM project of the notice below, and a quick start next to it only confused (and flickered while the notice's query loaded). */}
+                        {area !== 'all' && area !== 'llm' && newKinds.length > 0 && (
                             <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         {newKinds.length > 0 && (
-                            <NewProjectButton variant={llmOffersCreate ? 'default' : undefined} kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
+                            <NewProjectButton variant={llmOffersCreate ? 'default' : 'filled'} kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
                         )}
                     </Group>
                 </Group>
