@@ -92,4 +92,10 @@ Namen der Go-Typen und Dateien im Rahmen der Muster des Repos, Aufteilung der UI
 - Der bisherige Widerruf beim Entfernen direkter Mitglieder und im Purge bleibt (wirkt sofort); das Aufräumen fängt den Rest ab. Damit gilt „fehlgeschlagener Widerruf wird nicht wiederholt“ nur noch für Schlüssel, die außerhalb des Portals angelegt wurden.
 - Im Auftrag (X-Act-As) bleibt das Anlegen gesperrt.
 
-**Grenzen:** Schlüssel, die außerhalb des Portals (CLI) angelegt wurden, kennt die Liste nicht. Wer gleichzeitig über eine Gruppe ohne bekannte Mitgliedschaft im Projekt steht, behält Schlüssel, bis die Mitgliedschaft wieder bekannt ist.
+**Grenzen:**
+
+- Schlüssel, die außerhalb des Portals (CLI) angelegt wurden, kennt die Liste nicht.
+- Wer über eine Gruppe ohne bekannte Mitgliedschaft im Projekt steht, behält Schlüssel, bis die Mitgliedschaft wieder bekannt ist.
+- Eine leere Antwort des Role-Providers für eine Gruppe gilt beim Aufräumen als unbekannt, damit ein fehlerhafter Import nicht allen Mitgliedern die Schlüssel löscht. Schlüssel früherer Mitglieder einer wirklich geleerten Gruppe bleiben deshalb liegen, bis die Gruppe aus dem Projekt genommen wird oder das Projekt endet. Wirken tun sie solange nicht, weil die Keystone-Gruppe leer ist.
+- Wer nur über eine Musterregel (etwa `*@student…`) zu einer Gruppe gehört, kann im Portal einen Schlüssel anlegen. Er wirkt aber nicht, weil der Role-Provider Muster nicht als Mitglieder der Gruppe auflistet und die Person deshalb nicht in der Keystone-Gruppe steht; das Aufräumen nimmt ihn wieder zurück.
+- Kann das Portal einen neuen Schlüssel nicht in die Liste schreiben (Speicherfehler, oder ein gleichzeitiges Schreiben des ganzen Projekts überschreibt den Eintrag), wird der Schlüssel trotzdem ausgegeben und nur geloggt; er entgeht dann dem Aufräumen über Gruppenwege.
