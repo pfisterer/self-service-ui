@@ -78,6 +78,12 @@ describe('StorageView', () => {
         expect(screen.queryByRole('button', { name: 'Schlüssel anlegen' })).toBeNull();
     });
 
+    it('says so when the feature gate storage is closed to the viewer', async () => {
+        setup({ config: { ...CONFIG, features: { storage: false } } });
+        expect(await screen.findByText('Der Objektspeicher ist zurzeit nicht verfügbar.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Schlüssel anlegen' })).toBeNull();
+    });
+
     it('deletes a key after confirmation', async () => {
         setup({ keys: [{ access: 'AKOLD', created_at: '2026-12-01T10:00:00Z' }] });
         fireEvent.click(await screen.findByRole('button', { name: 'Löschen' }));

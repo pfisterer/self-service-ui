@@ -11,6 +11,7 @@ import { useAuth } from '/providers/auth.jsx';
 import { useActAs } from '/providers/act-as.jsx';
 import { useConfirm } from '/providers/confirm.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
+import { featureOpen, STORAGE } from '/projects/feature-gates.js';
 import { useProjectConfig } from '/projects/projects.jsx';
 import { projectKeys } from '/projects/query-keys.js';
 import { getAuthUserEmail } from '/projects/util-project.jsx';
@@ -38,8 +39,8 @@ export function StorageView() {
     // Whether a key is being created: switching the project then would lose its secret.
     const [busy, setBusy] = useState(false);
 
-    // The config is null while it loads; without objectStorage in it (a bookmark on a server without object storage) there is nothing to show.
-    if (config && !config.objectStorage) {
+    // The config is null while it loads; without objectStorage in it (a bookmark on a server without object storage) or with the feature gate storage closed to the viewer there is nothing to show.
+    if (config && (!config.objectStorage || !featureOpen(config, STORAGE))) {
         return <Alert color="blue" variant="light">{t('projects.storage.unavailable')}</Alert>;
     }
     if (mine.isPending || actAs.isPending || !config) return <Container size="lg" py="md"><Loading /></Container>;
