@@ -1,6 +1,6 @@
 // The navigation, as plain data so it can be tested without React: at most six entries at the top, one per service, Start only through the logo.
 //
-//   Cloud                Projekte, Ressourcen
+//   Cloud                Projekte, Ressourcen, Objektspeicher (only where the server has object storage)
 //   Workspaces           Projekte, Ressourcen, then its tools: servers, batch jobs, usage
 //   Sprachmodelle        Projekte, Ressourcen, then its tools: overview, available models, keys, usage
 //   LaTeX                the access to Overleaf, only with access
@@ -15,10 +15,10 @@ export const TLS_PATH = '/dyndns/tls';
 // DNS_ADMIN_PATH is the zones' administration: under "Verwaltung", with the other things few people need.
 export const DNS_ADMIN_PATH = '/admin/dns/administration';
 
-// navSections returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, dnsZones, latex for the access to Overleaf), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
+// navSections returns the sections (id, label, base, href, items, dot) for the viewer. ctx holds what nav.jsx knows about them: which services exist (cloudProjects, objectStorage for the S3 page of Cloud, dnsZones, latex for the access to Overleaf), the AI areas (workspaces and llmArea: 'member', 'offer' or false; llm: isAdmin, isFleetAdmin), the cloud status (isRoot, pending, hasBudgets, canRequestBudgets), DNS (hasPolicy, adminEvents, ownEvents) and groups (groupsVisible).
 export function navSections(t, ctx) {
     const {
-        cloudProjects = false, dnsZones = false, latex = false, workspaces = false, llmArea = false, llm = {},
+        cloudProjects = false, objectStorage = false, dnsZones = false, latex = false, workspaces = false, llmArea = false, llm = {},
         isRoot = false, pending = 0, hasBudgets = false, canRequestBudgets = false,
         hasPolicy = false, adminEvents = 0, ownEvents = 0, groupsVisible = false,
     } = ctx || {};
@@ -30,7 +30,7 @@ export function navSections(t, ctx) {
             id: 'cloud',
             label: t('nav.cloud'),
             base: '/cloud',
-            items: [{ ...projects, href: '/cloud/projects' }, resources('cloud')],
+            items: [{ ...projects, href: '/cloud/projects' }, resources('cloud'), objectStorage && { label: t('nav.storage'), href: '/cloud/storage' }].filter(Boolean),
         },
         workspaces && {
             id: 'workspaces',

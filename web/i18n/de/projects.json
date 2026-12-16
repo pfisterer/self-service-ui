@@ -1057,7 +1057,12 @@
         },
         "consumptionOf": "bis zu {{limit}} je {{window}}, verbraucht {{used}}",
         "consumptionUpTo": "bis zu {{limit}} je {{window}}",
-        "budgetExhausted": "Das Budget „{{budget}}“ hat sein Limit für {{name}} in diesem Zeitraum verbraucht: Das Projekt bekommt bis zum Ende des Zeitraums ({{window}}) nichts mehr davon, auch wenn ihm mehr zugeteilt ist."
+        "budgetExhausted": "Das Budget „{{budget}}“ hat sein Limit für {{name}} in diesem Zeitraum verbraucht: Das Projekt bekommt bis zum Ende des Zeitraums ({{window}}) nichts mehr davon, auch wenn ihm mehr zugeteilt ist.",
+        "object-gb": {
+            "name": "Objektspeicher",
+            "unit": "GB",
+            "hint": "{{min}} – {{max}} GB"
+        }
     },
     "attributes": {
         "tab": "Merkmale",
@@ -1575,5 +1580,48 @@
         "feedingNone": "Zurzeit gibt kein Budget LLM-Tokens mit Grenze je Person.",
         "feedingOwner": "Gespeist aus den Budgets mit Grenze je Person, aus denen die Person anfragen kann, der das Projekt gehört.",
         "dropsOnSave": "Die geänderten Mengen nehmen den Haken beim Speichern weg."
+    },
+    "storage": {
+        "title": "Objektspeicher",
+        "intro": "Der Objektspeicher ist S3-kompatibel. Der Zugang erfolgt mit Schlüsseln, die einem Cloud-Projekt zugeordnet sind. Buckets und Objekte werden mit einem S3-Werkzeug angelegt, nicht in diesem Portal.",
+        "project": "Projekt",
+        "noProjectTitle": "Kein geeignetes Projekt",
+        "noProjectText": "Schlüssel gibt es für aktive Cloud-Projekte, in denen die Rolle Inhaberin bzw. Inhaber oder Mitglied besteht. Ein solches Projekt wird unter Projekte beantragt.",
+        "toProjects": "Zu den Projekten",
+        "endpoint": "Endpunkt",
+        "region": "Region",
+        "pathStyle": "Die Adressierung erfolgt im Path-Style: Der Bucket steht im Pfad, nicht im Hostnamen.",
+        "keys": "S3-Schlüssel",
+        "keysHint": "Jede Person hat eigene Schlüssel je Projekt. Das Secret wird nur beim Anlegen angezeigt.",
+        "create": "Schlüssel anlegen",
+        "accessKey": "Access Key",
+        "created": "Angelegt",
+        "createdUnknown": "unbekannt",
+        "none": "Es gibt noch keine Schlüssel in diesem Projekt.",
+        "delete": "Löschen",
+        "deleteTitle": "Schlüssel löschen?",
+        "deleteMessage": "Der Schlüssel {{access}} wird gelöscht. Programme, die ihn verwenden, verlieren den Zugriff.",
+        "deleteConfirm": "Schlüssel löschen",
+        "newTitle": "Neuer S3-Schlüssel",
+        "onceTitle": "Das Secret wird nur einmal angezeigt",
+        "onceText": "Das Secret kann später nicht mehr abgerufen werden. Es sollte jetzt gespeichert werden. Nach dem Schließen dieses Dialogs ist es verloren, ein neuer Schlüssel ersetzt es.",
+        "secret": "Secret",
+        "close": "Schließen",
+        "snippets": "Beispiele für den Zugriff",
+        "snippetsHint": "Alle Beispiele schalten Path-Style ein und enthalten den Schlüssel.",
+        "awsCli": "AWS CLI",
+        "boto3": "Python (boto3)",
+        "rclone": "rclone (rclone.conf)",
+        "usage": "Belegung",
+        "usageText": "ca. {{used}} von {{limit}} GB",
+        "usageUnlimited": "ca. {{used}} GB belegt",
+        "buckets": "Buckets",
+        "bucketName": "Bucket",
+        "bucketSize": "Größe",
+        "bucketObjects": "Objekte",
+        "noBuckets": "Es gibt noch keine Buckets.",
+        "usageLoadError": "Die Belegung konnte nicht gelesen werden.",
+        "unavailable": "Der Objektspeicher ist zurzeit nicht verfügbar.",
+        "bytes": "{{value}} GB"
     }
 }

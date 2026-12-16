@@ -18,6 +18,7 @@
         "llmUsage": "Usage",
         "llmFleet": "Fleet",
         "llmModels": "Models",
+        "storage": "Object Storage",
         "resources": "Resources",
         "gpuServers": "Active Workspaces",
         "gpuJobs": "Batch Jobs",

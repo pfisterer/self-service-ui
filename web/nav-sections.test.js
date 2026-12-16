@@ -25,6 +25,11 @@ describe('navSections', () => {
         expect(items(s, 'llm')).toEqual(['/llm/projects', '/llm/resources', '/llm/overview', '/llm/available', '/llm/keys', '/llm/usage']);
     });
 
+    it('has Objektspeicher in Cloud only with objectStorage', () => {
+        expect(items(navSections(t, STUDENT), 'cloud')).not.toContain('/cloud/storage');
+        expect(items(navSections(t, { ...STUDENT, objectStorage: true }), 'cloud')).toEqual(['/cloud/projects', '/cloud/resources', '/cloud/storage']);
+    });
+
     it('has only Projekte and Ressourcen on an offer', () => {
         const s = navSections(t, { ...STUDENT, workspaces: 'offer', llmArea: 'offer' });
         expect(items(s, 'workspaces')).toEqual(['/workspaces/projects', '/workspaces/resources']);

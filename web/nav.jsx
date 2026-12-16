@@ -7,6 +7,7 @@ import { useDnsPolicyStatus } from '/dyndns/use-policy.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
 import { useOverleafAccess } from '/latex-area.jsx';
 import { navSections } from '/nav-sections.js';
+import { useObjectStorageConfig } from '/storage/use-object-storage.js';
 
 // The whole navigation as data, in one place: the header renders it two ways
 // (two bars on a wide screen, one vertical list in the burger) and the shell
@@ -46,10 +47,12 @@ export function useNav() {
     const groups = useGroupsMe();
     // Whether the viewer has access to Overleaf: the menu has LaTeX only then.
     const overleaf = useOverleafAccess();
+    // Whether the server has object storage: Cloud has the page Objektspeicher only then.
+    const objectStorage = !!useObjectStorageConfig();
 
     // The menu itself is plain data in nav-sections.js, so it can be tested without React.
     const sections = navSections(t, {
-        cloudProjects: cloudProjectsEnabled, dnsZones: dnsZonesEnabled, latex: !!overleaf?.access, workspaces, llmArea, llm,
+        cloudProjects: cloudProjectsEnabled, objectStorage, dnsZones: dnsZonesEnabled, latex: !!overleaf?.access, workspaces, llmArea, llm,
         isRoot, pending, hasBudgets, canRequestBudgets, hasPolicy, adminEvents, ownEvents, groupsVisible: !!groups.visible,
     });
 

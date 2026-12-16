@@ -19,6 +19,7 @@ import { MyBudgetsView } from './view-my-budgets.jsx';
 import { RootAdminView } from './root-admin-view.jsx';
 import { ApiTokens } from '/tokens/api-tokens.jsx';
 import { AssistantPanel } from './component-assistant.jsx';
+import { StorageView } from '/storage/view-storage.jsx';
 
 // Swagger UI is ~1 MB — load it only when the API-doc route is opened. Same
 // component as the dyndns section's, pointed at the other API.
@@ -111,11 +112,13 @@ export function CloudSection() {
     const [matchApiDoc] = useRoute('/api-doc');
     // Its own page key per tab, so a crash on one tab does not survive switching to the other (the error boundary resets on a new key).
     const [matchResources] = useRoute('/resources');
+    const [matchStorage] = useRoute('/storage');
     return (
-        <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : matchResources ? 'resources' : 'projects'}>
+        <ProjectsShell page={matchTokens ? 'tokens' : matchApiDoc ? 'api-doc' : matchResources ? 'resources' : matchStorage ? 'storage' : 'projects'}>
             <Switch>
                 <Route path="/projects"><MyProjectsView area="cloud" /></Route>
                 <Route path="/resources"><AreaOffersView area="cloud" /></Route>
+                <Route path="/storage" component={StorageView} />
                 <Route path="/tokens"><ApiTokens scope="projects" /></Route>
                 <Route path="/api-doc" component={CloudProjectsApiSwagger} />
                 <Route><Redirect to="/projects" replace /></Route>

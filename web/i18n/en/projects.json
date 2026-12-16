@@ -1057,7 +1057,12 @@
         },
         "consumptionOf": "up to {{limit}} per {{window}}, consumed {{used}}",
         "consumptionUpTo": "up to {{limit}} per {{window}}",
-        "budgetExhausted": "The budget “{{budget}}” has consumed its limit of {{name}} in this period: the project gets no more of it until the period ends ({{window}}), even though more is allocated to it."
+        "budgetExhausted": "The budget “{{budget}}” has consumed its limit of {{name}} in this period: the project gets no more of it until the period ends ({{window}}), even though more is allocated to it.",
+        "object-gb": {
+            "name": "Object storage",
+            "unit": "GB",
+            "hint": "{{min}} – {{max}} GB"
+        }
     },
     "attributes": {
         "tab": "Attributes",
@@ -1575,5 +1580,48 @@
         "feedingNone": "At the moment no budget gives LLM tokens with a limit per person.",
         "feedingOwner": "Fed from the budgets with a limit per person that the project's owner may request from.",
         "dropsOnSave": "The changed amounts remove the tick when saved."
+    },
+    "storage": {
+        "title": "Object storage",
+        "intro": "The object storage is S3 compatible. Access works with keys that belong to a cloud project. Buckets and objects are created with an S3 tool, not in this portal.",
+        "project": "Project",
+        "noProjectTitle": "No suitable project",
+        "noProjectText": "Keys are available for active cloud projects in which one is the owner or a member. Such a project is requested under Projects.",
+        "toProjects": "Go to projects",
+        "endpoint": "Endpoint",
+        "region": "Region",
+        "pathStyle": "Addressing is path style: the bucket is part of the path, not of the host name.",
+        "keys": "S3 keys",
+        "keysHint": "Everyone has their own keys per project. The secret is shown only when the key is created.",
+        "create": "Create key",
+        "accessKey": "Access key",
+        "created": "Created",
+        "createdUnknown": "unknown",
+        "none": "There are no keys in this project yet.",
+        "delete": "Delete",
+        "deleteTitle": "Delete key?",
+        "deleteMessage": "The key {{access}} will be deleted. Programs that use it lose access.",
+        "deleteConfirm": "Delete key",
+        "newTitle": "New S3 key",
+        "onceTitle": "The secret is shown only once",
+        "onceText": "The secret cannot be retrieved later. It should be saved now. Once this dialog is closed it is lost; a new key replaces it.",
+        "secret": "Secret",
+        "close": "Close",
+        "snippets": "Examples for access",
+        "snippetsHint": "All examples switch on path style and contain the key.",
+        "awsCli": "AWS CLI",
+        "boto3": "Python (boto3)",
+        "rclone": "rclone (rclone.conf)",
+        "usage": "Usage",
+        "usageText": "approx. {{used}} of {{limit}} GB",
+        "usageUnlimited": "approx. {{used}} GB used",
+        "buckets": "Buckets",
+        "bucketName": "Bucket",
+        "bucketSize": "Size",
+        "bucketObjects": "Objects",
+        "noBuckets": "There are no buckets yet.",
+        "usageLoadError": "The usage could not be read.",
+        "unavailable": "The object storage is currently unavailable.",
+        "bytes": "{{value}} GB"
     }
 }
