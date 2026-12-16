@@ -69,3 +69,27 @@ Der Objektspeicher ist da (Ceph RGW mit Keystone, `https://s3.dhbw.cloud:6780`, 
 ## Dem Bauenden überlassen
 
 Namen der Go-Typen und Dateien im Rahmen der Muster des Repos, Aufteilung der UI-Komponenten, genaue Texte der Hinweise (deutsch neutral, ohne „du“; jede Zeichenkette de und en).
+
+## Nachtrag 16.12.2026: Gruppenmitglieder und Aufräumen
+
+**Warum:** Bei Kursprojekten kommen die meisten Studierenden nur über eine Gruppe (`group:x` oder `group:x#rel`) ins Projekt. Sie sollen S3-Schlüssel bekommen. Der Widerruf hing bisher nur am Entfernen direkter Mitglieder; Gruppenwege (Person verlässt die Gruppe, Gruppe wird aus dem Projekt genommen) hätten Schlüssel liegen lassen, die bei erneutem Zugang still wieder gelten.
+
+**Ansätze (Dennis hat D gewählt):**
+
+- A) Nur direkte Mitglieder: einfach, aber Kursgruppen bekommen nichts.
+- B) Gruppen erlauben und an jedem Gruppenweg einzeln widerrufen: jede Stelle muss „noch auf anderem Weg Mitglied“ richtig prüfen, fehlgeschlagener Widerruf bleibt liegen.
+- C) Gruppen erlauben ohne Widerruf: alte Schlüssel leben bei erneutem Zugang wieder auf.
+- D) Gruppen erlauben, ausgegebene Schlüssel merken und in jedem Durchlauf aufräumen: eine Regel für alle Wege, Fehlschläge werden im nächsten Durchlauf nachgeholt. **Gewählt.**
+
+**Regel „darf Schlüssel halten“** (eine Funktion für Anlegen und Aufräumen): Die Person ist Besitzer:in, oder `user:<email>` steht mit Rolle `member` in den Mitgliedern, oder eine Gruppe steht mit Rolle `member` in den Mitgliedern und die Person gehört laut Role-Provider dazu. `reader`, Budget-Verwaltende und Projekte außer `approved`/`change_pending` halten keine. Ist die Mitgliedschaft einer Gruppe in diesem Durchlauf unbekannt (Role-Provider nicht erreichbar), gilt die Antwort als unbekannt und es wird nichts gelöscht.
+
+**Entscheidungen:**
+
+- Das Portal merkt sich jeden ausgegebenen Schlüssel an der OpenStack-Bindung des Projekts: Access Key, Keystone-User-ID, E-Mail, Anlagezeit. Nie das Secret. Anlegen im Portal trägt ein, Löschen im Portal trägt aus. Die Anlagezeit kommt von dort (Historie nur noch als Rückfall für ältere Einträge).
+- Die Liste erscheint nicht in den Antworten der Knoten-API (REST, MCP); sie ist Buchführung des Dienstes.
+- Anlegen: Gruppenmitglieder mit Rolle `member` dürfen; geprüft gegen die Tokens der aufrufenden Person (Role-Provider zur Anfragezeit).
+- Aufräumen im Reconciler, in jedem Durchlauf nach dem Abgleich von Gruppen, Mitgliedern und Gruppenrollen: für jeden gemerkten Schlüssel eines aktiven Projekts die Regel prüfen; hält die Person keinen mehr, Schlüssel in Keystone löschen (schon weg zählt als gelöscht), aus der Liste nehmen und `s3_credential_revoked` mit Kanal `reconciler` in die Historie schreiben. Für ausgelaufene Projekte (released/archived) gilt: niemand hält Schlüssel. Fehler beim Löschen: Eintrag bleibt, nächster Durchlauf versucht es wieder. Die Gruppenmitglieder kommen aus derselben Abfrage beim Role-Provider wie der Abgleich der Keystone-Gruppen im selben Durchlauf.
+- Der bisherige Widerruf beim Entfernen direkter Mitglieder und im Purge bleibt (wirkt sofort); das Aufräumen fängt den Rest ab. Damit gilt „fehlgeschlagener Widerruf wird nicht wiederholt“ nur noch für Schlüssel, die außerhalb des Portals angelegt wurden.
+- Im Auftrag (X-Act-As) bleibt das Anlegen gesperrt.
+
+**Grenzen:** Schlüssel, die außerhalb des Portals (CLI) angelegt wurden, kennt die Liste nicht. Wer gleichzeitig über eine Gruppe ohne bekannte Mitgliedschaft im Projekt steht, behält Schlüssel, bis die Mitgliedschaft wieder bekannt ist.
