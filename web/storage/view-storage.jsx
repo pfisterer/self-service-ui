@@ -59,17 +59,18 @@ export function StorageView() {
     return (
         <Stack gap="lg">
             <Paper p="lg" radius="md" withBorder>
-                <Group justify="space-between" align="flex-end" wrap="wrap">
+                <Stack gap="md">
                     <div>
                         <Title order={3}>{t('projects.storage.title')}</Title>
                         <Text size="sm" c="dimmed" mt={4}>{t('projects.storage.intro')}</Text>
                     </div>
+                    {/* The whole width, so that a project's full name fits; in the list a longer one wraps. */}
                     {projects.length > 1 && (
-                        <Select w={260} disabled={busy} aria-label={t('projects.storage.project')} allowDeselect={false}
+                        <Select w="100%" disabled={busy} aria-label={t('projects.storage.project')} allowDeselect={false}
                             value={project.id} onChange={setChosen}
                             data={projects.map(p => ({ value: p.id, label: p.name || p.id }))} />
                     )}
-                </Group>
+                </Stack>
             </Paper>
             <ProjectStorage key={project.id} project={project} onBusy={setBusy} />
         </Stack>
