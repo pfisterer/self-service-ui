@@ -12,13 +12,15 @@ const OS = { endpoint: 'https://s3.dhbw.cloud:6780', region: 'DHBW-MA' };
 const CONFIG = { resources: [{ id: 'cores', name: 'Cores', area: 'cloud' }], roles: [], objectStorage: { ...OS, quotas: true } };
 
 let api;
+let acting = null;
+vi.mock('/providers/act-as.jsx', () => ({ useActAs: () => ({ actingAs: acting }) }));
 vi.mock('./api-storage.js', () => ({ useStorageApi: () => globalThis.__storageApi }));
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({
     ...(await importOriginal()),
     useNodesApi: () => ({ listMine: async () => ({ items: globalThis.__mine, total: globalThis.__mine.length }) }),
 }));
 
-function setup({ mine = [OWN], keys = [], info = {} } = {}) {
+function setup({ mine = [OWN], keys = [], info = {}, config = CONFIG } = {}) {
     globalThis.__mine = mine;
     api = {
         listKeys: vi.fn(async () => keys),
@@ -27,11 +29,11 @@ function setup({ mine = [OWN], keys = [], info = {} } = {}) {
         getInfo: vi.fn(async () => ({ ...OS, limit_gb: 10, used_gb: 2.5, measured: true, buckets: [{ name: 'data', bytes: 1610612736, objects: 7 }], ...info })),
     };
     globalThis.__storageApi = api;
-    return renderView(<StorageView />, { config: CONFIG });
+    return renderView(<StorageView />, { config });
 }
 
 describe('StorageView', () => {
-    beforeEach(async () => { vi.clearAllMocks(); await i18n.changeLanguage('de'); });
+    beforeEach(async () => { vi.clearAllMocks(); acting = null; await i18n.changeLanguage('de'); });
     afterEach(cleanup);
 
     it('points to the projects when none is suitable', async () => {
@@ -53,6 +55,20 @@ describe('StorageView', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
         await waitFor(() => expect(document.body.textContent).not.toContain('SECRETNEW'));
+    });
+
+    it('hides key creation while acting for someone but keeps deleting', async () => {
+        acting = 'other@dhbw.de';
+        setup({ keys: [{ access: 'AKOLD', created_at: null }] });
+        expect(await screen.findByText('Schlüssel legt die Person selbst in ihrer eigenen Anmeldung an.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Schlüssel anlegen' })).toBeNull();
+        expect(await screen.findByRole('button', { name: 'Löschen' })).toBeTruthy();
+    });
+
+    it('says so when the server has no object storage', async () => {
+        setup({ config: { ...CONFIG, objectStorage: undefined } });
+        expect(await screen.findByText('Der Objektspeicher ist zurzeit nicht verfügbar.')).toBeTruthy();
+        expect(screen.queryByRole('button', { name: 'Schlüssel anlegen' })).toBeNull();
     });
 
     it('deletes a key after confirmation', async () => {

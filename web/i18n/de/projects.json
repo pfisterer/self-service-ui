@@ -1604,7 +1604,7 @@
         "deleteConfirm": "Schlüssel löschen",
         "newTitle": "Neuer S3-Schlüssel",
         "onceTitle": "Das Secret wird nur einmal angezeigt",
-        "onceText": "Das Secret kann später nicht mehr abgerufen werden. Es sollte jetzt gespeichert werden. Nach dem Schließen dieses Dialogs ist es verloren, ein neuer Schlüssel ersetzt es.",
+        "onceText": "Das Secret kann später nicht mehr abgerufen werden. Es sollte jetzt gespeichert werden. Nach dem Schließen dieses Dialogs ist es verloren; dann hilft nur ein neuer Schlüssel.",
         "secret": "Secret",
         "close": "Schließen",
         "snippets": "Beispiele für den Zugriff",
@@ -1622,6 +1622,7 @@
         "noBuckets": "Es gibt noch keine Buckets.",
         "usageLoadError": "Die Belegung konnte nicht gelesen werden.",
         "unavailable": "Der Objektspeicher ist zurzeit nicht verfügbar.",
-        "bytes": "{{value}} GB"
+        "bytes": "{{value}} GB",
+        "actingAs": "Schlüssel legt die Person selbst in ihrer eigenen Anmeldung an."
     }
 }

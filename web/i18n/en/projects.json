@@ -1604,7 +1604,7 @@
         "deleteConfirm": "Delete key",
         "newTitle": "New S3 key",
         "onceTitle": "The secret is shown only once",
-        "onceText": "The secret cannot be retrieved later. It should be saved now. Once this dialog is closed it is lost; a new key replaces it.",
+        "onceText": "The secret cannot be retrieved later. It should be saved now. Once this dialog is closed it is lost; only a new key helps then.",
         "secret": "Secret",
         "close": "Close",
         "snippets": "Examples for access",
@@ -1622,6 +1622,7 @@
         "noBuckets": "There are no buckets yet.",
         "usageLoadError": "The usage could not be read.",
         "unavailable": "The object storage is currently unavailable.",
-        "bytes": "{{value}} GB"
+        "bytes": "{{value}} GB",
+        "actingAs": "The person creates keys in their own sign-in."
     }
 }

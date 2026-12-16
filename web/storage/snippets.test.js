@@ -8,13 +8,17 @@ describe('storage snippets', () => {
         const s = awsCliSnippet(S3);
         expect(s).toContain('aws configure set default.s3.addressing_style path');
         expect(s).toContain('aws --endpoint-url https://s3.dhbw.cloud:6780 s3 ls');
+        expect(s).toContain('export AWS_REQUEST_CHECKSUM_CALCULATION=when_required');
+        expect(s).toContain('export AWS_RESPONSE_CHECKSUM_VALIDATION=when_required');
         expect(s).toContain('AWS_ACCESS_KEY_ID=AKIA1');
         expect(s).toContain('AWS_SECRET_ACCESS_KEY=SECRET1');
     });
 
     it('forces path style in boto3 with endpoint and region', () => {
         const s = boto3Snippet(S3);
-        expect(s).toContain("Config(s3={'addressing_style': 'path'})");
+        expect(s).toContain("Config(s3={'addressing_style': 'path'}");
+        expect(s).toContain("request_checksum_calculation='when_required'");
+        expect(s).toContain("response_checksum_validation='when_required'");
         expect(s).toContain("endpoint_url='https://s3.dhbw.cloud:6780'");
         expect(s).toContain("region_name='DHBW-MA'");
         expect(s).toContain("aws_access_key_id='AKIA1'");

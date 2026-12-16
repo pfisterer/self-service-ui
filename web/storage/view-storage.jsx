@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -8,6 +8,7 @@ import { formatDateTime } from '/format-date.js';
 import { CodeBlock } from '/helper/codeblock.jsx';
 import { LoadError, Loading, useApiMutation } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
+import { useActAs } from '/providers/act-as.jsx';
 import { useConfirm } from '/providers/confirm.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
 import { useProjectConfig } from '/projects/projects.jsx';
@@ -32,8 +33,14 @@ export function StorageView() {
     const config = useProjectConfig();
     const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => nodesApi.listMine(), enabled: !!nodesApi });
     const [chosen, setChosen] = useState(null);
+    // Whether a key is being created: switching the project then would lose its secret.
+    const [busy, setBusy] = useState(false);
 
-    if (mine.isPending) return <Container size="lg" py="md"><Loading /></Container>;
+    // The config is null while it loads; without objectStorage in it (a bookmark on a server without object storage) there is nothing to show.
+    if (config && !config.objectStorage) {
+        return <Alert color="blue" variant="light">{t('projects.storage.unavailable')}</Alert>;
+    }
+    if (mine.isPending || !config) return <Container size="lg" py="md"><Loading /></Container>;
     if (mine.isError) return <Container size="lg" py="md"><LoadError query={mine} /></Container>;
 
     const projects = storageProjects(mine.data?.items, getAuthUserEmail(user), config?.resources);
@@ -55,23 +62,25 @@ export function StorageView() {
                         <Text size="sm" c="dimmed" mt={4}>{t('projects.storage.intro')}</Text>
                     </div>
                     {projects.length > 1 && (
-                        <Select w={260} aria-label={t('projects.storage.project')} allowDeselect={false}
+                        <Select w={260} disabled={busy} aria-label={t('projects.storage.project')} allowDeselect={false}
                             value={project.id} onChange={setChosen}
                             data={projects.map(p => ({ value: p.id, label: p.name || p.id }))} />
                     )}
                 </Group>
             </Paper>
-            <ProjectStorage key={project.id} project={project} />
+            <ProjectStorage key={project.id} project={project} onBusy={setBusy} />
         </Stack>
     );
 }
 
 // ProjectStorage is the page for one project; it is keyed by the project, so the fresh secret of one never stays behind when another is chosen.
-function ProjectStorage({ project }) {
+function ProjectStorage({ project, onBusy }) {
     const { t } = useTranslation();
     const api = useStorageApi();
     const confirm = useConfirm();
     const os = useObjectStorageConfig();
+    // While acting on behalf of someone the server refuses new keys (act_as_forbidden): the person makes them in their own sign-in; listing and deleting stay.
+    const { actingAs } = useActAs();
     const id = project.id;
     // The secret of a key just created: component state only, never a query or mutation result, and gone with the dialog.
     const [fresh, setFresh] = useState(null);
@@ -87,6 +96,8 @@ function ProjectStorage({ project }) {
         mutationFn: (access) => api.deleteKey(id, access),
         invalidates: [storageKeys.keys(id)],
     });
+
+    useEffect(() => { onBusy?.(create.isPending); }, [create.isPending, onBusy]);
 
     async function onDelete(k) {
         const ok = await confirm({
@@ -117,9 +128,13 @@ function ProjectStorage({ project }) {
                         <Title order={4}>{t('projects.storage.keys')}</Title>
                         <Text size="xs" c="dimmed">{t('projects.storage.keysHint')}</Text>
                     </div>
-                    <Button leftSection={<Plus size={16} />} loading={create.isPending} onClick={() => create.mutate()}>
-                        {t('projects.storage.create')}
-                    </Button>
+                    {actingAs ? (
+                        <Text size="sm" c="dimmed">{t('projects.storage.actingAs')}</Text>
+                    ) : (
+                        <Button leftSection={<Plus size={16} />} loading={create.isPending} onClick={() => create.mutate()}>
+                            {t('projects.storage.create')}
+                        </Button>
+                    )}
                 </Group>
                 {keys.isPending && <Loading size="sm" />}
                 {keys.isError && <Alert color="red" mt="md">{keys.error?.message}</Alert>}
@@ -163,7 +178,7 @@ function ProjectStorage({ project }) {
 // UsageBlock shows the usage line and the bucket table; nothing while the server has not measured (measured false: no RGW admin or a failed read), where a zero would be a wrong answer.
 function UsageBlock({ info }) {
     const { t, i18n } = useTranslation();
-    if (info.isError) return <Text size="xs" c="dimmed" mt="sm">{info.error?.message}</Text>;
+    if (info.isError) return <Text size="xs" c="dimmed" mt="sm">{t('projects.storage.usageLoadError')} {info.error?.message}</Text>;
     const d = info.data;
     if (!d?.measured) return null;
     const num = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 2 });
