@@ -18,4 +18,24 @@ describe('storageProjects', () => {
         ];
         expect(storageProjects(items, ME, resources).map(p => p.id)).toEqual(['own', 'mem']);
     });
+
+    describe('via a group', () => {
+        const grp = (token, role) => [{ ...base, id: 'g', viewer_relation: 'member', owner: 'user:other@dhbw.de', authorized_users: [{ token, role }] }];
+        const ids = (items, tokens) => storageProjects(items, ME, resources, tokens).map(p => p.id);
+
+        it('offers a project in which a group of the viewer holds the role member', () => {
+            expect(ids(grp('group:Kurs-A', 'member'), ['user:me@dhbw.de', 'group:kurs-a'])).toEqual(['g']);
+        });
+        it('does not offer a group with the role reader', () => {
+            expect(ids(grp('group:kurs-a', 'reader'), ['group:kurs-a'])).toEqual([]);
+        });
+        it('matches the token exactly: group:x is not group:x#dozent', () => {
+            expect(ids(grp('group:x#dozent', 'member'), ['group:x'])).toEqual([]);
+            expect(ids(grp('group:x#dozent', 'member'), ['group:x#dozent'])).toEqual(['g']);
+        });
+        it('behaves as before without tokens', () => {
+            expect(ids(grp('group:x', 'member'), undefined)).toEqual([]);
+            expect(ids(grp('group:x', 'member'), [])).toEqual([]);
+        });
+    });
 });

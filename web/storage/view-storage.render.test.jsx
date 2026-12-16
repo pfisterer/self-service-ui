@@ -17,11 +17,12 @@ vi.mock('/providers/act-as.jsx', () => ({ useActAs: () => ({ actingAs: acting })
 vi.mock('./api-storage.js', () => ({ useStorageApi: () => globalThis.__storageApi }));
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({
     ...(await importOriginal()),
-    useNodesApi: () => ({ listMine: async () => ({ items: globalThis.__mine, total: globalThis.__mine.length }) }),
+    useNodesApi: () => ({ getActAs: async () => globalThis.__actAs, listMine: async () => ({ items: globalThis.__mine, total: globalThis.__mine.length }) }),
 }));
 
-function setup({ mine = [OWN], keys = [], info = {}, config = CONFIG } = {}) {
+function setup({ mine = [OWN], keys = [], info = {}, config = CONFIG, actAs = null } = {}) {
     globalThis.__mine = mine;
+    globalThis.__actAs = actAs;
     api = {
         listKeys: vi.fn(async () => keys),
         createKey: vi.fn(async () => ({ access: 'AKNEW', secret: 'SECRETNEW', created_at: '2026-12-16T09:40:00Z' })),
@@ -55,6 +56,12 @@ describe('StorageView', () => {
         });
         fireEvent.click(screen.getByRole('button', { name: 'Schließen' }));
         await waitFor(() => expect(document.body.textContent).not.toContain('SECRETNEW'));
+    });
+
+    it('offers a project in which the viewer is a member through a group', async () => {
+        const viaGroup = { ...OWN, id: 'p2', name: 'Gruppenprojekt', viewer_relation: 'member', owner: 'user:other@dhbw.de', authorized_users: [{ token: 'group:kurs-a', role: 'member' }] };
+        setup({ mine: [viaGroup], actAs: { effective_tokens: [`user:${ME}`, 'group:kurs-a'] } });
+        expect(await screen.findByRole('button', { name: 'Schlüssel anlegen' })).toBeTruthy();
     });
 
     it('hides key creation while acting for someone but keeps deleting', async () => {

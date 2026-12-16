@@ -31,6 +31,8 @@ export function StorageView() {
     const { user } = useAuth();
     const nodesApi = useNodesApi();
     const config = useProjectConfig();
+    // The same query as the act-as provider (shared cache): its effective tokens say which groups the viewer is in. Without an answer only the viewer's own address counts.
+    const actAs = useQuery({ queryKey: ['act-as', 'cloud'], queryFn: () => nodesApi.getActAs(), enabled: !!nodesApi, retry: false, staleTime: 5 * 60 * 1000 });
     const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => nodesApi.listMine(), enabled: !!nodesApi });
     const [chosen, setChosen] = useState(null);
     // Whether a key is being created: switching the project then would lose its secret.
@@ -40,10 +42,10 @@ export function StorageView() {
     if (config && !config.objectStorage) {
         return <Alert color="blue" variant="light">{t('projects.storage.unavailable')}</Alert>;
     }
-    if (mine.isPending || !config) return <Container size="lg" py="md"><Loading /></Container>;
+    if (mine.isPending || actAs.isPending || !config) return <Container size="lg" py="md"><Loading /></Container>;
     if (mine.isError) return <Container size="lg" py="md"><LoadError query={mine} /></Container>;
 
-    const projects = storageProjects(mine.data?.items, getAuthUserEmail(user), config?.resources);
+    const projects = storageProjects(mine.data?.items, getAuthUserEmail(user), config?.resources, actAs.data?.effective_tokens);
     if (projects.length === 0) {
         return (
             <Alert color="blue" variant="light" title={t('projects.storage.noProjectTitle')}>
