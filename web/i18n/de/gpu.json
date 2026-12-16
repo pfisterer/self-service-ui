@@ -325,22 +325,18 @@
     },
     "storage": {
         "title": "Speicher (Admins)",
-        "hint": "Workspace-Speicher auf JuiceFS: ein Volume je Projekt mit Speicher, dazu Homes von vor den Projekten. Stündlich gemessen.",
-        "files": "Dateien (alle Verzeichnisse)",
-        "metadata": "Metadaten (Valkey, im RAM)",
-        "ofNode": "von {{total}} GB RAM des Knotens · Spitze {{peak}} GB",
-        "ofMax": "von {{total}} GB (maxmemory) · Spitze {{peak}} GB",
+        "hint": "Workspace-Speicher auf dem Fileserver: ein Verzeichnis je Projekt mit Speicher, begrenzt auf den Workspace-Speicher des Projekts. Alle 15 Minuten gemessen.",
+        "files": "Belegt (alle Verzeichnisse)",
         "asOf": "Stand: {{when}}",
         "never": "noch nicht gemessen",
-        "noReport": "Noch keine Messung seit dem letzten Neustart des KI-Dienstes; die nächste kommt zur vollen Stunde.",
+        "noReport": "Noch keine Messung seit dem letzten Neustart des KI-Dienstes; die nächste kommt in spätestens 15 Minuten.",
         "dir": "Projekt / Verzeichnis",
         "used": "Belegt (GB)",
         "quota": "Grenze (GB)",
         "share": "Auslastung",
-        "inodes": "Dateien",
         "goneProject": "Projekt gelöscht – wird abgeräumt",
-        "otherDir": "Home von vor den Projekten",
-        "explain": "Die Grenze eines Projekts ist sein Workspace-Speicher aus dem Budgetbaum; volle Volumes lehnen weitere Schreibzugriffe ab. Die Metadaten wachsen mit der Zahl der Dateien (grob 1 GB RAM je 2–3 Mio. Dateien); wird der RAM knapp, steht JuiceFS still."
+        "otherDir": "Anderes Verzeichnis",
+        "explain": "Die Grenze eines Projekts ist sein Workspace-Speicher aus dem Budgetbaum; ist das Verzeichnis voll, lehnt der Fileserver weitere Schreibzugriffe ab. Die Belegung wird alle 15 Minuten gemessen."
     },
     "gpuHours": {
         "title": "GPU-Auslastung je Stunde",

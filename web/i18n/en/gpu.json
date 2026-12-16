@@ -325,22 +325,18 @@
     },
     "storage": {
         "title": "Storage (Admins)",
-        "hint": "Workspace storage on JuiceFS: one volume per project with storage, plus homes from before the projects. Measured hourly.",
-        "files": "Files (all directories)",
-        "metadata": "Metadata (Valkey, in RAM)",
-        "ofNode": "of the node's {{total}} GB RAM · peak {{peak}} GB",
-        "ofMax": "of {{total}} GB (maxmemory) · peak {{peak}} GB",
+        "hint": "Workspace storage on the fileserver: one directory per project with storage, limited to the project's workspace storage. Measured every 15 minutes.",
+        "files": "Used (all directories)",
         "asOf": "As of: {{when}}",
         "never": "not measured yet",
-        "noReport": "No measurement since the AI service last restarted; the next comes on the hour.",
+        "noReport": "No measurement since the AI service last restarted; the next comes within 15 minutes.",
         "dir": "Project / Directory",
         "used": "Used (GB)",
         "quota": "Limit (GB)",
         "share": "Usage",
-        "inodes": "Files",
         "goneProject": "Project deleted – being removed",
-        "otherDir": "Home from before the projects",
-        "explain": "A project's limit is its workspace storage from the budget tree; a full volume refuses further writes. The metadata grow with the number of files (roughly 1 GB RAM per 2–3 million files); when RAM runs short, JuiceFS stops."
+        "otherDir": "Other directory",
+        "explain": "A project's limit is its workspace storage from the budget tree; once the directory is full, the fileserver refuses further writes. Usage is measured every 15 minutes."
     },
     "gpuHours": {
         "title": "GPU Use per Hour",
