@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { act, cleanup } from '@testing-library/react';
+import { act, cleanup, fireEvent } from '@testing-library/react';
 import { Route, Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { renderView } from '/test/render-harness.jsx';
+import i18n from '/i18n/index.js';
 
 // The page /latex/access: the card of the area LaTeX, unfolded, with the way to Overleaf.
 
@@ -30,9 +31,12 @@ describe('LatexSection', () => {
         const { findByTestId, getByText } = renderAt('/latex/access');
         expect(await findByTestId('open')).toBeTruthy();
         expect(getByText('LaTeX', { selector: 'h2' })).toBeTruthy();
-        expect(document.querySelector('[data-summary]').textContent).toContain('180');
-        // Unfolded: the details table is there without a click.
+        // Unfolded: the details table is there without a click, the line that stands for it is not.
         expect(document.querySelector('table')).toBeTruthy();
+        expect(document.querySelector('[data-summary]')).toBeNull();
+        fireEvent.click(getByText(i18n.t('projects.v2.offers.details')));
+        expect(document.querySelector('table')).toBeNull();
+        expect(document.querySelector('[data-summary]').textContent).toContain('180');
     });
 
     it('/latex leitet auf /latex/access', async () => {

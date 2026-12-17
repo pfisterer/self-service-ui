@@ -536,14 +536,12 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
         await waitFor(() => expectNoRenderFailure());
     });
 
-    it('"Meine Ressourcen" renders one card per area folded to one line; Details opens the sums and the budgets', async () => {
+    it('"Meine Ressourcen" renders one card per area with the sums unfolded; Details folds them, the budgets open on a click', async () => {
         const roots = (await globalThis.__testApi.listMyBudgets()).items;
         globalThis.__testApi.listMyBudgets = async () => ({ items: [], total: 0 });
         globalThis.__testApi.listEligibleForMe = async () => ({ items: roots.map(b => ({ ...b, auto_approve: { per_requester_limit: {} } })), total: roots.length });
         renderView(<Offers />);
         const toggles = await screen.findAllByRole('button', { name: i18n.t('projects.v2.offers.details') });
-        expect(screen.queryByText(i18n.t('projects.v2.offers.now'))).toBeNull();
-        toggles.forEach(b => fireEvent.click(b));
         const cards = await screen.findAllByText(i18n.t('projects.v2.offers.now'));
         expect(cards).toHaveLength(toggles.length);
         // A pool gives at once all it has free: "mit Antrag" would say the same and is left out.
@@ -591,13 +589,13 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
         await offersReady('cloud', 'latex');
         const latex = cardOf('latex');
         expect(latex.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
-        expect(latex.getByText([i18n.t('projects.v2.offers.latex.summaryCompile', { seconds: 240 }), i18n.t('projects.v2.offers.latex.storageValue', { mb: 2048 }), i18n.t('projects.v2.offers.latex.summaryAi')].join(' · '))).toBeDefined();
-        expect(latex.queryByText(i18n.t('projects.v2.offers.latexNoProject'))).toBeNull();
-        openDetails('latex');
         expect(latex.getByText(i18n.t('projects.v2.offers.latexNoProject'))).toBeDefined();
         expect(latex.getByText(i18n.t('projects.v2.offers.latex.compileValue', { seconds: 240 }))).toBeDefined();
         expect(latex.getByText(i18n.t('projects.v2.offers.latex.storageValue', { mb: 2048 }))).toBeDefined();
         expect(latex.getByText(i18n.t('projects.v2.offers.latex.yes'))).toBeDefined();
+        // Folded, one line stands for the details.
+        openDetails('latex');
+        expect(latex.getByText([i18n.t('projects.v2.offers.latex.summaryCompile', { seconds: 240 }), i18n.t('projects.v2.offers.latex.storageValue', { mb: 2048 }), i18n.t('projects.v2.offers.latex.summaryAi')].join(' · '))).toBeDefined();
         expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.status.own'))).toBeDefined();
         expect(cardOf('cloud').getByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeDefined();
         expect(screen.queryByText(i18n.t('projects.myProjects.none'))).toBeNull();
@@ -615,7 +613,6 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
             await offersReady();
             const llm = cardOf('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
-            openDetails('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.fromBudgets', { count: 1 }))).toBeDefined();
             expect(llm.queryByText(i18n.t('projects.v2.offers.ownOnly'))).toBeNull();
             expectNoRenderFailure();
@@ -638,12 +635,12 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
             await offersReady();
             const llm = cardOf('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
-            expect(document.querySelector('[data-area="llm"] [data-summary]').textContent).toMatch(new RegExp(`^${i18n.t('projects.v2.offers.summaryNow', { items: '' })}10 .*${i18n.t('projects.v2.perWindow', { window: '' }).trim()}`));
-            expect(llm.queryByText(i18n.t('projects.v2.offers.consumptionNote'))).toBeNull();
-            openDetails('llm');
             expect(llm.getByText(i18n.t('projects.v2.offers.consumptionNote'))).toBeDefined();
             expect(await llm.findByRole('button', { name: i18n.t('projects.llmAutoProject.resetAndCreate') })).toBeDefined();
             expect(llm.queryByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeNull();
+            expect(document.querySelector('[data-area="llm"] [data-summary]')).toBeNull();
+            openDetails('llm');
+            expect(document.querySelector('[data-area="llm"] [data-summary]').textContent).toMatch(new RegExp(`^${i18n.t('projects.v2.offers.summaryNow', { items: '' })}10 .*${i18n.t('projects.v2.perWindow', { window: '' }).trim()}`));
             expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.status.request'))).toBeDefined();
             expect(cardOf('cloud').getByRole('button', { name: i18n.t('projects.v2.offers.create') })).toBeDefined();
             // One budget each: nothing to split.
@@ -653,18 +650,18 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
             globalThis.__llmEnabled = undefined;
         }
     });
-    it('"Meine Ressourcen" remembers per area whether its details are open, also after the page is left and opened again', async () => {
+    it('"Meine Ressourcen" starts with the details open and remembers per area whether they are folded, also after the page is left and opened again', async () => {
         globalThis.__cloudStatus = { isRoot: true, pending: 0, hasBudgets: true, ready: true, refresh: () => {} };
         renderView(<Offers />, { config: LATEX_CONFIG });
         await offersReady('cloud', 'latex');
-        expect(cardOf('latex').queryByText(i18n.t('projects.v2.offers.latex.compile'))).toBeNull();
-        openDetails('latex');
         expect(cardOf('latex').getByText(i18n.t('projects.v2.offers.latex.compile'))).toBeDefined();
+        openDetails('latex');
+        expect(cardOf('latex').queryByText(i18n.t('projects.v2.offers.latex.compile'))).toBeNull();
         cleanup();
         renderView(<Offers />, { config: LATEX_CONFIG });
         await offersReady('cloud', 'latex');
-        expect(cardOf('latex').getByText(i18n.t('projects.v2.offers.latex.compile'))).toBeDefined();
-        expect(cardOf('latex').getByRole('button', { name: i18n.t('projects.v2.offers.details') }).getAttribute('aria-expanded')).toBe('true');
+        expect(cardOf('latex').queryByText(i18n.t('projects.v2.offers.latex.compile'))).toBeNull();
+        expect(cardOf('latex').getByRole('button', { name: i18n.t('projects.v2.offers.details') }).getAttribute('aria-expanded')).toBe('false');
         expectNoRenderFailure();
     });
 
@@ -677,10 +674,12 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
         await offersReady();
         const cloud = cardOf('cloud');
         expect(cloud.getByText(i18n.t('projects.v2.offers.status.now'))).toBeDefined();
-        expect(cloud.getByText(new RegExp(`^${i18n.t('projects.v2.offers.summaryNow', { items: '' })}2 `))).toBeDefined();
-        openDetails('cloud');
         expect(cloud.getByText(i18n.t('projects.v2.offers.now'))).toBeDefined();
         expect(cloud.queryByText(i18n.t('projects.v2.offers.ask'))).toBeNull();
+        openDetails('cloud');
+        expect(cloud.getByText(new RegExp(`^${i18n.t('projects.v2.offers.summaryNow', { items: '' })}2 `))).toBeDefined();
+        // Unfolded again, as the renders below expect it (the browser remembers).
+        openDetails('cloud');
         cleanup();
 
         // The same budget taking requests beyond: the column is there, with the budget's free room.
@@ -695,6 +694,7 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
         renderView(<Offers />, { config: LATEX_CONFIG });
         await offersReady();
         expect(cardOf('cloud').queryByText(i18n.t('projects.v2.offers.status.request'))).toBeNull();
+        openDetails('cloud');
         expect(cardOf('cloud').getByText(i18n.t('projects.v2.offers.summaryNothing'))).toBeDefined();
         expectNoRenderFailure();
     });

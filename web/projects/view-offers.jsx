@@ -88,11 +88,11 @@ const AREA = {
 // STATUS is the colour of each status badge: now (something without a request), request (only with one), own (no budget to request from, but the viewer manages budgets of the area), none (no access).
 const STATUS = { now: 'green', request: 'blue', own: 'cyan', none: 'gray' };
 
-// AreaCard is the frame every area shares: icon, name and status badge, one line of what it gives (dimmed), the action and, where there is more, a "Details" toggle; folded below, the details. Folded by default; whether an area is unfolded is remembered per browser (self-service.offers.open.<area>). Cards take their own height (the grid aligns them at the top), so a short card beside an unfolded one stays short.
+// AreaCard is the frame every area shares: icon, name and status badge, one line of what it gives (dimmed, only while the details are folded), the action and, where there is more, a "Details" toggle; below, the details. Unfolded by default (each area's tab "Ressourcen" is a page of its own); whether an area is folded is remembered per browser (self-service.offers.open.<area>). Cards take their own height (the grid aligns them at the top), so a short card beside an unfolded one stays short.
 function AreaCard({ kind, status, summary, action, details, unfolded }) {
     const { t } = useTranslation();
     const { icon: Icon, color } = AREA[kind];
-    const [open, setOpen] = useLocalStorage({ key: `self-service.offers.open.${kind}`, defaultValue: false, getInitialValueInEffect: false });
+    const [open, setOpen] = useLocalStorage({ key: `self-service.offers.open.${kind}`, defaultValue: true, getInitialValueInEffect: false });
     // A page of its own for the area (unfolded) starts with the details open and does not touch the remembered state.
     const [openHere, setOpenHere] = useState(true);
     const shown = !!details && (unfolded ? openHere : open === true);
@@ -104,7 +104,8 @@ function AreaCard({ kind, status, summary, action, details, unfolded }) {
                 <Title order={4}>{t(`projects.v2.budget.section.${kind}`)}</Title>
                 <Badge variant="light" color={STATUS[status]} tt="none" ml="auto" style={{ flexShrink: 0 }}>{t(`projects.v2.offers.status.${status}`)}</Badge>
             </Group>
-            <Text size="sm" c="dimmed" mt="sm" data-summary>{summary}</Text>
+            {/* Unfolded, the details say all the line does: the line only stands for them while they are folded. */}
+            {!shown && <Text size="sm" c="dimmed" mt="sm" data-summary>{summary}</Text>}
             {(action || details) && (
                 <Group justify="space-between" align="center" mt="md" gap="sm">
                     {action || <span />}
