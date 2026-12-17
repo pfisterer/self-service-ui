@@ -20,6 +20,7 @@ import { useEndAllocation } from './component-allocations.jsx';
 import { useNodeDialog } from './use-node-dialog.jsx';
 import { useProjectConfig } from './projects.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
+import { useObjectStorageConfig } from '/storage/use-object-storage.js';
 import { useTranslation } from 'react-i18next';
 import { llmEnabled } from '/features.js';
 import { useGpuApi } from '/gpu/api-gpu.jsx';
@@ -46,6 +47,8 @@ export function MyProjectsView({ area = 'cloud' }) {
     const cloudStatus = useCloudStatus();
     // The state of the personal LLM project (one query, shared with the notice): the LLM page's button offers "just for me" with it, and its answer is shown above the list.
     const llmAuto = useLlmAutoProject({ enabled: area === 'llm' });
+    // The object storage (S3), null where it is not offered or the gate storage is closed: the cloud page then also offers a project with object storage alone.
+    const objectStorage = useObjectStorageConfig();
     // The new-project dialog: null = closed, otherwise { kind } of the project.
     const [newProject, setNewProject] = useState(null);
     const dlg = useNodeDialog();
@@ -152,6 +155,11 @@ export function MyProjectsView({ area = 'cloud' }) {
         { id: 'mine', label: t(llmAuto.state.declined ? 'projects.llmAutoProject.choiceMineDeclined' : 'projects.llmAutoProject.choiceMine'), hint: t('projects.llmAutoProject.choiceMineHint'), onClick: llmAuto.create, loading: llmAuto.busy },
         { id: 'group', label: t('projects.llmAutoProject.choiceGroup'), hint: t('projects.llmAutoProject.choiceGroupHint'), onClick: () => setNewProject({ kind: 'llm' }) },
     ] : null;
+    // Cloud page with object storage (a resource marked object_storage, the gate storage open): the button asks "with virtual machines" (the dialog as before) or "object storage only" (the dialog with object storage alone). Without a budget offering cloud the plain button stays, disabled with its reason.
+    const cloudChoices = area === 'cloud' && objectStorage && availableKinds.includes('cloud') && areaResources.some(r => r.object_storage) ? [
+        { id: 'vms', label: t('projects.kind.cloudChoiceVms'), hint: t('projects.kind.cloudChoiceVmsHint'), onClick: () => setNewProject({ kind: 'cloud' }) },
+        { id: 'object', label: t('projects.kind.cloudChoiceObjectStorage'), hint: t('projects.kind.cloudChoiceObjectStorageHint'), onClick: () => setNewProject({ kind: 'cloud', objectStorageOnly: true }) },
+    ] : null;
     // The offers are what the user may REQUEST from (eligible-for-me: those naming them in eligible_requesters), also where they manage the budget as well: a root admin manages every budget, and leaving those out left nothing. A sub-budget, though, a manager creates directly, so the budgets they manage are no target of a request for one.
     const managedIds = new Set(myBudgets.map(b => b.id));
     const offers = mostSpecificFirst(eligibleBudgets).filter(offersArea);
@@ -206,7 +214,7 @@ export function MyProjectsView({ area = 'cloud' }) {
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         {newKinds.length > 0 && (
-                            <NewProjectButton variant={noticeOffers ? 'default' : 'filled'} choices={llmChoices} kinds={newKinds} available={availableKinds} label={t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
+                            <NewProjectButton variant={noticeOffers ? 'default' : 'filled'} choices={llmChoices ?? cloudChoices} kinds={newKinds} available={availableKinds} label={t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
                         )}
                     </Group>
                 </Group>
@@ -250,7 +258,7 @@ export function MyProjectsView({ area = 'cloud' }) {
 
             {/* ── Dialogs (one instance per view) ────────────────────────── */}
             <ProjectFormModal
-                key={newProject === null ? 'new-closed' : `new:${newProject.kind}`}
+                key={newProject === null ? 'new-closed' : `new:${newProject.kind}${newProject.objectStorageOnly ? ':object' : ''}`}
                 opened={newProject !== null}
                 onClose={() => setNewProject(null)}
                 resources={resources}
@@ -262,6 +270,7 @@ export function MyProjectsView({ area = 'cloud' }) {
                 // A budget raised from the dialog: the lists follow by themselves (tree()), the header badge by hand.
                 onBudgetChanged={cloudStatus.refresh}
                 initialKind={newProject?.kind ?? null}
+                objectStorageOnly={!!newProject?.objectStorageOnly}
             />
             {/* The budgets go in here too: they are how the dialog knows what
                 the project's budget approves on its own. */}

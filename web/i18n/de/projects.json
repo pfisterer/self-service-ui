@@ -348,6 +348,7 @@
         "hint": "Wer außerdem Zugang hat, ist nur für die Inhaberin oder den Inhaber und die Verwaltenden des Projekts sichtbar."
     },
     "projectForm": {
+        "objectStorageRequired": "Gib an, wie viel Objektspeicher das Projekt bekommen soll.",
         "titleNew": "Neues Projekt",
         "titleEdit": "Anfrage bearbeiten",
         "submitNew": "Projekt anlegen",
@@ -1118,6 +1119,11 @@
         "toProjects": "Zu den Projekten"
     },
     "kind": {
+        "cloudChoiceVms": "Mit virtuellen Maschinen",
+        "cloudChoiceVmsHint": "VMs, Netze und Speicher in OpenStack, auf Wunsch mit Objektspeicher",
+        "cloudChoiceObjectStorage": "Nur Objektspeicher",
+        "cloudChoiceObjectStorageHint": "Speicher für Dateien über S3, ohne virtuelle Maschinen",
+        "newTitle_objectStorage": "Neues Projekt mit Objektspeicher",
         "label": "Bereich",
         "all": "Alle",
         "cloud": "Cloud",

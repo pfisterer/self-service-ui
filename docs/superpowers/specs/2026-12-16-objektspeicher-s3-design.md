@@ -102,3 +102,10 @@ Namen der Go-Typen und Dateien im Rahmen der Muster des Repos, Aufteilung der UI
 - Eine leere Antwort des Role-Providers für eine Gruppe gilt beim Aufräumen als unbekannt, damit ein fehlerhafter Import nicht allen Mitgliedern die Schlüssel löscht. Schlüssel früherer Mitglieder einer wirklich geleerten Gruppe bleiben deshalb liegen, bis die Gruppe aus dem Projekt genommen wird oder das Projekt endet. Wirken tun sie solange nicht, weil die Keystone-Gruppe leer ist.
 - Wer nur über eine Musterregel (etwa `*@student…`) zu einer Gruppe gehört, kann im Portal einen Schlüssel anlegen. Er wirkt aber nicht, weil der Role-Provider Muster nicht als Mitglieder der Gruppe auflistet und die Person deshalb nicht in der Keystone-Gruppe steht; das Aufräumen nimmt ihn wieder zurück.
 - Kann das Portal einen neuen Schlüssel nicht in die Liste schreiben (Speicherfehler, oder ein gleichzeitiges Schreiben des ganzen Projekts überschreibt den Eintrag), wird der Schlüssel trotzdem ausgegeben und nur geloggt; er entgeht dann dem Aufräumen über Gruppenwege.
+
+## Nachtrag 17.12.2026: Projekt nur mit Objektspeicher
+
+- Auf der Cloud-Seite fragt der Button „Neues Cloud-Projekt“, wo Objektspeicher angeboten wird (Feature-Gate `storage` offen, eine Ressource mit `object_storage` in `/v1/config`, ein Budget in Reichweite bietet Cloud an): „Mit virtuellen Maschinen“ öffnet den Dialog wie bisher, „Nur Objektspeicher“ den Dialog „Neues Projekt mit Objektspeicher“.
+- Dieser Dialog bietet nur die Objektspeicher-Ressource an und nur Budgets, die sie anbieten. Das Projekt fragt nichts anderes an; alles andere ist 0, Verfügbarkeiten mit Vorgabe 1 (Netze) ergänzt der Server wie bei jedem Cloud-Projekt. Vorbelegt ist, was das Budget sofort gewährt, sonst 10 GB; 0 GB weist der Dialog zurück.
+- Die API kennzeichnet die Ressource in `/v1/config` mit `object_storage: true` (os-mgt-api, aus `rgw_quota`); die Oberfläche erkennt den Objektspeicher nicht an der ID.
+- Die Grundversorgung gibt seit 17.12.2026 Objektspeicher je Person ohne Antrag: Studierende 1 GB, Beschäftigte (auch Präsidium) 5 GB (dhbw-deployment `scripts/base_budgets.py`).

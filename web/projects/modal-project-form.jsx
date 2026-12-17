@@ -32,6 +32,9 @@ import { ExternalGroups } from './component-external-groups.jsx';
 import { LlmLimitHints } from './component-llm-limits.jsx';
 import { EstimatorSection } from './component-estimator.jsx';
 
+// What a new project with object storage alone starts with, in GB.
+const OBJECT_STORAGE_START_GB = 10;
+
 const DEFAULT_TERM_DAYS = 90;
 
 const TAB_DETAILS = 'details';
@@ -157,8 +160,10 @@ function OutcomeSentence({ outcome, isChange, budget, hasPolicy, over = [] }) {
 // answers for it and which budget pays. Its members can be corrected before it
 // goes through approval, instead of the adoption failing on one of them.
 //
+// objectStorageOnly: a new cloud project with object storage (S3) alone, "Nur Objektspeicher" of the cloud page: the form offers only the resources marked object_storage (whatever else the project would hold is 0, so it gets no virtual machines) and only budgets that offer one, and asks for more than nothing.
+//
 // isRoot: the viewer is a root admin, who manages every budget's chain. Where the project's budget lacks room for what the form asks, someone who may raise it (a manager of a budget above it) gets the budget's dialog on top of this one, prefilled with the amount missing; onBudgetChanged runs after it saved, and this dialog keeps everything entered and looks again.
-export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, resources, roles, node = null, myBudgets = [], eligibleBudgets = [], myProjects = [], initialBudgetId = null, initialKind = null, asManager = false, moveTargets = [], adopt = false, initialTab, isRoot = false }) {
+export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, resources, roles, node = null, myBudgets = [], eligibleBudgets = [], myProjects = [], initialBudgetId = null, initialKind = null, asManager = false, moveTargets = [], adopt = false, initialTab, isRoot = false, objectStorageOnly = false }) {
     const { t } = useTranslation();
     const api = useNodesApi();
     const queryClient = useQueryClient();
@@ -168,6 +173,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     const [estimating, setEstimating] = useState(false);
     const isAdopt = adopt && !!node;
     const isChange = !!node && !isAdopt;
+    const storageOnly = objectStorageOnly && !node;
     const { user } = useAuth();
     const userEmail = getAuthUserEmail(user);
     // The allocations of an existing project. Paid by one budget, the form edits that allocation (its waiting change first); paid by several, amounts are changed per allocation and the form shows the total, the end is the project's and asked of every paying budget.
@@ -264,7 +270,10 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
         : isAdopt ? ['cloud']
         : isChange ? (changeKinds.length ? changeKinds : catalog)
         : (kind ? [kind] : []);
-    const offersKind = (b, kind) => catalog.length < 2 || !kind || budgetKinds(b, resources).includes(kind);
+    const offersKind = (b, kind) => (catalog.length < 2 || !kind || budgetKinds(b, resources).includes(kind))
+        && (!storageOnly || visibleResources(resources, b).some(r => r.object_storage));
+    // Object storage alone: of what would be offered, only the object storage.
+    const narrowed = (list) => (storageOnly ? list.filter(r => r.object_storage) : list);
     // The budgets a split may draw from: those the viewer manages or may request from that offer the kind, most specific first, each once.
     const splitCandidates = (kind) => {
         const seen = new Set();
@@ -282,15 +291,19 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
         if (!isChange && !budget && split) {
             const cands = splitCandidates(kind);
             const ids = new Set(cands.flatMap(b => visibleResources(resources, b).map(r => r.id)));
-            return resourcesOfKinds(cands.length ? (resources || []).filter(r => ids.has(r.id)) : resources, kindsFor(kind));
+            return narrowed(resourcesOfKinds(cands.length ? (resources || []).filter(r => ids.has(r.id)) : resources, kindsFor(kind)));
         }
-        return resourcesOfKinds(budget ? visibleResources(resources, budget) : resources, kindsFor(kind));
+        return narrowed(resourcesOfKinds(budget ? visibleResources(resources, budget) : resources, kindsFor(kind)));
     };
     // Only what the form offers goes into a new project: a cloud default left
     // in an AI project's request would make it a cloud project as well.
+    // Object storage alone starts at 10 GB (at most the resource's maximum) where the budget's allowance or the catalogue's default would give nothing: a project holding nothing is no project.
     const onlyOffered = (quota, id, kind, split = false) => {
-        const ids = new Set(offeredFor(id, kind, split).map(r => r.id));
-        return Object.fromEntries(Object.entries(quota || {}).filter(([rid]) => ids.has(rid)));
+        const offered = offeredFor(id, kind, split);
+        const ids = new Set(offered.map(r => r.id));
+        const out = Object.fromEntries(Object.entries(quota || {}).filter(([rid]) => ids.has(rid)));
+        if (storageOnly) offered.forEach(r => { if (!(out[r.id] > 0)) out[r.id] = Math.min(OBJECT_STORAGE_START_GB, r.max ?? OBJECT_STORAGE_START_GB); });
+        return out;
     };
 
     const headroomFor = (id) => managesChain(id)
@@ -410,6 +423,9 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
                     ? t('projects.projectForm.endDateAfterTerm', { date: formatDate(latest.date), duration: formatTerm(t, latest.term) })
                     : t('projects.projectForm.endDateAfterBudget', { date: formatDate(latest.date) });
             })(),
+            // Object storage alone: some of it, else the project would hold nothing.
+            ...(storageOnly ? Object.fromEntries(offeredFor(values.funding === 'split' ? null : values.parentId, values.kind, values.funding === 'split')
+                .filter(r => !(values.quota?.[r.id] > 0)).map(r => [`quota.${r.id}`, t('projects.projectForm.objectStorageRequired')])) : {}),
             ...Object.fromEntries(
                 multi ? [] : Object.entries(validateQuota(t, offeredFor(values.funding === 'split' ? null : values.parentId, values.kind, values.funding === 'split'), values.quota, { providerDefaults: true })).map(([id, msg]) => [`quota.${id}`, msg])),
         }),
@@ -1000,6 +1016,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
             title={isAdopt ? t('projects.adopt.title', { name: nodeTitle(node) })
                 : isChange
                 ? t('projects.inspect.titleProject', { name: nodeTitle(node) })
+                : storageOnly ? t('projects.kind.newTitle_objectStorage')
                 : kind ? t(`projects.kind.newTitle_${kind}`) : t('projects.projectForm.titleNew')}
             onSubmit={form.onSubmit(values => {
                 if (isAdopt) {

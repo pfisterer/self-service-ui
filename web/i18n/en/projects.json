@@ -348,6 +348,7 @@
         "hint": "Who else has access is visible to the project's owner and the people who administer it."
     },
     "projectForm": {
+        "objectStorageRequired": "Enter how much object storage the project should get.",
         "titleNew": "New Project",
         "titleEdit": "Edit Request",
         "submitNew": "Create Project",
@@ -1118,6 +1119,11 @@
         "toProjects": "To the Projects"
     },
     "kind": {
+        "cloudChoiceVms": "With virtual machines",
+        "cloudChoiceVmsHint": "VMs, networks and storage in OpenStack, with object storage if you like",
+        "cloudChoiceObjectStorage": "Object storage only",
+        "cloudChoiceObjectStorageHint": "Storage for files via S3, without virtual machines",
+        "newTitle_objectStorage": "New Object Storage Project",
         "label": "Area",
         "all": "All",
         "cloud": "Cloud",
