@@ -1,141 +1,105 @@
-import { Link } from 'wouter';
-import { Container, Stack, Title, Text, Paper, Button, ThemeIcon, SimpleGrid, List, Group } from '@mantine/core';
-import { Globe, ShieldCheck, ArrowRight, FolderKanban, Sparkles, SquareTerminal, FileText } from 'lucide-react';
-import { Loading } from '/helper/query-state.jsx';
-import { Trans, useTranslation } from 'react-i18next';
-import { useQuery } from '@tanstack/react-query';
-import { cloudProjectsEnabled, dnsZonesEnabled } from '/features.js';
-import { hasWorkspaces } from '/gpu/access.js';
-import { useLlmMe } from '/llm/use-llm-me.jsx';
-import { useCloudStatus } from '/projects/cloud-status.jsx';
-import { useNodesApi } from '/projects/api-nodes.jsx';
-import { projectKeys } from '/projects/query-keys.js';
-import { OffersView } from '/projects/view-offers.jsx';
-import { ProjectsShell, StartProjects } from '/projects/projects.jsx';
-import { OverleafAccessText, OverleafOpenButton, useOverleafAccess } from '/latex-area.jsx';
+import { Link, useSearch } from 'wouter';
+import { Container, Stack, Title, Text, Paper, Button, ThemeIcon, SimpleGrid, Group } from '@mantine/core';
+import { Globe, ArrowRight, FolderKanban, Sparkles, SquareTerminal, FileText, BookOpen, SquareArrowOutUpRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { useNav } from '/nav.jsx';
+import { ExternalLink } from '/helper/external-link.jsx';
+import { StartProjects } from '/projects/projects.jsx';
+import { OverleafOpenButton } from '/latex-area.jsx';
 
-// First-run friendly landing page: what this portal offers, one card per
-// service, each with the one button that gets someone started there. Most
-// users arrive here on their first login and do not yet know what to do.
+// The start page is a welcome and an overview of the services, small enough to be taken in without scrolling: one compact card per service the viewer can use, each with the one button that leads into it and a link to its page in the documentation on dhbw.cloud.
 //
-// The budget/delegation side of Cloud Projects is deliberately absent — it
-// concerns the handful of people who hand out resources, not the people
-// arriving here.
+// Which services there are comes from the navigation (useNav): a card for exactly every section of the menu, in the menu's order, so the start page never offers what the menu does not. "Verwaltung" is no service and has no card.
 //
-// Which sections exist comes from /features.js — the same statement the header
-// and the router read — and, for the language models, from whether the LLM
-// service lets this person in (use-llm-me.jsx). A card for a section that is not
-// there would send its button to the 404 page.
+// The projects are listed per service (Cloud, Workspaces, Sprachmodelle ▸ Projekte). Only a link to a project with ?project= (project-link.js, e.g. a LaTeX project from before, which belongs to no service) still opens the list of all projects here.
+
+// DOCS_URL is the public documentation of the DHBW Cloud; DOCS_PAGES its page per section of the menu.
+export const DOCS_URL = 'https://dhbw.cloud';
+const DOCS_PAGES = {
+    cloud: '/dienste/cloud',
+    workspaces: '/dienste/workspaces',
+    llm: '/dienste/sprachmodelle',
+    latex: '/dienste/overleaf',
+    dyndns: '/dienste/dns-zertifikate',
+};
+
+const LOOKS = {
+    cloud: { icon: FolderKanban, color: 'blue' },
+    workspaces: { icon: SquareTerminal, color: 'orange' },
+    llm: { icon: Sparkles, color: 'grape' },
+    latex: { icon: FileText, color: 'indigo' },
+    dyndns: { icon: Globe, color: 'teal' },
+};
+
+// The page a card's button leads to: for a member the service's tools (start a workspace, the LLM overview), else the first entry of its menu (its projects, or for an offer the way to one).
+const TOOLS = { workspaces: '/workspaces/servers', llm: '/llm/overview' };
 
 export function Home() {
+    const search = useSearch();
+    if (new URLSearchParams(search).has('project')) return <StartProjects />;
+    return <Overview />;
+}
+
+function Overview() {
     const { t } = useTranslation();
-    const acmeServer = window.appconfig?.acmeServer || 'https://certificates.dhbw.cloud';
-    const acmeHost = acmeServer.replace(/^https?:\/\//, '').replace(/\/$/, '');
-    const { me: llmMe, hasAccess, isAdmin } = useLlmMe();
-    const { offered } = useCloudStatus();
-    // Whoever has a project gets all of them and "Meine Ressourcen" instead of the service cards (same key as MyProjectsView, so the list is fetched once).
-    const nodesApi = useNodesApi();
-    const withProjectList = cloudProjectsEnabled;
-    const mine = useQuery({ queryKey: projectKeys.mine(), queryFn: () => nodesApi.listMine(), enabled: !!nodesApi && withProjectList });
-    const hasProjects = withProjectList && (mine.data?.items?.length ?? 0) > 0;
-    // Like the menu: with LLM tokens, or with a budget in reach to get some.
-    const withLlm = !!llmMe && (hasAccess || offered.includes('llm'));
-    // Like the menu: member of a project with workspaces (or admin), or a budget in reach offers one.
-    const withWorkspaces = !!llmMe && (hasWorkspaces(llmMe, isAdmin) || offered.includes('workspaces'));
-    // LaTeX (Overleaf) is no project kind: the card shows the access the budgets give and opens Overleaf, only for whoever has access (latex-area.jsx); without access, or while the budgets are asked for, there is no card.
-    const overleaf = useOverleafAccess();
+    const { sections } = useNav();
+    const services = sections.filter(s => LOOKS[s.id]);
 
-    const services = [
-        cloudProjectsEnabled && {
-            key: 'projects',
-            icon: FolderKanban,
-            color: 'blue',
-            to: '/cloud/projects',
-        },
-        withWorkspaces && {
-            key: 'workspaces',
-            icon: SquareTerminal,
-            color: 'orange',
-            to: hasWorkspaces(llmMe, isAdmin) && !cloudProjectsEnabled ? '/workspaces/servers' : '/workspaces/projects',
-        },
-        withLlm && {
-            key: 'llm',
-            icon: Sparkles,
-            color: 'grape',
-            to: hasAccess ? '/llm/overview' : '/llm/projects',
-        },
-        overleaf?.access && {
-            key: 'latex',
-            icon: FileText,
-            color: 'indigo',
-            status: <OverleafAccessText access={overleaf.access} />,
-            // Overleaf is a service of its own: the button opens it in a new tab.
-            action: <OverleafOpenButton variant="light" size="sm" mt="md" fullWidth />,
-        },
-        dnsZonesEnabled && {
-            key: 'dns',
-            icon: Globe,
-            color: 'teal',
-            to: '/dyndns/zones',
-        },
-    ].filter(Boolean);
-
-    if (hasProjects) return <StartProjects />;
-    // Until the list is there it is not known who has projects: show nothing that could give way to the project list, so the start page does not jump.
-    if (withProjectList && mine.isPending) return <Loading />;
-
-    const page = (
+    return (
+        <Container size="lg" py="lg">
             <Stack gap="lg">
-                <div>
-                    <Title order={2}>{t('home.hero.title')}</Title>
-                    <Text size="sm" c="dimmed">{t('home.hero.intro')}</Text>
-                </div>
+                <Group justify="space-between" align="flex-end" gap="md">
+                    <div>
+                        <Title order={2}>{t('home.hero.title')}</Title>
+                        <Text size="sm" c="dimmed">{t('home.hero.intro')}</Text>
+                    </div>
+                    <Button component="a" href={DOCS_URL} target="_blank" rel="noopener noreferrer" variant="default" size="sm"
+                        leftSection={<BookOpen size={16} />} rightSection={<SquareArrowOutUpRight size={14} />}>
+                        {t('home.docs')}
+                    </Button>
+                </Group>
 
-                {/* Four cards as two rows of two: four columns leave too little width for the lists. */}
-                <SimpleGrid cols={{ base: 1, md: services.length === 4 ? 2 : Math.min(services.length, 3) }} spacing="md">
-                    {services.map(({ key, icon: Icon, color, to, status, action }) => (
-                        <Paper key={key} p="lg" shadow="xs" radius="md" withBorder
-                            style={{ display: 'flex', flexDirection: 'column' }}>
-                            <Stack gap="sm" style={{ flex: 1 }}>
-                                <Group gap="sm" wrap="nowrap">
-                                    <ThemeIcon size={40} radius="md" variant="light" color={color}>
-                                        <Icon size="22" />
-                                    </ThemeIcon>
-                                    <Text fw={600} size="lg">{t(`home.services.${key}.title`)}</Text>
-                                </Group>
-                                <Text size="sm">{t(`home.services.${key}.lead`)}</Text>
-                                <List size="sm" spacing={6} c="dimmed">
-                                    {['a', 'b', 'c'].map(p => (
-                                        <List.Item key={p}>{t(`home.services.${key}.${p}`)}</List.Item>
-                                    ))}
-                                </List>
-                                {status}
-                            </Stack>
-                            {to ? (
-                                <Button component={Link} to={to} variant="light" mt="md" fullWidth
-                                    rightSection={<ArrowRight size="16" />}>
-                                    {t(`home.services.${key}.open`)}
-                                </Button>
-                            ) : action}
-                        </Paper>
-                    ))}
-                </SimpleGrid>
-
-                {/* The one rule that surprises people: the names handed out here
-                    take certificates only from the DHBW's own CA. */}
-                {dnsZonesEnabled && (
-                    <Group gap="sm" wrap="nowrap" align="flex-start">
-                        <ThemeIcon size={28} radius="md" variant="light" color="blue">
-                            <ShieldCheck size="16" />
-                        </ThemeIcon>
-                        <Text size="sm" c="dimmed">
-                            <Trans i18nKey="home.acme" values={{ host: acmeHost }}
-                                components={{ 1: <b />, 2: <b /> }} />
-                        </Text>
-                    </Group>
-                )}
+                {services.length === 0
+                    ? <Text size="sm">{t('home.none')}</Text>
+                    : (
+                        <SimpleGrid cols={{ base: 1, sm: 2, lg: Math.min(services.length, 3) }} spacing="md">
+                            {services.map(s => <ServiceCard key={s.id} section={s} />)}
+                        </SimpleGrid>
+                    )}
             </Stack>
+        </Container>
     );
-    if (withProjectList) return <ProjectsShell page="start"><Stack gap="xl">{page}<OffersView /></Stack></ProjectsShell>;
-    return <Container size="lg" py="lg">{page}</Container>;
+}
+
+function ServiceCard({ section }) {
+    const { t } = useTranslation();
+    const { id } = section;
+    const { icon: Icon, color } = LOOKS[id];
+    // A member has the tools in the menu; an offer has only the projects.
+    const tools = TOOLS[id] && section.items.some(i => i.href === TOOLS[id]) ? TOOLS[id] : null;
+    return (
+        <Paper p="md" radius="md" withBorder style={{ display: 'flex', flexDirection: 'column' }}>
+            <Stack gap="xs" style={{ flex: 1 }}>
+                <Group gap="sm" wrap="nowrap">
+                    <ThemeIcon size={36} radius="md" variant="light" color={color}>
+                        <Icon size="20" />
+                    </ThemeIcon>
+                    <Text fw={600} size="lg">{t(`home.services.${id}.title`)}</Text>
+                </Group>
+                <Text size="sm" c="dimmed">{t(`home.services.${id}.lead`)}</Text>
+            </Stack>
+            <Group justify="space-between" gap="xs" mt="md" wrap="nowrap">
+                {/* LaTeX is Overleaf, a service of its own: the button opens it in a new tab. */}
+                {id === 'latex'
+                    ? <OverleafOpenButton variant="light" size="sm" color={color}>{t('home.services.latex.open')}</OverleafOpenButton>
+                    : (
+                        <Button component={Link} to={tools ?? section.href} variant="light" size="sm" color={color}
+                            rightSection={<ArrowRight size="16" />}>
+                            {t(`home.services.${id}.open`)}
+                        </Button>
+                    )}
+                <ExternalLink href={DOCS_URL + DOCS_PAGES[id]} size="sm">{t('home.guide')}</ExternalLink>
+            </Group>
+        </Paper>
+    );
 }

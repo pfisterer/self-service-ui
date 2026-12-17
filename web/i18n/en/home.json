@@ -1,48 +1,36 @@
 {
     "hero": {
-        "title": "Welcome to dhbwCloud Self-Service",
-        "intro": "The DHBW's cloud, workspaces, language models and DNS."
+        "title": "Welcome to the DHBW Cloud",
+        "intro": "These services are available to you. One click gets you started; guides and background are on dhbw.cloud."
     },
+    "docs": "Documentation on dhbw.cloud",
+    "guide": "Guide",
+    "none": "No service is enabled for you yet. dhbw.cloud explains how to get access to the services.",
     "services": {
-        "projects": {
+        "cloud": {
             "title": "Cloud",
-            "lead": "Cloud projects with virtual machines, networks and storage in OpenStack.",
-            "a": "Small requests are often approved instantly",
-            "b": "Add others to work on it together",
-            "c": "Runs until the end date you choose, and can be extended",
-            "open": "Manage Projects"
+            "lead": "Virtual machines, networks and storage in OpenStack, for projects alone or as a team.",
+            "open": "Go to Cloud"
         },
         "workspaces": {
             "title": "Workspaces",
-            "lead": "JupyterLab and VS Code in the browser, on CPU or GPU — with the project's environment.",
-            "a": "Notebook on the CPU, a GPU kernel only while it computes",
-            "b": "Files stay with the project, with a shared folder for all members",
-            "c": "Your own environment from a container image or a Git repository",
-            "open": "Open Workspaces"
-        },
-        "dns": {
-            "title": "DNS Names & Certificates",
-            "lead": "Your own hostnames for your services, with TLS certificates.",
-            "a": "Activate your personal zone, e.g. myapp.you.users.dhbw.site",
-            "b": "Records by hand or automated with ddclient, nsupdate or external-dns",
-            "c": "Ready-made cert-manager manifests in the \"TLS Certificates\" tab",
-            "open": "Manage DNS Zones"
+            "lead": "JupyterLab and VS Code in the browser, on CPU or GPU, plus batch jobs.",
+            "open": "Go to Workspaces"
         },
         "llm": {
-            "title": "Language Models",
-            "lead": "Private language models on DHBW hardware — in the browser and via API.",
-            "a": "The DHBW chat right in the browser",
-            "b": "OpenAI-compatible endpoint for VS Code and your own programs",
-            "c": "Prompts are neither logged nor passed on",
-            "open": "Open the LLM Service"
+            "title": "Language models",
+            "lead": "Language models on DHBW hardware: the DHBW chat in the browser and an API for your own programs.",
+            "open": "Go to language models"
         },
         "latex": {
             "title": "LaTeX",
             "lead": "Write LaTeX documents together in the browser, with Overleaf.",
-            "a": "Work on theses, papers and lecture notes together",
-            "b": "Compiled on DHBW servers, nothing to install",
-            "c": "Depending on the budget, with an AI assistant in the editor"
+            "open": "Open Overleaf"
+        },
+        "dyndns": {
+            "title": "DNS and certificates",
+            "lead": "Your own host names for your own services, with TLS certificates from the DHBW's ACME server.",
+            "open": "Go to DNS zones"
         }
-    },
-    "acme": "Certificates for the names handed out here come <1>only from the DHBW ACME server</1> (<2>{{host}}</2>); public CAs such as Let's Encrypt do not work for them. The server is free, has no rate limits and also issues certificates for services reachable only inside the DHBW network."
+    }
 }

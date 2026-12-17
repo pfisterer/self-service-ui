@@ -1,17 +1,17 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import i18n from '/i18n/index.js';
 import { fakeNodesApi, renderView } from '/test/render-harness.jsx';
-import { projectKeys } from '/projects/query-keys.js';
 
-// The LaTeX card of the start page: no way to LaTeX projects any more, but whether the budgets give access to Overleaf, and the button that opens it; whoever has no access gets no card.
+// The start page: a welcome with the link to the documentation on dhbw.cloud, and one compact card per service of the menu; a link with ?project= still opens the list of all projects.
 
 vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), cloudProjectsEnabled: true, llmEnabled: true, overleafUrl: 'https://overleaf.example.org' }));
+vi.mock('/nav.jsx', () => ({ useNav: () => ({ sections: globalThis.__sections ?? [], activeSection: null, activeItem: null, subNavItems: [] }) }));
 vi.mock('/projects/cloud-status.jsx', () => ({
-    useCloudStatus: () => globalThis.__cloudStatus ?? { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], ready: true, refresh: () => {} },
+    useCloudStatus: () => ({ isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], ready: true, refresh: () => {} }),
     CloudStatusProvider: ({ children }) => children,
 }));
 vi.mock('/projects/token-labels.jsx', () => ({
@@ -20,109 +20,76 @@ vi.mock('/projects/token-labels.jsx', () => ({
     tokenEmail: (t) => String(t).replace(/^user:/, ''),
     TokenLabelProvider: ({ children }) => children,
 }));
-vi.mock('/gpu/api-gpu.jsx', async (importOriginal) => ({ ...(await importOriginal()), useGpuApi: () => globalThis.__gpuApi ?? { listProjects: async () => [] } }));
+vi.mock('/gpu/api-gpu.jsx', async (importOriginal) => ({ ...(await importOriginal()), useGpuApi: () => ({ listProjects: async () => [] }) }));
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({ ...(await importOriginal()), useNodesApi: () => globalThis.__nodesApi }));
 
-const { Home } = await import('/home/home.jsx');
+const { Home, DOCS_URL } = await import('/home/home.jsx');
 
-const COMPILE = { id: 'latex-compile-seconds', provider: 'latex', area: 'latex', kind: 'rate', default: 180, max: 600 };
-const AI = { id: 'latex-ai', provider: 'latex', area: 'latex', kind: 'bool', default: 1 };
-const CORES = { id: 'cores', name: 'Cores', default: 4, min: 1, max: 64 };
-const BUDGET = { id: 'b_kurs', kind: 'budget', status: 'approved', limit: { 'latex-compile-seconds': 240, 'latex-ai': 1 }, available_resources: ['latex-compile-seconds', 'latex-ai'], auto_approve: {} };
+const section = (id, hrefs) => ({ id, label: id, base: `/${id}`, href: hrefs[0], items: hrefs.map(href => ({ label: href, href })) });
+const CLOUD = section('cloud', ['/cloud/projects', '/cloud/resources']);
+const WS_MEMBER = section('workspaces', ['/workspaces/projects', '/workspaces/resources', '/workspaces/servers', '/workspaces/jobs']);
+const WS_OFFER = section('workspaces', ['/workspaces/projects', '/workspaces/resources']);
+const LATEX = section('latex', ['/latex/access']);
+const DNS = section('dyndns', ['/dyndns/zones', '/dyndns/tls']);
+const ADMIN = section('admin', ['/admin/budgets']);
 
-const api = ({ resources = [CORES, COMPILE, AI], eligible = [] } = {}) => ({
-    getConfig: async () => ({ resources, roles: [] }),
-    listEligibleForMe: async () => ({ items: eligible, total: eligible.length }),
-    // No project, so the start page shows the service cards.
-    listMine: async () => ({ items: [], total: 0 }),
-});
+const renderAt = (path) => {
+    const memory = memoryLocation({ path, record: true });
+    return { memory, ...renderView(<Router hook={memory.hook}><Home /></Router>) };
+};
+const card = (id) => screen.getByText(i18n.t(`home.services.${id}.title`)).closest('.mantine-Paper-root');
 
-afterEach(() => { cleanup(); delete globalThis.__nodesApi; delete globalThis.__cloudStatus; delete globalThis.__gpuApi; });
+afterEach(() => { cleanup(); delete globalThis.__sections; delete globalThis.__nodesApi; });
 
-describe('Home (LaTeX)', () => {
-    it('shows the access and opens Overleaf in a new tab', async () => {
-        globalThis.__nodesApi = api({ eligible: [BUDGET] });
-        renderView(<Home />);
-        expect(await screen.findByText(i18n.t('projects.overleafAccess.lineAi', { seconds: 240 }))).toBeTruthy();
-        const open = screen.getByRole('link', { name: i18n.t('projects.overleafAccess.open') });
+describe('Home', () => {
+    it('welcomes and links to the documentation on dhbw.cloud', () => {
+        globalThis.__sections = [CLOUD];
+        renderAt('/');
+        expect(screen.getByText(i18n.t('home.hero.title'))).toBeTruthy();
+        const docs = screen.getByRole('link', { name: i18n.t('home.docs') });
+        expect(docs.getAttribute('href')).toBe(DOCS_URL);
+        expect(docs.getAttribute('target')).toBe('_blank');
+    });
+
+    it('has a card for every service of the menu, none for Verwaltung, each with its guide', () => {
+        globalThis.__sections = [CLOUD, WS_OFFER, DNS, ADMIN];
+        renderAt('/');
+        for (const id of ['cloud', 'workspaces', 'dyndns']) expect(card(id)).toBeTruthy();
+        expect(screen.queryByText('admin')).toBeNull();
+        const guide = within(card('dyndns')).getByRole('link', { name: i18n.t('home.guide') });
+        expect(guide.getAttribute('href')).toBe(`${DOCS_URL}/dienste/dns-zertifikate`);
+        expect(within(card('cloud')).getByRole('link', { name: i18n.t('home.services.cloud.open') }).getAttribute('href')).toBe('/cloud/projects');
+    });
+
+    it('leads a member to the tools of a service, an offer to its projects', () => {
+        globalThis.__sections = [WS_MEMBER];
+        renderAt('/');
+        expect(screen.getByRole('link', { name: i18n.t('home.services.workspaces.open') }).getAttribute('href')).toBe('/workspaces/servers');
+        cleanup();
+        globalThis.__sections = [WS_OFFER];
+        renderAt('/');
+        expect(screen.getByRole('link', { name: i18n.t('home.services.workspaces.open') }).getAttribute('href')).toBe('/workspaces/projects');
+    });
+
+    it('opens Overleaf in a new tab from the LaTeX card', () => {
+        globalThis.__sections = [LATEX];
+        renderAt('/');
+        const open = within(card('latex')).getByRole('link', { name: i18n.t('home.services.latex.open') });
         expect(open.getAttribute('href')).toBe('https://overleaf.example.org');
         expect(open.getAttribute('target')).toBe('_blank');
     });
 
-    it('has no LaTeX card for whoever has no access', async () => {
-        globalThis.__nodesApi = api({ eligible: [{ ...BUDGET, auto_approve: undefined }] });
-        const { client } = renderView(<Home />);
-        await waitFor(() => expect(client.getQueryState(projectKeys.config())?.status).toBe('success'));
-        await waitFor(() => expect(screen.getByText(i18n.t('home.services.projects.title'))).toBeTruthy());
-        expect(screen.queryByText(i18n.t('home.services.latex.lead'))).toBeNull();
-        expect(screen.queryByRole('link', { name: i18n.t('projects.overleafAccess.open') })).toBeNull();
-    });
-
-    it('has no LaTeX card where the catalogue has no LaTeX resources', async () => {
-        globalThis.__nodesApi = api({ resources: [CORES], eligible: [BUDGET] });
-        const { client } = renderView(<Home />);
-        await waitFor(() => expect(client.getQueryState(projectKeys.config())?.status).toBe('success'));
-        expect(screen.getByText(i18n.t('home.services.projects.title'))).toBeTruthy();
-        expect(screen.queryByText(i18n.t('home.services.latex.lead'))).toBeNull();
-    });
-});
-
-// The start page: all projects and "Meine Ressourcen" for whoever has a project, the service cards for whoever has none.
-describe('Home (projects)', () => {
-    const withProjects = (items) => { globalThis.__nodesApi = { ...fakeNodesApi(), ...(items && { listMine: async () => ({ items, total: items.length }) }) }; };
-    const renderAt = (path) => {
-        const memory = memoryLocation({ path, record: true });
-        return { memory, ...renderView(<Router hook={memory.hook}><Home /></Router>) };
-    };
-    const own = async () => (await fakeNodesApi().listMine()).items;
-
-    it('with projects: all projects and Meine Ressourcen, no service cards', async () => {
-        withProjects(await own());
+    it('says so when no service is enabled', () => {
+        globalThis.__sections = [ADMIN];
         renderAt('/');
-        expect(await screen.findByText(i18n.t('projects.v2.heading_all'))).toBeTruthy();
-        expect(await screen.findByText(i18n.t('projects.v2.offers.title'))).toBeTruthy();
-        expect(screen.queryByText(i18n.t('home.hero.title'))).toBeNull();
+        expect(screen.getByText(i18n.t('home.none'))).toBeTruthy();
     });
 
-    it('without projects: the service cards and Meine Ressourcen', async () => {
-        withProjects([]);
-        renderAt('/');
-        expect(await screen.findByText(i18n.t('home.services.projects.title'))).toBeTruthy();
-        expect(await screen.findByText(i18n.t('projects.v2.offers.title'))).toBeTruthy();
-        expect(screen.queryByText(i18n.t('projects.v2.heading_all'))).toBeNull();
-    });
-
-    it('/?project=p_1 opens the side panel of the project', async () => {
-        withProjects(await own());
+    it('/?project=p_1 opens the side panel of the project in the list of all projects', async () => {
+        globalThis.__nodesApi = fakeNodesApi();
         renderAt('/?project=p_1');
         expect(await screen.findByRole('dialog')).toBeTruthy();
         expect(within(screen.getByRole('dialog')).getAllByText('Mein Projekt').length).toBeGreaterThan(0);
-    });
-
-    it('starting a workspace from a tile leads to /workspaces/servers/start?project=', async () => {
-        // A project of kind workspaces: its resource is one the catalogue puts in that area.
-        const node = { ...(await own()).find(n => n.name === 'Mein Projekt'), limit: { 'ws-cpu': 2 }, pending: null, allocations: [] };
-        withProjects([node]);
-        const getConfig = globalThis.__nodesApi.getConfig;
-        globalThis.__nodesApi.getConfig = async () => ({ ...(await getConfig()), resources: [{ id: 'ws-cpu', name: 'Workspace CPU', provider: 'aiaas', area: 'workspaces', default: 1, min: 1, max: 8 }] });
-        globalThis.__gpuApi = { listProjects: async () => [{ slug: 'mein-projekt', tree_node: node.id, profiles: ['cpu'], limits: {} }] };
-        const { memory } = renderAt('/');
-        fireEvent.click(await screen.findByText(i18n.t('projects.v2.action.start')));
-        expect(memory.history.at(-1)).toMatch(/^\/workspaces\/servers\/start\?project=mein-projekt$/);
-    });
-
-    it('while the project list loads: only the loader, no service cards that would give way to it', async () => {
-        globalThis.__nodesApi = { ...fakeNodesApi(), listMine: () => new Promise(() => {}) };
-        renderAt('/');
-        await new Promise(r => setTimeout(r, 50));
-        expect(screen.queryByText(i18n.t('home.services.projects.title'))).toBeNull();
         expect(screen.queryByText(i18n.t('home.hero.title'))).toBeNull();
-    });
-
-    it('does not wait for the cloud status: with it still pending the projects show', async () => {
-        globalThis.__cloudStatus = { isRoot: false, pending: 0, hasBudgets: false, canRequestBudgets: false, offered: [], ready: false, refresh: () => {} };
-        withProjects(await own());
-        renderAt('/');
-        expect(await screen.findByText(i18n.t('projects.v2.heading_all'))).toBeTruthy();
     });
 });
