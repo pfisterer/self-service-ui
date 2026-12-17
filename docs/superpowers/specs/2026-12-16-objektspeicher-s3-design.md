@@ -10,7 +10,7 @@ Der Objektspeicher ist da (Ceph RGW mit Keystone, `https://s3.dhbw.cloud:6780`, 
 - RGW-User-ID eines Projekts ist die nackte Keystone-Projekt-ID (`rgw_keystone_implicit_tenants` aus).
 - Die Rolle `member`, die der Reconciler vergibt, reicht für S3.
 - Nur path-style: für `*.s3.dhbw.cloud` gibt es weder DNS noch Zertifikat.
-- Der RGW merkt sich den Projektnamen vom ersten Zugriff; die UI nutzt ihn nie, sondern den Namen aus dem Portal.
+- Der RGW-User trägt als Anzeigenamen den Namen des Keystone-Projekts (seit 17.12.2026 legt der Reconciler ihn an); die UI nutzt ihn nie, sondern den Namen aus dem Portal.
 - Staging hat keinen RGW.
 
 ## Ziele
@@ -38,8 +38,8 @@ Der Objektspeicher ist da (Ceph RGW mit Keystone, `https://s3.dhbw.cloud:6780`, 
 **os-mgt-api**
 
 - Katalog: `ManagedResource.RGWQuota bool` (`json:"rgw_quota"`). Validierung: `rgw_quota` nur bei Mengen-Ressourcen, nicht zusammen mit `os_quota_field`, Einheit GB. `Core()` setzt dafür `Accounts = common.AccountsObjectStorage` (neue Konstante `"object_storage"`); `storageIDs()` nimmt sie für die Archiv-Abrechnung mit; die Nutzungsbücher führen sie als eigenen Posten oder lassen sie aus, aber nie als Block-Speicher. Unbekannte Werte von `os_quota_field` werden bei der Gelegenheit beim Start abgelehnt.
-- RGW-Admin-Client `internal/provider/openstack/rgw`: Interface `Admin { SetUserQuota(ctx, uid string, maxBytes int64) error; UserStats(ctx, uid string) (Usage, error); UserBuckets(ctx, uid string) ([]Bucket, error) }`, Usage = Bytes und Objekte, `ErrNoSuchUser` wenn der RGW-User noch nicht existiert (erst beim ersten Zugriff angelegt). Signiert mit AWS SigV4 (`aws-sdk-go-v2/aws/signer/v4`), Fake für Tests. Konfiguration: `RGW_ADMIN_ENDPOINT`, `RGW_ADMIN_ACCESS_KEY`, `RGW_ADMIN_SECRET_KEY`, `RGW_REGION` (Standard `DHBW-MA`); ohne Endpoint und Schlüssel kein Client.
-- Reconciler: in `syncQuota` und nach dem Anlegen eines Projekts, wenn Client und eine `rgw_quota`-Ressource da sind: Quota setzen (Limit in GB × 1024³; unbegrenzt = Quota aus; 0 = 0 Bytes), bei `ErrNoSuchUser` überspringen und im nächsten Durchlauf erneut; Belegung in GB (aufgerundet auf 0,01) in die Observation. Fehler landen als Sync-Fehler der Ressource wie bei den anderen Diensten.
+- RGW-Admin-Client `internal/provider/openstack/rgw`: Interface `Admin { SetUserQuota(ctx, uid string, maxBytes int64) error; UserStats(ctx, uid string) (Usage, error); UserBuckets(ctx, uid string) ([]Bucket, error); CreateUser(ctx, uid, displayName string) error }`, Usage = Bytes und Objekte, `ErrNoSuchUser` wenn der RGW-User noch nicht existiert; `CreateUser` legt ihn ohne Schlüssel an, ein vorhandener ist kein Fehler. Signiert mit AWS SigV4 (`aws-sdk-go-v2/aws/signer/v4`), Fake für Tests. Konfiguration: `RGW_ADMIN_ENDPOINT`, `RGW_ADMIN_ACCESS_KEY`, `RGW_ADMIN_SECRET_KEY`, `RGW_REGION` (Standard `DHBW-MA`); ohne Endpoint und Schlüssel kein Client.
+- Reconciler: in `syncQuota` und nach dem Anlegen eines Projekts, wenn Client und eine `rgw_quota`-Ressource da sind: Quota setzen (Limit in GB × 1024³; unbegrenzt = Quota aus; 0 = 0 Bytes), bei `ErrNoSuchUser` den User anlegen (Nachtrag 17.12.2026, sonst legte der RGW ihn beim ersten Zugriff ohne Quota an und das Projekt hätte bis zum nächsten Lauf keine) und die Quota gleich setzen; Belegung in GB (aufgerundet auf 0,01) in die Observation. Fehler landen als Sync-Fehler der Ressource wie bei den anderen Diensten.
 - EC2-Credentials: `OpenStackClient` bekommt `ListEC2Credentials(userID, projectID)`, `CreateEC2Credential(userID, projectID)`, `DeleteEC2Credential(userID, accessKey)` über gophercloud `identity/v3/extensions/ec2credentials` mit dem Identity-Client des Service-Users. **Voraussetzung:** Die Keystone-Policy erlaubt dem Service-User (Domain-Admin in `dhbw-managed`) das für Nutzer dieser Domain. Das wird als Erstes geprüft; erlaubt sie es nicht, wird Ziel 1 angehalten und gemeldet, statt einen Umweg zu bauen.
 - Widerruf: nach jedem erfolgreichen `RemoveProjectMember` (stale role auf `reader` und entfernte Mitglieder) sowie im Purge-Schritt `access` löscht der Client die EC2-Credentials der Person mit `tenant_id == projectID`. Fehler werden geloggt und nicht wiederholt: Nach dem Entfernen der Rolle sieht der Reconciler die Person in diesem Projekt nicht mehr, und Keystone kann Credentials nicht je Projekt auflisten. Ohne Rolle lehnt der RGW den Schlüssel ab; ein verbliebener Schlüssel wirkt erst wieder, wenn die Person erneut aufgenommen wird (bewusst hingenommen).
 - REST: `GET /v1/nodes/:id/s3-credentials` (eigene), `POST /v1/nodes/:id/s3-credentials` (Antwort mit `secret` nur hier), `DELETE /v1/nodes/:id/s3-credentials/:access`; `GET /v1/nodes/:id/object-storage` (Endpoint, Region, Limit, Belegung, Buckets, `measured: bool`). Berechtigung im `tree.Service`: Projekt aktiv (approved oder change_pending) mit Keystone-Projekt; Besitzende oder Mitglied mit Rolle `member` (nicht `reader`, nicht nur Budget-Verwaltende). Keystone-User über `FindOrCreateUser(email)` der aufrufenden Person. Lesende Tokens dürfen nicht anlegen oder löschen (gilt schon global). MCP: keine Werkzeuge in diesem Schritt.
@@ -60,6 +60,9 @@ Der Objektspeicher ist da (Ceph RGW mit Keystone, `https://s3.dhbw.cloud:6780`, 
 - Homepage: Anleitung „Objektspeicher (S3)“ unter Anleitungen erst nach dem Ausrollen (eigener Schritt, mit OK von Dennis).
 
 ## Offen bei Clemens (blockiert nur Ziel 4 im Betrieb)
+
+Stand 17.12.2026: Durchsetzung der Quota, Vorab-Anlegen der User und Kapazität sind geklärt (dhbw-deployment, `docs/s3-newprod.md`); offen sind nur noch die Keystone-Freigabe und der RGW-Admin-User, beides als Vorschlag an Clemens.
+
 
 - RGW-Admin-User (`users=read,write; buckets=read`).
 - Ob die User-Quota im RGW geprüft wird und wie lange er die Belegung zwischenspeichert.
