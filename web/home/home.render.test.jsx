@@ -4,9 +4,9 @@ import { cleanup, screen, within } from '@testing-library/react';
 import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import i18n from '/i18n/index.js';
-import { fakeNodesApi, renderView } from '/test/render-harness.jsx';
+import { renderView } from '/test/render-harness.jsx';
 
-// The start page: a welcome with the link to the documentation on dhbw.cloud, and one compact card per service of the menu; a link with ?project= still opens the list of all projects.
+// The start page: a welcome with the link to the documentation on dhbw.cloud, and one compact card per service of the menu.
 
 vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), cloudProjectsEnabled: true, llmEnabled: true, overleafUrl: 'https://overleaf.example.org' }));
 vi.mock('/nav.jsx', () => ({ useNav: () => ({ sections: globalThis.__sections ?? [], activeSection: null, activeItem: null, subNavItems: [] }) }));
@@ -20,8 +20,6 @@ vi.mock('/projects/token-labels.jsx', () => ({
     tokenEmail: (t) => String(t).replace(/^user:/, ''),
     TokenLabelProvider: ({ children }) => children,
 }));
-vi.mock('/gpu/api-gpu.jsx', async (importOriginal) => ({ ...(await importOriginal()), useGpuApi: () => ({ listProjects: async () => [] }) }));
-vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({ ...(await importOriginal()), useNodesApi: () => globalThis.__nodesApi }));
 
 const { Home, DOCS_URL } = await import('/home/home.jsx');
 
@@ -39,7 +37,7 @@ const renderAt = (path) => {
 };
 const card = (id) => screen.getByText(i18n.t(`home.services.${id}.title`)).closest('.mantine-Paper-root');
 
-afterEach(() => { cleanup(); delete globalThis.__sections; delete globalThis.__nodesApi; });
+afterEach(() => { cleanup(); delete globalThis.__sections; });
 
 describe('Home', () => {
     it('welcomes and links to the documentation on dhbw.cloud', () => {
@@ -85,11 +83,4 @@ describe('Home', () => {
         expect(screen.getByText(i18n.t('home.none'))).toBeTruthy();
     });
 
-    it('/?project=p_1 opens the side panel of the project in the list of all projects', async () => {
-        globalThis.__nodesApi = fakeNodesApi();
-        renderAt('/?project=p_1');
-        expect(await screen.findByRole('dialog')).toBeTruthy();
-        expect(within(screen.getByRole('dialog')).getAllByText('Mein Projekt').length).toBeGreaterThan(0);
-        expect(screen.queryByText(i18n.t('home.hero.title'))).toBeNull();
-    });
 });

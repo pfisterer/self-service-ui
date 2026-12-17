@@ -1,7 +1,7 @@
 import { createContext, useContext, lazy, Suspense } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Route, Switch, useRoute, useSearch, Redirect } from 'wouter';
-import { Alert, Container, Stack } from '@mantine/core';
+import { Alert, Container } from '@mantine/core';
 import { useQuery } from '@tanstack/react-query';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
@@ -12,7 +12,6 @@ import { useCloudStatus } from './cloud-status.jsx';
 
 import { MyProjectsView } from './view-my-projects.jsx';
 import { AreaOffersView } from './view-area-offers.jsx';
-import { OffersView } from './view-offers.jsx';
 import { StartView } from './view-start.jsx';
 import { ProjectLink } from './view-project-link.jsx';
 import { MyBudgetsView } from './view-my-budgets.jsx';
@@ -81,18 +80,6 @@ export function ProjectsShell({ page, children }) {
             </Container>
             </TokenLabelProvider>
         </ProjectConfigContext.Provider>
-    );
-}
-
-// StartProjects (start page, for whoever has a project): all projects, and below them "Meine Ressourcen".
-export function StartProjects() {
-    return (
-        <ProjectsShell page="start">
-            <Stack gap="xl">
-                <MyProjectsView area="all" />
-                <OffersView />
-            </Stack>
-        </ProjectsShell>
     );
 }
 

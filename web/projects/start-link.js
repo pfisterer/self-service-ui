@@ -5,5 +5,5 @@ export function startLink(area = 'workspaces', back = typeof window !== 'undefin
     return `/projects/start?${q}`;
 }
 
-// AREA_PROJECTS is where each area lists its projects (its section of the menu). LaTeX has no list of its own any more: its projects from before are under "Alle" on the start page (linkTarget).
+// AREA_PROJECTS is where each area lists its projects (its section of the menu). LaTeX has no list of its own any more.
 export const AREA_PROJECTS = { cloud: '/cloud/projects', workspaces: '/workspaces/projects', llm: '/llm/projects' };

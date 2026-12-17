@@ -1,17 +1,16 @@
-import { Link, useSearch } from 'wouter';
+import { Link } from 'wouter';
 import { Container, Stack, Title, Text, Paper, Button, ThemeIcon, SimpleGrid, Group } from '@mantine/core';
 import { Globe, ArrowRight, FolderKanban, Sparkles, SquareTerminal, FileText, BookOpen, SquareArrowOutUpRight } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { useNav } from '/nav.jsx';
 import { ExternalLink } from '/helper/external-link.jsx';
-import { StartProjects } from '/projects/projects.jsx';
 import { OverleafOpenButton } from '/latex-area.jsx';
 
 // The start page is a welcome and an overview of the services, small enough to be taken in without scrolling: one compact card per service the viewer can use, each with the one button that leads into it and a link to its page in the documentation on dhbw.cloud.
 //
 // Which services there are comes from the navigation (useNav): a card for exactly every section of the menu, in the menu's order, so the start page never offers what the menu does not. "Verwaltung" is no service and has no card.
 //
-// The projects are listed per service (Cloud, Workspaces, Sprachmodelle ▸ Projekte). Only a link to a project with ?project= (project-link.js, e.g. a LaTeX project from before, which belongs to no service) still opens the list of all projects here.
+// The projects are listed per service (Cloud, Workspaces, Sprachmodelle ▸ Projekte).
 
 // DOCS_URL is the public documentation of the DHBW Cloud; DOCS_PAGES its page per section of the menu.
 export const DOCS_URL = 'https://dhbw.cloud';
@@ -35,12 +34,6 @@ const LOOKS = {
 const TOOLS = { workspaces: '/workspaces/servers', llm: '/llm/overview' };
 
 export function Home() {
-    const search = useSearch();
-    if (new URLSearchParams(search).has('project')) return <StartProjects />;
-    return <Overview />;
-}
-
-function Overview() {
     const { t } = useTranslation();
     const { sections } = useNav();
     const services = sections.filter(s => LOOKS[s.id]);
