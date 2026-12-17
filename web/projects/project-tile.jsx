@@ -201,7 +201,7 @@ export function TileBar({ bar }) {
     );
 }
 
-// KindLine is the small line above a name saying what the project is. It is left out for a project of only the service whose page it is on (the page says it already); the start page and projects of several services keep it. The side panel's title always has it (kindLabel).
+// KindLine is the small line above a name saying what the project is. It is left out for a project of only the service whose page it is on (the page says it already); projects of several services keep it. The side panel's title always has it (kindLabel).
 function KindLine({ model }) {
     const { t } = useTranslation();
     if (model.kindOnPage) return null;

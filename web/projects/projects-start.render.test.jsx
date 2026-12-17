@@ -5,7 +5,7 @@ import { Route, Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { renderView } from '/test/render-harness.jsx';
 
-// Which page /cloud and /projects choose right after a page load: nothing waits for the cloud status, and /projects with no query (or an address below it without one) goes to the start page, where all projects are.
+// Which page /cloud and /projects choose right after a page load: nothing waits for the cloud status, and /projects with no query (or an address below it without one) goes to the start page.
 
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => {
     const actual = await importOriginal();
@@ -22,7 +22,6 @@ vi.mock('/projects/token-labels.jsx', () => ({
 vi.mock('/projects/component-assistant.jsx', () => ({ AssistantPanel: () => null }));
 // The pages themselves are not the question here, only which one is chosen.
 vi.mock('/projects/view-my-projects.jsx', () => ({ MyProjectsView: ({ area }) => <div data-testid="projects">{area}</div> }));
-vi.mock('/projects/view-offers.jsx', () => ({ OffersView: () => <div data-testid="offers" /> }));
 vi.mock('/projects/view-start.jsx', () => ({ StartView: () => <div data-testid="start" /> }));
 
 const { ProjectsStart, CloudSection } = await import('/projects/projects.jsx');

@@ -83,16 +83,11 @@ describe('the project pages of the services', () => {
         expect(screen.getByRole('heading', { name: i18n.t('projects.v2.heading_service') })).toBeDefined();
     });
 
-    it('the kind line is gone for a pure LLM project on the LLM page, kept for a project of several services and on the start page', async () => {
+    it('the kind line is gone for a pure LLM project on the LLM page, kept for a project of several services', async () => {
         await setup({ offer: false });
-        const { unmount } = renderView(<MyProjectsView area="llm" />, { config: CONFIG });
+        renderView(<MyProjectsView area="llm" />, { config: CONFIG });
         await screen.findByText('Nur Sprachmodelle');
         // Only the mixed project carries it (as "Sprachmodell · Workspace").
         await waitFor(() => expect(screen.getAllByText(new RegExp(kindLine()))).toHaveLength(1));
-        unmount();
-        renderView(<MyProjectsView area="all" />, { config: CONFIG });
-        await screen.findByText('Nur Sprachmodelle');
-        expect(screen.getAllByText(new RegExp(kindLine()))).toHaveLength(2);
-        expect(screen.getByRole('heading', { name: i18n.t('projects.v2.heading_all') })).toBeDefined();
     });
 });

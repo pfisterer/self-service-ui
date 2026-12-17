@@ -27,9 +27,9 @@ import { useAiAreasVisible } from '/ai-areas.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
-import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, catalogKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
+import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
-// MyProjectsView lists the projects of one area (cloud, workspaces, llm, or all of them on the start page) the signed-in user owns or shares, as tiles or a list with a side panel per project, and lets them request new ones, propose changes and release finished projects; what the budgets offer is on the start page (Meine Ressourcen) and in the tab Ressourcen of each service. Each section of the menu shows its own (see nav-sections.js). A project of several areas appears in each, its tile showing only that area's resources; the dialogs and the side panel keep the whole project.
+// MyProjectsView lists the projects of one area (cloud, workspaces, llm) the signed-in user owns or shares, as tiles or a list with a side panel per project, and lets them request new ones, propose changes and release finished projects; what the budgets offer is in the tab Ressourcen of each service. Each section of the menu shows its own (see nav-sections.js). A project of several areas appears in each, its tile showing only that area's resources; the dialogs and the side panel keep the whole project.
 export function MyProjectsView({ area = 'cloud' }) {
     const { t } = useTranslation();
     // The order the viewer picked last; anything the browser kept that is no
@@ -63,7 +63,7 @@ export function MyProjectsView({ area = 'cloud' }) {
     const workspaceProjects = useQuery({
         queryKey: gpuKeys.projects(false),
         queryFn: () => gpuApi.listProjects(false),
-        enabled: llmEnabled && (area === 'workspaces' || area === 'all'),
+        enabled: llmEnabled && area === 'workspaces',
         refetchInterval: (q) => ((q.state.data ?? []).some(p => p.image_build?.status === 'building') ? 10 * 1000 : false),
     });
     // The viewer's own running workspaces, to say on a project's tile how many run (the AI service answers 403 to anyone who is no member, so only members ask); followed every 30 s.
@@ -71,7 +71,7 @@ export function MyProjectsView({ area = 'cloud' }) {
     const servers = useQuery({
         queryKey: gpuKeys.servers(),
         queryFn: () => gpuApi.listServers(),
-        enabled: llmEnabled && (area === 'workspaces' || area === 'all') && workspacesArea === 'member',
+        enabled: llmEnabled && area === 'workspaces' && workspacesArea === 'member',
         refetchInterval: 30 * 1000,
     });
     const envBuildOf = (node) => {
@@ -125,9 +125,8 @@ export function MyProjectsView({ area = 'cloud' }) {
     const projects = projectsQuery.data ?? { items: [], total: 0 };
     // The projects of this area. One that holds nothing yet belongs to every
     // area, so it never goes missing.
-    // 'all' (the start page): every project, every kind the catalogue has.
-    const kinds = area === 'all' ? catalogKinds(resources) : [area];
-    const ofKind = (n) => area === 'all' || projectKinds(n, resources).length === 0 || projectKinds(n, resources).includes(area);
+    const kinds = [area];
+    const ofKind = (n) => projectKinds(n, resources).length === 0 || projectKinds(n, resources).includes(area);
     const shown = projects.items.filter(ofKind);
     const areaResources = resourcesOfKinds(resources, kinds);
     const myBudgets = myBudgetsQuery.data?.items ?? [];
@@ -185,7 +184,7 @@ export function MyProjectsView({ area = 'cloud' }) {
             <Stack gap="xs">
                 {/* One row: the heading, the order, and the way to a new one at its end. */}
                 <Group justify="space-between" align="center" gap="sm">
-                    <Title order={3}>{t(area === 'all' ? 'projects.v2.heading_all' : 'projects.v2.heading_service')}</Title>
+                    <Title order={3}>{t('projects.v2.heading_service')}</Title>
                     <Group gap="sm" align="center" ml="auto">
                         <SegmentedControl size="xs" value={view} onChange={setView} aria-label={t('projects.v2.viewLabel')}
                             data={[{ value: 'cards', label: t('projects.v2.viewCards') }, { value: 'list', label: t('projects.v2.viewList') }]} />
@@ -202,12 +201,12 @@ export function MyProjectsView({ area = 'cloud' }) {
                             />
                         )}
                         {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Never on the LLM page: its way to a first project is the personal LLM project (the notice below without projects, the entry "Nur für mich" of the button with projects), and a quick start next to it only confused (and flickered while the query loaded). */}
-                        {area !== 'all' && area !== 'llm' && newKinds.length > 0 && (
+                        {area !== 'llm' && newKinds.length > 0 && (
                             <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         {newKinds.length > 0 && (
-                            <NewProjectButton variant={noticeOffers ? 'default' : 'filled'} choices={llmChoices} kinds={newKinds} available={availableKinds} label={area === 'all' ? t('projects.v2.newProject') : t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
+                            <NewProjectButton variant={noticeOffers ? 'default' : 'filled'} choices={llmChoices} kinds={newKinds} available={availableKinds} label={t(`projects.kind.${area}Project`)} onPick={(k) => setNewProject({ kind: k })} />
                         )}
                     </Group>
                 </Group>

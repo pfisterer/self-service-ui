@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { useLocalStorage } from '@mantine/hooks';
 import { useQueries } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Badge, Box, Button, Card, Group, SimpleGrid, Stack, Table, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
+import { Badge, Box, Button, Card, Group, Stack, Table, Text, ThemeIcon, Title, UnstyledButton } from '@mantine/core';
 import { ChevronDown, ChevronRight, FileText, FolderKanban, Sparkles, SquareTerminal, Zap } from 'lucide-react';
 import { llmEnabled } from '/features.js';
-import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
@@ -16,34 +15,9 @@ import { formatTerm, TokenBadgeList } from './component-common.jsx';
 import { LAB_KINDS, UNLIMITED_QUOTA, beyondAutoApproveRefused, budgetKinds, catalogKinds, getAuthUserEmail, hasAutoApprove, isAvailability, isConsumption, isPoolAutoApprove, isRate, kindOfResource, mostSpecificFirst, ownerEmail, resourceAmount, resourceAmountOnly, resourceName, resourceSummaryText, resourceUnitName, resourcesOfKinds, windowName } from './util-project.jsx';
 import { offerOf, offerTotals, offeredAvailabilities, termOf } from './util-offers.js';
 import { LlmAutoProjectAction } from './component-llm-auto-project.jsx';
-import { OverleafOpenButton, latexAiInCatalogue, overleafAccess } from '/latex-area.jsx';
+import { OverleafOpenButton, latexAiInCatalogue } from '/latex-area.jsx';
 
-// OffersView ("Meine Ressourcen" on the start page): "Meine Ressourcen" — one card per area the portal has for the viewer (Cloud, Workspaces, Sprachmodelle, LaTeX), all built alike: icon, name and status ("Sofort nutzbar", "Nur mit Antrag", "Über eigene Budgets", "Kein Zugang"), one line of what the budgets one may request from give at once (or how to get access), one action, and folded under "Details" the sums ("Sofort, ohne Antrag" and, where requests beyond the auto-approve are taken, "Insgesamt, mit Antrag"), the notes and each budget on its own. LaTeX needs no project (access to Overleaf comes from the budgets): its card shows the access instead of the sums. The budgets are those the viewer may request from (eligible-for-me: those naming them in eligible_requesters), also where they manage them as well (a root admin manages every budget); without any, an area where the viewer manages budgets reads "Über eigene Budgets"; the areas are those of the catalogue (GET /v1/config), Workspaces and Sprachmodelle only where the UI has the AI service (llmEnabled), as in the navigation.
-export function OffersView() {
-    const { t } = useTranslation();
-    const [newProject, setNewProject] = useState(null);
-    const data = useOffersData();
-    if (data.pending) return <Loading />;
-    if (data.error) return <LoadError query={data.error} />;
-    const { resources, eligible, kinds, cloudStatus } = data;
-
-    return (
-        <Stack gap="lg">
-            <div>
-                <Title order={3}>{t('projects.v2.offers.title')}</Title>
-                <Text size="sm" c="dimmed">{t('projects.v2.offers.intro')}</Text>
-            </div>
-            <SimpleGrid cols={{ base: 1, lg: 2 }} spacing="lg" style={{ alignItems: 'start' }}>
-                {kinds.map(k => (k === 'latex'
-                    ? <LatexOfferCard key={k} access={overleafAccess(eligible, resources, cloudStatus.isRoot)} resources={resources} />
-                    : <AreaOfferCard key={k} kind={k} {...offerProps(data, k)} onNew={(budget) => setNewProject({ budget, kind: k })} />))}
-            </SimpleGrid>
-            <NewProjectDialog data={data} newProject={newProject} onClose={() => setNewProject(null)} />
-        </Stack>
-    );
-}
-
-// useOffersData loads what the offer cards need (the viewer's projects, the budgets they manage, the budgets they may request from) and the catalogue's kinds; shared by the start page (OffersView, all areas) and the tab "Ressourcen" of a service (AreaOffersView). Until it is ready it says "pending", or the failing query as "error".
+// useOffersData loads what the offer cards need (the viewer's projects, the budgets they manage, the budgets they may request from) and the catalogue's kinds; for the tab "Ressourcen" of a service (AreaOffersView). Until it is ready it says "pending", or the failing query as "error".
 export function useOffersData() {
     const api = useNodesApi();
     const config = useProjectConfig();
@@ -103,7 +77,7 @@ export function NewProjectDialog({ data, newProject, onClose }) {
     );
 }
 
-// AREA is the icon and colour of each area's card, as on the start page.
+// AREA is the icon and colour of each area's card.
 const AREA = {
     cloud: { icon: FolderKanban, color: 'blue' },
     workspaces: { icon: SquareTerminal, color: 'orange' },

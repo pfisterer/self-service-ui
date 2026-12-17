@@ -143,7 +143,7 @@ export function ProjectsStart() {
         <ProjectsShell page={matchKind ? kindParams.kind : 'start'}>
             <Switch>
                 <Route path="/start" component={StartView} />
-                {/* /projects with a link's query (?project=…) finds the object; without one it is the start page, where all projects are. */}
+                {/* /projects with a link's query (?project=…) finds the object; without one it goes to the start page. */}
                 <Route path="/">{search ? <ProjectLink /> : <Redirect to="~/" replace />}</Route>
                 {/* Any other address below /projects (an old /projects/cloud, say) says so, like the other sections, instead of guessing where it should go. */}
                 <Route>
