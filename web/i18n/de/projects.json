@@ -1526,6 +1526,8 @@
         "open": "Overleaf LaTeX-Service öffnen"
     },
     "quickStart": {
+        "deleting": "Ein eigenes Projekt wird gerade gelöscht. Was es hatte, wird erst frei, wenn es ganz entfernt ist, meist nach etwa einer Minute; bis dahin gibt der Schnellstart womöglich weniger oder nichts.",
+        "nothingWhileDeleting": "Gerade gibt kein Budget etwas sofort: Das gelöschte Projekt belegt seinen Anteil noch, bis es ganz entfernt ist (meist etwa eine Minute). Danach geht es wieder.",
         "button": "Schnellstart",
         "title": "Schnellstart: {{area}}",
         "intro": "Legt ein Projekt mit allem an, was die Budgets sofort und ohne Antrag geben:",

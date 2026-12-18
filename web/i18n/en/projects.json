@@ -1526,6 +1526,8 @@
         "open": "Open Overleaf LaTeX-Service"
     },
     "quickStart": {
+        "deleting": "One of your projects is being deleted. What it had is freed only once it is gone completely, usually after about a minute; until then the quick start may give less or nothing.",
+        "nothingWhileDeleting": "No budget gives anything at once right now: your deleted project still holds its share until it is gone completely (usually about a minute). Try again afterwards.",
         "button": "Quick start",
         "title": "Quick start: {{area}}",
         "intro": "Creates a project with everything your budgets give you right away, without a request:",

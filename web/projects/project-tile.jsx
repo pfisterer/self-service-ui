@@ -359,9 +359,11 @@ export function ProjectsBoard({ nodes, ctxOf, view, onAction, onOpen, marked }) 
 
 // ProjectPanel is the side panel of a project: its head (kind, end, name, purpose, the tile's buttons) and five tabs — overview, allocations, members, usage, history — built from the contents of the project's dialogs.
 // node: the project shown, null while the panel is closed; ctx as for a tile.
+// The panel and its overlay sit below the header (AppShell's offset, a z-index under its 100): with the overlay over the whole page a click into the menu only closed the panel and did not navigate (found 18.12.2026, ?project= opens the panel and "Objektspeicher" stayed on the page).
+const BELOW_HEADER = { top: 'var(--app-shell-header-offset, 0rem)' };
 export function ProjectPanel({ node, ctx, tab, onTab, onClose, onAction, onOpen }) {
     return (
-        <Drawer opened={!!node} onClose={onClose} position="right" size={640} padding="lg" title={node ? <PanelTitle node={node} ctx={ctx} /> : null}>
+        <Drawer opened={!!node} onClose={onClose} position="right" size={640} padding="lg" zIndex={90} styles={{ overlay: BELOW_HEADER, inner: BELOW_HEADER }} title={node ? <PanelTitle node={node} ctx={ctx} /> : null}>
             {node && <PanelBody node={node} ctx={ctx} tab={tab} onTab={onTab} onAction={onAction} onOpen={onOpen} />}
         </Drawer>
     );

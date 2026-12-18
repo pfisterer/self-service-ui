@@ -12,7 +12,9 @@ import { quickStartAllocations, quickStartWant } from './util-offers.js';
 import { AREA_PROJECTS } from './start-link.js';
 
 // QuickStartButton ("Schnellstart") creates, after one confirmation, a project of the area with everything the budgets grant the viewer at once (quickStartWant), split over them by the server (planSplit) and created from what is granted at once only, so it starts right away and nothing waits for a manager. The same for every area; the project then opens in the area's list. Hidden where no budget grants anything at once.
-export function QuickStartButton({ area, budgets, scope, myProjects }) {
+//
+// deleting: one of the viewer's projects of the area is being deleted. The server counts what it holds against the person's share until it is gone (accounting chargeReleased, about one pass of the reconciler after "Sofort endgültig löschen"), while the headroom here no longer does: the dialog says so beforehand, and a refusal meanwhile is explained by it.
+export function QuickStartButton({ area, budgets, scope, myProjects, deleting = false }) {
     const { t } = useTranslation();
     const api = useNodesApi();
     const queryClient = useQueryClient();
@@ -37,7 +39,7 @@ export function QuickStartButton({ area, budgets, scope, myProjects }) {
         try {
             const plan = await api.planSplit({ limit: want, budgetIds: budgets.map(b => b.id) });
             const allocations = quickStartAllocations(plan);
-            if (allocations.length === 0) throw new Error(t('projects.quickStart.nothing'));
+            if (allocations.length === 0) throw new Error(t(deleting ? 'projects.quickStart.nothingWhileDeleting' : 'projects.quickStart.nothing'));
             const project = await api.createNode({
                 kind: 'project',
                 name: name.trim() || defaultName,
@@ -82,6 +84,7 @@ export function QuickStartButton({ area, budgets, scope, myProjects }) {
                         />
                     )}
                     <Text size="xs" c="dimmed">{t('projects.quickStart.hint')}</Text>
+                    {deleting && !error && <Alert color="blue" variant="light">{t('projects.quickStart.deleting')}</Alert>}
                     {error && <Alert color="red" variant="light">{error}</Alert>}
                     <Group justify="flex-end">
                         <Button variant="default" onClick={() => setOpened(false)}>{t('projects.quickStart.cancel')}</Button>

@@ -210,7 +210,7 @@ export function MyProjectsView({ area = 'cloud' }) {
                         )}
                         {/* The quick start of one area, as under "Meine Ressourcen": everything the budgets in reach give at once, in one project. Never on the LLM page: its way to a first project is the personal LLM project (the notice below without projects, the entry "Nur für mich" of the button with projects), and a quick start next to it only confused (and flickered while the query loaded). */}
                         {area !== 'llm' && newKinds.length > 0 && (
-                            <QuickStartButton area={area} budgets={offers} myProjects={ownProjects}
+                            <QuickStartButton area={area} budgets={offers} myProjects={ownProjects} deleting={ownProjects.some(n => ofKind(n) && deletionRequested(n))}
                                 scope={areaResources.filter(r => kindOfResource(r) === area && !isAvailability(r))} />
                         )}
                         {newKinds.length > 0 && (
