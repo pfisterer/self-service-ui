@@ -172,7 +172,7 @@ function ProjectStorage({ project, onBusy }) {
                 )}
             </Paper>
 
-            <Modal opened={!!fresh} onClose={() => setFresh(null)} title={t('projects.storage.newTitle')} size={900} centered>
+            <Modal opened={!!fresh} onClose={() => setFresh(null)} title={t('projects.storage.newTitle')} size={1200} centered>
                 {fresh && <FreshKey fresh={fresh} endpoint={endpoint} region={region} profile={awsProfileName(project)} onClose={() => setFresh(null)} />}
             </Modal>
         </Stack>
@@ -245,17 +245,17 @@ function FreshKey({ fresh, endpoint, region, profile, onClose }) {
                     <Tabs.Tab value="rclone">{t('projects.storage.rclone')}</Tabs.Tab>
                 </Tabs.List>
                 <Tabs.Panel value="aws" pt="xs">
-                    <CodeBlock language="bash" code={awsCliSnippet(s3)} />
+                    <CodeBlock language="bash" code={awsCliSnippet(s3)} nowrap />
                     <Text size="xs" c="dimmed" mt={4}>{t('projects.storage.awsCliHint', { profile })}</Text>
                 </Tabs.Panel>
                 <Tabs.Panel value="aws-session" pt="xs">
                     <SegmentedControl size="xs" mb="xs" value={shell} onChange={setShell} aria-label={t('projects.storage.shell')}
                         data={[{ value: 'sh', label: 'bash / zsh' }, { value: 'powershell', label: 'PowerShell' }]} />
-                    <CodeBlock language={shell === 'powershell' ? 'powershell' : 'bash'} code={awsCliSessionSnippet(s3, shell)} />
+                    <CodeBlock language={shell === 'powershell' ? 'powershell' : 'bash'} code={awsCliSessionSnippet(s3, shell)} nowrap />
                     <Text size="xs" c="dimmed" mt={4}>{t('projects.storage.awsCliSessionHint')}</Text>
                 </Tabs.Panel>
-                <Tabs.Panel value="boto3" pt="xs"><CodeBlock language="plaintext" code={boto3Snippet(s3)} /></Tabs.Panel>
-                <Tabs.Panel value="rclone" pt="xs"><CodeBlock language="ini" code={rcloneSnippet(s3)} /></Tabs.Panel>
+                <Tabs.Panel value="boto3" pt="xs"><CodeBlock language="plaintext" code={boto3Snippet(s3)} nowrap /></Tabs.Panel>
+                <Tabs.Panel value="rclone" pt="xs"><CodeBlock language="ini" code={rcloneSnippet(s3)} nowrap /></Tabs.Panel>
             </Tabs>
             <Group mt="lg" justify="flex-end">
                 <Button variant="default" onClick={onClose}>{t('projects.storage.close')}</Button>

@@ -16,7 +16,8 @@ hljs.registerLanguage('ini', ini);
 hljs.registerLanguage('json', json);
 hljs.registerLanguage('plaintext', plaintext);
 
-export function CodeBlock({ code, language }) {
+// nowrap: long lines stay whole and the block scrolls sideways, for commands that have to be read as one line (the S3 snippets); otherwise lines wrap anywhere, as before.
+export function CodeBlock({ code, language, nowrap = false }) {
     const { t } = useTranslation();
     const [copied, setCopied] = useState(false);
     const [isHovered, setIsHovered] = useState(false);
@@ -77,16 +78,17 @@ export function CodeBlock({ code, language }) {
             <pre style={{
                 margin: 0,
                 padding: 0,
-                whiteSpace: 'pre-wrap',
-                wordWrap: 'break-word',
-                overflowWrap: 'break-word',
+                whiteSpace: nowrap ? 'pre' : 'pre-wrap',
+                wordWrap: nowrap ? 'normal' : 'break-word',
+                overflowWrap: nowrap ? 'normal' : 'break-word',
+                overflowX: nowrap ? 'auto' : undefined,
                 fontSize: '0.85em',
                 lineHeight: 1.4,
                 width: '100%',
                 maxWidth: '100%',
                 paddingRight: '80px',
             }}>
-                <code className="hljs" style={{ wordBreak: 'break-all' }} dangerouslySetInnerHTML={{ __html: highlighted }} />
+                <code className="hljs" style={{ wordBreak: nowrap ? 'normal' : 'break-all' }} dangerouslySetInnerHTML={{ __html: highlighted }} />
             </pre>
 
             <Button
