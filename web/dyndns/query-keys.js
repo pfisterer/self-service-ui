@@ -15,4 +15,5 @@ export const dyndnsKeys = {
     delegations: () => ['dyndns', 'delegations'],
     orphanedZones: () => ['dyndns', 'orphaned-zones'],
     zoneEvents: () => ['dyndns', 'zone-events'],
+    platformServices: () => ['dyndns', 'platform-services'],
 };

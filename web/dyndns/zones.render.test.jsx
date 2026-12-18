@@ -31,7 +31,7 @@ const ZONES = [
     sub('staging', 'gpu.services.dhbw.cloud', { owners: THREE }),
     sub('staging', 'llm.services.dhbw.cloud', { owners: THREE }),
 ];
-const detail = (name) => ({ owners: (globalThis.__zones ?? ZONES).find(z => z.name === name)?.owners ?? [ME], creator: ME, zoneData: { zone: name, zone_keys: [] } });
+const detail = (name) => ({ owners: (globalThis.__zones ?? ZONES).find(z => z.name === name)?.owners ?? [ME], creator: ME, zoneData: { zone: name, zone_keys: [] }, ...(globalThis.__detailExtra ?? {}) });
 
 let calls;
 beforeEach(() => {
@@ -45,11 +45,13 @@ beforeEach(() => {
         listZoneEvents: async () => [],
         listDnsRecords: async () => [],
         createZone: async () => ({}),
+        listPlatformServices: async () => [{ id: 'kaas', label_de: 'Kubernetes-Dienst', label_en: 'Kubernetes service' }],
     };
 });
 afterEach(() => {
     cleanup();
     delete globalThis.__zones;
+    delete globalThis.__detailExtra;
     vi.unstubAllGlobals();
 });
 
@@ -262,5 +264,43 @@ describe('the zones page', () => {
         fireEvent.click(within(groups).getByRole('button', { name: i18n.t('dyndns.actions.remove') }));
         fireEvent.click(await screen.findByRole('button', { name: i18n.t('dyndns.share.removeGroupConfirm') }));
         await waitFor(() => expect(removed).toEqual([[LAB, 'group:lab']]));
+    });
+});
+
+// Sharing with a platform service: a switch per service where the rule allows it; switching on shares at once, switching off asks first; the header names the service only while the zone is shared with it.
+describe('platform services', () => {
+    const label = () => i18n.t('dyndns.zoneDetail.platformSwitch', { service: i18n.resolvedLanguage?.startsWith('de') ? 'Kubernetes-Dienst' : 'Kubernetes service' });
+
+    it('switching on shares the zone with the service', async () => {
+        const added = [];
+        globalThis.__zonesApi.addPlatformShare = async (zone, service) => { added.push([zone, service]); return {}; };
+        globalThis.__detailExtra = { platform_sharing_allowed: true, platform_services: [] };
+        renderAt(`/zone/${BASE}`);
+        await heading();
+        const sw = await screen.findByRole('switch', { name: new RegExp(label()) });
+        expect(screen.queryByText(i18n.t('dyndns.zoneDetail.platformSharedWith', { services: i18n.resolvedLanguage?.startsWith('de') ? 'Kubernetes-Dienst' : 'Kubernetes service' }))).toBeNull();
+        fireEvent.click(sw);
+        await waitFor(() => expect(added).toEqual([[BASE, 'kaas']]));
+    });
+
+    it('a shared zone names the service and asks before switching off', async () => {
+        const removed = [];
+        globalThis.__zonesApi.removePlatformShare = async (zone, service) => { removed.push([zone, service]); return {}; };
+        globalThis.__detailExtra = { platform_sharing_allowed: true, platform_services: ['kaas'] };
+        renderAt(`/zone/${BASE}`);
+        await heading();
+        const sw = await screen.findByRole('switch', { name: new RegExp(label()) });
+        expect(sw.checked).toBe(true);
+        expect(screen.getByText(i18n.t('dyndns.zoneDetail.platformSharedWith', { services: i18n.resolvedLanguage?.startsWith('de') ? 'Kubernetes-Dienst' : 'Kubernetes service' }))).toBeTruthy();
+        fireEvent.click(sw);
+        fireEvent.click(await screen.findByRole('button', { name: i18n.t('dyndns.zoneDetail.platformOffConfirm') }));
+        await waitFor(() => expect(removed).toEqual([[BASE, 'kaas']]));
+    });
+
+    it('no switch where the rule does not allow it and nothing is shared', async () => {
+        globalThis.__detailExtra = { platform_sharing_allowed: false, platform_services: [] };
+        renderAt(`/zone/${BASE}`);
+        await heading();
+        await waitFor(() => expect(screen.queryByRole('switch')).toBeNull());
     });
 });

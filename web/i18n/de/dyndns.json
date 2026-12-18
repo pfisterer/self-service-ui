@@ -32,7 +32,8 @@
         "noMatch": "Keine Zone passt zum Filter.",
         "inactive": "nicht aktiv",
         "headingTitle": "Zonen unter {{domain}}",
-        "group": "Gruppe {{group}}"
+        "group": "Gruppe {{group}}",
+        "service": "Dienst {{service}}"
     },
     "subzone": {
         "title": "Subzone anlegen",
@@ -80,7 +81,14 @@
         "rotateOwnTooltip": "Erzeugt nur den eigenen TSIG-Schlüssel neu, die Schlüssel der anderen Eigentümer bleiben gültig. Alle Schlüssel erneuern kann nur, wer die Zone angelegt hat.",
         "rotateOwnMessage": "Das erzeugt den eigenen TSIG-Schlüssel dieser Zone neu; die Schlüssel der anderen Eigentümer bleiben unverändert. Alles, was den bisherigen Schlüssel benutzt (external-dns-Secrets, Skripte, nsupdate), braucht danach den neuen.",
         "sharedWithGroups": "Geteilt mit den Gruppen: {{groups}}",
-        "viaGroup": "Zugriff über die Gruppe {{group}}: Die Zone lässt sich verwalten, weiter teilen und löschen, solange die Mitgliedschaft in der Gruppe besteht."
+        "viaGroup": "Zugriff über die Gruppe {{group}}: Die Zone lässt sich verwalten, weiter teilen und löschen, solange die Mitgliedschaft in der Gruppe besteht.",
+        "platformTitle": "Plattformdienste",
+        "platformSwitch": "Mit {{service}} teilen",
+        "platformHint": "{{service}} bekommt einen eigenen Schlüssel für diese Zone und trägt damit selbst Namen ein, z. B. für die eigenen Kubernetes-Cluster. Der Dienst wird kein Eigentümer und sieht nur diese Zone, nicht die Subzonen. Ausschalten löscht seinen Schlüssel sofort. Tipp: Für Cluster eignet sich eine eigene Subzone, etwa k8s.<zone>.",
+        "platformSharedWith": "Geteilt mit dem Dienst: {{services}}",
+        "platformOffTitle": "Freigabe für {{service}} beenden?",
+        "platformOffConfirm": "Freigabe beenden",
+        "platformOffMessage": "Der Schlüssel von {{service}} für diese Zone wird gelöscht. Was der Dienst in der Zone eingetragen hat, bleibt stehen, wird aber nicht mehr aktualisiert."
     },
     "joinZone": {
         "intro": "Das ist eine geteilte Zone. Nach dem Beitritt lassen sich ihre DNS-Einträge mitverwalten, mit einem eigenen TSIG-Schlüssel.",

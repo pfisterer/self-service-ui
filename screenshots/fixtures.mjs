@@ -167,6 +167,8 @@ const DEFAULTS = {
         { name: 'wi24a.lehre.dhbw.cloud', zone_soa: 'lehre.dhbw.cloud', exists: false, can_join: false },
     ] },
     'dyndns GET /v1/zone-events/': [],
+    // No platform service yet: the zone pictures stay as they are until the Kubernetes service is live.
+    'dyndns GET /v1/platform/services': { services: [] },
 };
 
 // The groups the role provider maintains, for the groups shot: a local source (maintained here) and two imported ones (read-only), nested a level or two. Other shots answer /v1/manage/me with nothing to maintain, so the section stays out of their menu.

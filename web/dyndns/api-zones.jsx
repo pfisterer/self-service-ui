@@ -5,7 +5,7 @@ import { useClient } from '/providers/client.jsx';
 // only wrong at runtime, while a missing named export fails the build — which
 // is the whole point of depending on the client by version (see d6).
 import {
-    addZoneGroupShare, addZoneOwner, createDelegation, createDnsRecord, createPolicyRule,
+    addZoneGroupShare, addZoneOwner, addZonePlatformShare, listPlatformServices, removeZonePlatformShare, createDelegation, createDnsRecord, createPolicyRule,
     createToken, createZone, deleteDelegation, deleteDnsRecord,
     deleteOrphanedZone, deletePolicyRule, deleteToken, deleteZone, getMe, getZone,
     joinZone, listDelegations, listDnsRecords, listOrphanedZones,
@@ -84,6 +84,12 @@ export function useZonesApi() {
                 unwrap(await addZoneGroupShare({ client, path: { zone }, body: { group }, headers: JSON_HEADERS })),
             removeGroupShare: async (zone, group) =>
                 unwrap(await removeZoneGroupShare({ client, path: { zone, group } })),
+            // Sharing with a platform service (e.g. the Kubernetes service): it gets its own key of the zone until an owner switches the share off.
+            listPlatformServices: async () => unwrap(await listPlatformServices({ client }))?.services ?? [],
+            addPlatformShare: async (zone, service) =>
+                unwrap(await addZonePlatformShare({ client, path: { zone, service } })),
+            removePlatformShare: async (zone, service) =>
+                unwrap(await removeZonePlatformShare({ client, path: { zone, service } })),
 
             // ── Zone events ──────────────────────────────────────────────
             // Problems the platform observed with the caller's zones (fed by

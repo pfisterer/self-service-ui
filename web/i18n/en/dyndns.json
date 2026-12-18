@@ -32,7 +32,8 @@
         "noMatch": "No zone matches the filter.",
         "inactive": "not active",
         "headingTitle": "Zones under {{domain}}",
-        "group": "group {{group}}"
+        "group": "group {{group}}",
+        "service": "service {{service}}"
     },
     "subzone": {
         "title": "Create Subzone",
@@ -80,7 +81,14 @@
         "rotateOwnTooltip": "Regenerates only your own TSIG key; the other owners’ keys stay valid. Only whoever created the zone can rotate all keys.",
         "rotateOwnMessage": "This regenerates your own TSIG key for this zone; the other owners’ keys are unaffected. Everything that uses the old key (external-dns secrets, scripts, nsupdate) needs the new one afterwards.",
         "sharedWithGroups": "Shared with the groups: {{groups}}",
-        "viaGroup": "Access through the group {{group}}: the zone can be managed, shared further and deleted for as long as the membership in the group lasts."
+        "viaGroup": "Access through the group {{group}}: the zone can be managed, shared further and deleted for as long as the membership in the group lasts.",
+        "platformTitle": "Platform services",
+        "platformSwitch": "Share with {{service}}",
+        "platformHint": "{{service}} gets its own key for this zone and enters names with it itself, e.g. for your Kubernetes clusters. The service does not become an owner and sees only this zone, not its subzones. Switching it off deletes its key at once. Tip: a subzone of its own suits clusters well, e.g. k8s.<zone>.",
+        "platformSharedWith": "Shared with the service: {{services}}",
+        "platformOffTitle": "Stop sharing with {{service}}?",
+        "platformOffConfirm": "Stop sharing",
+        "platformOffMessage": "The key of {{service}} for this zone is deleted. What the service entered in the zone stays, but is no longer updated."
     },
     "joinZone": {
         "intro": "This is a shared zone. Join it to co-manage its DNS records — you'll get your own TSIG key.",
