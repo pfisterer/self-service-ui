@@ -82,7 +82,6 @@
         "rotateOwnMessage": "This regenerates your own TSIG key for this zone; the other owners’ keys are unaffected. Everything that uses the old key (external-dns secrets, scripts, nsupdate) needs the new one afterwards.",
         "sharedWithGroups": "Shared with the groups: {{groups}}",
         "viaGroup": "Access through the group {{group}}: the zone can be managed, shared further and deleted for as long as the membership in the group lasts.",
-        "platformTitle": "Platform services",
         "platformSwitch": "Share with {{service}}",
         "platformHint": "{{service}} gets its own key for this zone and enters names with it itself, e.g. for your Kubernetes clusters. The service does not become an owner and sees only this zone, not its subzones. Switching it off deletes its key at once. Tip: a subzone of its own suits clusters well, e.g. k8s.<zone>.",
         "platformSharedWith": "Shared with the service: {{services}}",

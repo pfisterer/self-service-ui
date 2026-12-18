@@ -82,7 +82,6 @@
         "rotateOwnMessage": "Das erzeugt den eigenen TSIG-Schlüssel dieser Zone neu; die Schlüssel der anderen Eigentümer bleiben unverändert. Alles, was den bisherigen Schlüssel benutzt (external-dns-Secrets, Skripte, nsupdate), braucht danach den neuen.",
         "sharedWithGroups": "Geteilt mit den Gruppen: {{groups}}",
         "viaGroup": "Zugriff über die Gruppe {{group}}: Die Zone lässt sich verwalten, weiter teilen und löschen, solange die Mitgliedschaft in der Gruppe besteht.",
-        "platformTitle": "Plattformdienste",
         "platformSwitch": "Mit {{service}} teilen",
         "platformHint": "{{service}} bekommt einen eigenen Schlüssel für diese Zone und trägt damit selbst Namen ein, z. B. für die eigenen Kubernetes-Cluster. Der Dienst wird kein Eigentümer und sieht nur diese Zone, nicht die Subzonen. Ausschalten löscht seinen Schlüssel sofort. Tipp: Für Cluster eignet sich eine eigene Subzone, etwa k8s.<zone>.",
         "platformSharedWith": "Geteilt mit dem Dienst: {{services}}",

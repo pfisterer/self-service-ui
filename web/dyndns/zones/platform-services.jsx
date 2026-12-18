@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Stack, Switch, Text } from '@mantine/core';
+import { Box, Group, Stack, Switch, Text, Tooltip } from '@mantine/core';
+import { Info } from 'lucide-react';
 import { useZonesApi } from '/dyndns/api-zones.jsx';
 import { dyndnsKeys } from '/dyndns/query-keys.js';
 import { useApiMutation } from '/helper/query-state.jsx';
@@ -74,19 +75,27 @@ export function PlatformServicesSection({ zoneName, shared = [], allowed = false
 
     const busy = add.isPending || remove.isPending;
     return (
-        <Stack gap={6}>
-            <Text size="sm" fw={500}>{t('dyndns.zoneDetail.platformTitle')}</Text>
-            {visible.map(s => (
-                <Switch
-                    key={s.id}
-                    size="sm"
-                    checked={shared.includes(s.id)}
-                    disabled={busy || (!allowed && !shared.includes(s.id))}
-                    onChange={(e) => toggle(s.id, e.currentTarget.checked)}
-                    label={t('dyndns.zoneDetail.platformSwitch', { service: label(s.id) })}
-                    description={t('dyndns.zoneDetail.platformHint', { service: label(s.id) })}
-                />
-            ))}
+        // Deliberately quiet: one small, dimmed line per service under the buttons, the explanation in the tooltip of the info sign; most people never need it, and it must not compete with the actions of the zone.
+        <Stack gap={4}>
+            {visible.map(s => {
+                const hint = t('dyndns.zoneDetail.platformHint', { service: label(s.id) });
+                return (
+                    <Group key={s.id} gap={6} wrap="nowrap">
+                        <Switch
+                            size="xs"
+                            checked={shared.includes(s.id)}
+                            disabled={busy || (!allowed && !shared.includes(s.id))}
+                            onChange={(e) => toggle(s.id, e.currentTarget.checked)}
+                            label={<Text size="xs" c="dimmed">{t('dyndns.zoneDetail.platformSwitch', { service: label(s.id) })}</Text>}
+                        />
+                        <Tooltip multiline w={340} label={hint}>
+                            <Box component="span" role="img" aria-label={hint} c="dimmed" style={{ display: 'flex' }}>
+                                <Info size={12} aria-hidden />
+                            </Box>
+                        </Tooltip>
+                    </Group>
+                );
+            })}
         </Stack>
     );
 }
