@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'wouter';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { Alert, Anchor, Button, Container, Group, Modal, Paper, Select, Stack, Table, Tabs, Text, Title } from '@mantine/core';
+import { Alert, Anchor, Button, Container, Group, Modal, Paper, SegmentedControl, Select, Stack, Table, Tabs, Text, Title } from '@mantine/core';
 import { Plus, Trash2 } from 'lucide-react';
 import { formatDateTime } from '/format-date.js';
 import { CodeBlock } from '/helper/codeblock.jsx';
@@ -17,7 +17,7 @@ import { projectKeys } from '/projects/query-keys.js';
 import { getAuthUserEmail } from '/projects/util-project.jsx';
 import { useStorageApi } from './api-storage.js';
 import { storageProjects } from './eligible.js';
-import { awsCliSnippet, boto3Snippet, rcloneSnippet } from './snippets.js';
+import { awsCliSessionSnippet, awsCliSnippet, awsProfileName, boto3Snippet, rcloneSnippet } from './snippets.js';
 import { useObjectStorageConfig } from './use-object-storage.js';
 
 // The query keys of this page: one prefix per project, so a write refreshes what belongs to it.
@@ -173,7 +173,7 @@ function ProjectStorage({ project, onBusy }) {
             </Paper>
 
             <Modal opened={!!fresh} onClose={() => setFresh(null)} title={t('projects.storage.newTitle')} size={900} centered>
-                {fresh && <FreshKey fresh={fresh} endpoint={endpoint} region={region} onClose={() => setFresh(null)} />}
+                {fresh && <FreshKey fresh={fresh} endpoint={endpoint} region={region} profile={awsProfileName(project)} onClose={() => setFresh(null)} />}
             </Modal>
         </Stack>
     );
@@ -221,10 +221,11 @@ function UsageBlock({ info }) {
     );
 }
 
-// FreshKey is the dialog body after creating: access key, secret once, and the three ready-made snippets with the key filled in.
-function FreshKey({ fresh, endpoint, region, onClose }) {
+// FreshKey is the dialog body after creating: access key, secret once, and the ready-made snippets with the key filled in: the AWS CLI lasting (profile of the project, every system alike) and for this terminal only (bash/zsh or PowerShell, for pool computers), boto3, rclone.
+function FreshKey({ fresh, endpoint, region, profile, onClose }) {
     const { t } = useTranslation();
-    const s3 = { endpoint, region, access: fresh.access, secret: fresh.secret };
+    const s3 = { endpoint, region, profile, access: fresh.access, secret: fresh.secret };
+    const [shell, setShell] = useState('sh');
     return (
         <>
             <Alert color="dhbw" variant="light" title={t('projects.storage.onceTitle')} mb="sm">
@@ -239,10 +240,20 @@ function FreshKey({ fresh, endpoint, region, onClose }) {
             <Tabs defaultValue="aws">
                 <Tabs.List>
                     <Tabs.Tab value="aws">{t('projects.storage.awsCli')}</Tabs.Tab>
+                    <Tabs.Tab value="aws-session">{t('projects.storage.awsCliSession')}</Tabs.Tab>
                     <Tabs.Tab value="boto3">{t('projects.storage.boto3')}</Tabs.Tab>
                     <Tabs.Tab value="rclone">{t('projects.storage.rclone')}</Tabs.Tab>
                 </Tabs.List>
-                <Tabs.Panel value="aws" pt="xs"><CodeBlock language="bash" code={awsCliSnippet(s3)} /></Tabs.Panel>
+                <Tabs.Panel value="aws" pt="xs">
+                    <CodeBlock language="bash" code={awsCliSnippet(s3)} />
+                    <Text size="xs" c="dimmed" mt={4}>{t('projects.storage.awsCliHint', { profile })}</Text>
+                </Tabs.Panel>
+                <Tabs.Panel value="aws-session" pt="xs">
+                    <SegmentedControl size="xs" mb="xs" value={shell} onChange={setShell} aria-label={t('projects.storage.shell')}
+                        data={[{ value: 'sh', label: 'bash / zsh' }, { value: 'powershell', label: 'PowerShell' }]} />
+                    <CodeBlock language={shell === 'powershell' ? 'powershell' : 'bash'} code={awsCliSessionSnippet(s3, shell)} />
+                    <Text size="xs" c="dimmed" mt={4}>{t('projects.storage.awsCliSessionHint')}</Text>
+                </Tabs.Panel>
                 <Tabs.Panel value="boto3" pt="xs"><CodeBlock language="plaintext" code={boto3Snippet(s3)} /></Tabs.Panel>
                 <Tabs.Panel value="rclone" pt="xs"><CodeBlock language="ini" code={rcloneSnippet(s3)} /></Tabs.Panel>
             </Tabs>

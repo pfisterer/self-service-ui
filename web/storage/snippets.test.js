@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { awsCliSnippet, boto3Snippet, rcloneSnippet } from './snippets.js';
+import { awsCliSessionSnippet, awsCliSnippet, awsProfileName, boto3Snippet, rcloneSnippet } from './snippets.js';
 
-const S3 = { endpoint: 'https://s3.dhbw.cloud:6780', region: 'DHBW-MA', access: 'AKIA1', secret: 'SECRET1' };
+const S3 = { endpoint: 'https://s3.dhbw.cloud:6780', region: 'DHBW-MA', access: 'AKIA1', secret: 'SECRET1', profile: 'dhbw-s3' };
 
 describe('storage snippets', () => {
     it('configures the aws cli in its own profile, without export, so it runs in bash and PowerShell alike', () => {
@@ -18,6 +18,29 @@ describe('storage snippets', () => {
             'aws s3 ls --profile dhbw-s3',
         ]) expect(s.split('\n')).toContain(line);
         expect(s).not.toContain('export ');
+    });
+
+    it('names the profile after the project, so two projects do not overwrite each other', () => {
+        expect(awsProfileName({ id: 'p1', name: 'Bildanalyse für Übungen' })).toBe('dhbw-bildanalyse-fuer-uebungen');
+        expect(awsProfileName({ id: 'p1', name: 'MA Café 2026 / Kurs' })).toBe('dhbw-ma-cafe-2026-kurs');
+        expect(awsProfileName({ id: 'P_7', name: '***' })).toBe('dhbw-p_7');
+        expect(awsProfileName({ id: 'p1', name: 'x'.repeat(60) })).toBe(`dhbw-${'x'.repeat(40)}`);
+    });
+
+    it('sets this session only in bash and PowerShell, without a profile and without path style', () => {
+        const sh = awsCliSessionSnippet(S3, 'sh').split('\n');
+        expect(sh).toContain('export AWS_ACCESS_KEY_ID=AKIA1');
+        expect(sh).toContain('export AWS_ENDPOINT_URL=https://s3.dhbw.cloud:6780');
+        expect(sh).toContain('export AWS_DEFAULT_REGION=DHBW-MA');
+        expect(sh).toContain('export AWS_REQUEST_CHECKSUM_CALCULATION=when_required');
+        expect(sh).toContain('aws configure set default.s3.preferred_transfer_client classic');
+        expect(sh[sh.length - 1]).toBe('aws s3 ls');
+        const ps = awsCliSessionSnippet(S3, 'powershell').split('\n');
+        expect(ps).toContain('$env:AWS_SECRET_ACCESS_KEY = "SECRET1"');
+        expect(ps).toContain('$env:AWS_ENDPOINT_URL = "https://s3.dhbw.cloud:6780"');
+        expect(ps.join('\n')).not.toContain('export ');
+        // The key goes into no file in this variant.
+        expect([...sh, ...ps].filter(l => l.startsWith('aws configure') && /AKIA1|SECRET1/.test(l))).toEqual([]);
     });
 
     it('forces path style in boto3 with endpoint and region', () => {
