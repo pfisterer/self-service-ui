@@ -1062,7 +1062,7 @@
         "object-gb": {
             "name": "Objektspeicher",
             "unit": "GB",
-            "hint": "{{min}} – {{max}} GB"
+            "hint": "{{min}} – {{max}}"
         }
     },
     "attributes": {

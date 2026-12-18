@@ -379,7 +379,7 @@ export function resourceShortName(t, r) {
 
 // RANGE_HINTS are the hints that state a resource's range ("1 - 100000 cores", "1 GB - 256 TB"): translated with the catalogue's own min and max, so a deployment's range still shows.
 const gbAmount = (n) => (n >= 1000 && n % 1000 === 0 ? `${n / 1000} TB` : `${n} GB`);
-const RANGE_HINTS = { cores: String, ram: gbAmount, storage: gbAmount };
+const RANGE_HINTS = { cores: String, ram: gbAmount, storage: gbAmount, 'object-gb': gbAmount };
 
 // resourceHint is a resource's explanation: the translation where the UI has one, else the server's message; '' where the server gives none.
 export function resourceHint(t, r) {

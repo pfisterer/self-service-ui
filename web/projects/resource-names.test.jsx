@@ -71,6 +71,10 @@ describe('resourceHint', () => {
         expect(resourceHint(en, cores)).toBe('0 - 100000 cores');
         expect(resourceHint(de, ram)).toBe('1 GB – 256 TB');
         expect(resourceHint(de, storage)).toMatch(/^Speicherplatz für die Homes/);
+        // Object storage states its range with the catalogue's bounds, never the placeholders.
+        const objectGb = { id: 'object-gb', name: 'Object storage', unit: 'GB', min: 0, max: 10000, message: '0 GB - 10 TB', provider: 'openstack' };
+        expect(resourceHint(de, objectGb)).toBe('0 GB – 10 TB');
+        expect(resourceHint(en, objectGb)).toBe('0 GB – 10 TB');
     });
 
     it('keeps the server text for an unknown id and says nothing where the server says nothing', () => {
