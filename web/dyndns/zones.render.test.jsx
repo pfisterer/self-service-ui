@@ -9,6 +9,8 @@ import i18n from '/i18n/index.js';
 // The zones page as tree and detail: the zones under a heading per domain they were given out of (zone_soa: users.dhbw.site, dhbw.site, dhbw.cloud), below it a tree by the zone hierarchy, a root by its name below the heading and a subzone by its name below the zone above, one line each; own and shared together, shared a small sign on the root, zones not created yet dimmed after the others. A click on a zone shows it on the right and puts it in the URL, a zone that allows subzones offers one in its row and in its header, and from six zones on a filter stands above the tree.
 
 vi.mock('/dyndns/api-zones.jsx', () => ({ useZonesApi: () => globalThis.__zonesApi }));
+// The feature gate of platform sharing comes from the projects API's /v1/config; open unless a test closes it.
+vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({ ...(await importOriginal()), useNodesApi: () => globalThis.__nodesApi }));
 
 const ME = 'dennis.pfisterer@dhbw.de';
 const THREE = [ME, 'a@dhbw.de', 'b@dhbw.de'];
@@ -38,6 +40,7 @@ beforeEach(() => {
     calls = [];
     const store = new Map();
     vi.stubGlobal('localStorage', { getItem: k => (store.has(k) ? store.get(k) : null), setItem: (k, v) => store.set(k, String(v)), removeItem: k => store.delete(k), clear: () => store.clear() });
+    globalThis.__nodesApi = { getConfig: async () => ({ features: { 'dns-platform-sharing': globalThis.__gate ?? true } }) };
     globalThis.__zonesApi = {
         getMe: async () => ({ email: ME, super_admin: false }),
         listZones: async () => globalThis.__zones ?? ZONES,
@@ -52,6 +55,7 @@ afterEach(() => {
     cleanup();
     delete globalThis.__zones;
     delete globalThis.__detailExtra;
+    delete globalThis.__gate;
     vi.unstubAllGlobals();
 });
 
@@ -302,5 +306,15 @@ describe('platform services', () => {
         renderAt(`/zone/${BASE}`);
         await heading();
         await waitFor(() => expect(screen.queryByRole('switch')).toBeNull());
+    });
+
+    it('a closed feature gate hides the switches and the service in the header', async () => {
+        globalThis.__gate = false;
+        globalThis.__detailExtra = { platform_sharing_allowed: true, platform_services: ['kaas'] };
+        renderAt(`/zone/${BASE}`);
+        await heading();
+        await new Promise(r => setTimeout(r, 50));
+        expect(screen.queryByRole('switch')).toBeNull();
+        expect(screen.queryByText(/Kubernetes-Dienst|Kubernetes service|\bkaas\b/)).toBeNull();
     });
 });

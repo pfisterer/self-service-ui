@@ -5,24 +5,38 @@ import { useZonesApi } from '/dyndns/api-zones.jsx';
 import { dyndnsKeys } from '/dyndns/query-keys.js';
 import { useApiMutation } from '/helper/query-state.jsx';
 import { useConfirm } from '/providers/confirm.jsx';
+import { useAuth } from '/providers/auth.jsx';
+import { useNodesApi } from '/projects/api-nodes.jsx';
+import { featureOpen, DNS_PLATFORM_SHARING } from '/projects/feature-gates.js';
+import { projectKeys } from '/projects/query-keys.js';
 
-// usePlatformServices: the services of the platform a zone can be shared with (e.g. the Kubernetes service), and their label in the current language. They change only with a deployment, so the list is fetched once per session; a failure leaves it empty, which hides the switches instead of breaking the zone.
+// usePlatformSharingGate: whether the feature gate dns-platform-sharing (os-mgt-api /v1/config, features) is open to the viewer. Asks the config under the key of the project section, like the object storage, so it costs no request of its own. Closed while the answer is outstanding or failed, so a closed gate never flashes the switches; open where the portal has no projects API at all (no gates there).
+function usePlatformSharingGate() {
+    const nodesApi = useNodesApi();
+    const { user } = useAuth();
+    const query = useQuery({ queryKey: projectKeys.config(), queryFn: () => nodesApi.getConfig(), enabled: !!nodesApi && !!user, retry: false });
+    if (!nodesApi) return true;
+    return query.isSuccess && featureOpen(query.data, DNS_PLATFORM_SHARING);
+}
+
+// usePlatformServices: the services of the platform a zone can be shared with (e.g. the Kubernetes service), and their label in the current language. They change only with a deployment, so the list is fetched once per session; a failure leaves it empty, which hides the switches instead of breaking the zone. A closed feature gate (dns-platform-sharing) leaves it empty as well.
 export function usePlatformServices() {
     const api = useZonesApi();
     const { i18n } = useTranslation();
+    const gateOpen = usePlatformSharingGate();
     const query = useQuery({
         queryKey: dyndnsKeys.platformServices(),
         queryFn: () => api.listPlatformServices(),
-        enabled: !!api,
+        enabled: !!api && gateOpen,
         staleTime: Infinity,
     });
-    const services = query.data ?? [];
+    const services = gateOpen ? (query.data ?? []) : [];
     const de = (i18n.resolvedLanguage ?? 'de').startsWith('de');
     const label = (id) => {
         const s = services.find(x => x.id === id);
         return s ? (de ? s.label_de : s.label_en) : id;
     };
-    return { services, label };
+    return { services, label, enabled: gateOpen };
 }
 
 // PlatformServicesSection: one switch per platform service. Shown when the zone's rule allows platform sharing, or when the zone is already shared (so a share can always be ended, even after the rule switched it off). Any owner may switch.

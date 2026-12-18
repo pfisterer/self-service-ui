@@ -54,7 +54,7 @@ export function DynDnsZones() {
     // Problems the platform observed with the caller's zones — best-effort
     // context for the list (small indicator per affected zone).
     const eventsByZone = useZoneEvents();
-    const { label: platformLabel } = usePlatformServices();
+    const { label: platformLabel, enabled: platformEnabled } = usePlatformServices();
 
     const zones = useMemo(() => zonesQuery.data ?? [], [zonesQuery.data]);
     // The tree (dyndns/zone-tree.js): a caption per domain the zones were given out of (users.dhbw.site, dhbw.cloud), below it the zones with their subzones, one line each: the part of the name below the caption or the zone above, the full name as tooltip. A globe on each caption (the domain, like the source icons in groups), the zones themselves without one; no signs but the one for shared, always in the same column at the end, so the right edge stays calm; a zone not in use is only dimmed (and says so in its tooltip and to a screen reader).
@@ -65,7 +65,7 @@ export function DynDnsZones() {
             // Shared: on the root zone, on a subzone only where its owners differ from the zone above.
             const shared = sharedOwners(r, parent(r));
             const groups = (z.groups ?? []).map(g => g.replace(/^group:/i, ''));
-            const services = (z.platform_services ?? []).map(id => t('dyndns.zoneList.service', { service: platformLabel(id) }));
+            const services = (platformEnabled ? z.platform_services ?? [] : []).map(id => t('dyndns.zoneList.service', { service: platformLabel(id) }));
             const sharedText = [...(shared ?? []), ...groups.map(g => t('dyndns.zoneList.group', { group: g })), ...services];
             const owners = shared || groups.length > 0 || services.length > 0 ? t('dyndns.zoneList.sharedWith', { owners: sharedText.join(', ') }) : null;
             return {
@@ -89,7 +89,7 @@ export function DynDnsZones() {
             };
         };
         return sections.map(s => ({ id: s.id, label: s.soa, section: true, caption: true, wrap: true, icon: <Globe size={14} />, title: t('dyndns.zoneList.headingTitle', { domain: s.soa }), children: s.roots.map(toNode) }));
-    }, [zones, eventsByZone, t, platformLabel]);
+    }, [zones, eventsByZone, t, platformLabel, platformEnabled]);
     // Everything starts open (a person has a handful of zones, rarely a deep tree); what is stored per browser are the branches closed by hand. A zone selected by link or reload below a closed branch or caption has them opened by the tree, once per zone selected.
     const expansion = useTreeExpansion({ storageKey: 'self-service.dyndns-zones.collapsed', defaultOpen: true });
     const expandAll = useExpandAll(expansion, nodes);
@@ -331,7 +331,7 @@ function ActiveDomain({ zone: zoneName, onDeleted, onAddSubzone }) {
     const [currentLocation, navigate] = useLocation()
     const confirm = useConfirm();
     const me = useZoneIdentity();
-    const { label: platformLabel } = usePlatformServices();
+    const { label: platformLabel, enabled: platformEnabled } = usePlatformServices();
     const [shareOpen, setShareOpen] = useState(false);
 
     // `id` is what the code compares on and what the URL maps to; `label` is
@@ -449,7 +449,7 @@ function ActiveDomain({ zone: zoneName, onDeleted, onAddSubzone }) {
                             </Text>
                         )}
                         <ZoneGroupsLine groups={zone.groups} viaGroup={authority.viaGroup} />
-                        {zone.platform_services?.length > 0 && (
+                        {platformEnabled && zone.platform_services?.length > 0 && (
                             <Text size="sm" c="dimmed" style={{ wordBreak: 'break-word' }}>
                                 {t('dyndns.zoneDetail.platformSharedWith', { services: zone.platform_services.map(platformLabel).join(', ') })}
                             </Text>
