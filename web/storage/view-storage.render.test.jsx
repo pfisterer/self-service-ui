@@ -49,7 +49,7 @@ describe('StorageView', () => {
         await waitFor(() => expect(api.createKey).toHaveBeenCalledWith('p1'));
         expect(await screen.findAllByText(/SECRETNEW/)).not.toHaveLength(0);
         await waitFor(() => {
-            expect(document.body.textContent).toContain('--endpoint-url https://s3.dhbw.cloud:6780');
+            expect(document.body.textContent).toContain('aws configure set endpoint_url https://s3.dhbw.cloud:6780 --profile dhbw-s3');
             expect(document.body.textContent).toContain("'addressing_style': 'path'");
             expect(document.body.textContent).toContain('force_path_style = true');
             expect(document.body.textContent).toContain('AKNEW');
