@@ -1666,6 +1666,7 @@
         "download": "Download",
         "copy": "Copy",
         "copied": "Copied",
-        "close": "Close"
+        "close": "Close",
+        "copyFailed": "The file could not be copied to the clipboard. It can be downloaded instead."
     }
 }

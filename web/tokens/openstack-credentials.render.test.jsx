@@ -111,4 +111,19 @@ describe('OpenstackCredentials', () => {
         fireEvent.click(await screen.findByRole('button', { name: 'Zugangsdaten löschen' }));
         await waitFor(() => expect(api.remove).toHaveBeenCalledWith('c1'));
     });
+
+    it('keeps the clouds.yaml dialog open on an outside click and reports a failed copy', async () => {
+        Object.defineProperty(navigator, 'clipboard', { value: { writeText: vi.fn(async () => { throw new Error('denied'); }) }, configurable: true });
+        setup();
+        fireEvent.click(await screen.findByRole('checkbox', { name: 'Mein Projekt' }));
+        fireEvent.change(screen.getByRole('textbox', { name: 'Name' }), { target: { value: 'tofu' } });
+        fireEvent.click(screen.getByRole('button', { name: 'Zugangsdaten anlegen' }));
+        await screen.findByText('Die Datei enthält Zugangsdaten. Nicht in Git einchecken oder weitergeben.');
+        fireEvent.mouseDown(document.querySelector('.mantine-Modal-overlay'));
+        fireEvent.click(document.querySelector('.mantine-Modal-overlay'));
+        await new Promise(r => setTimeout(r, 50));
+        expect(document.body.textContent).toContain('GEHEIM123');
+        fireEvent.click(screen.getByRole('button', { name: 'Kopieren' }));
+        expect(await screen.findByText(/nicht in die Zwischenablage kopiert/)).toBeTruthy();
+    });
 });

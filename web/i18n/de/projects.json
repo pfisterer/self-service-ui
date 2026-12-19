@@ -1666,6 +1666,7 @@
         "download": "Herunterladen",
         "copy": "Kopieren",
         "copied": "Kopiert",
-        "close": "Schließen"
+        "close": "Schließen",
+        "copyFailed": "Die Datei konnte nicht in die Zwischenablage kopiert werden. Sie kann stattdessen heruntergeladen werden."
     }
 }

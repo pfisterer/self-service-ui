@@ -7,6 +7,7 @@ import { Copy, Download, Plus, Trash2 } from 'lucide-react';
 import { formatDateTime } from '/format-date.js';
 import { LoadError, Loading, useApiMutation } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
+import { useErrorModal } from '/providers/error-modal.jsx';
 import { useConfirm } from '/providers/confirm.jsx';
 import { useNodesApi } from '/projects/api-nodes.jsx';
 import { useProjectConfig } from '/projects/projects.jsx';
@@ -130,7 +131,7 @@ function Section({ settings }) {
                 )}
             </Stack>
 
-            <Modal opened={!!fresh} onClose={() => setFresh(null)} title={t('projects.osCredentials.newTitle')} size="xl" centered>
+            <Modal opened={!!fresh} onClose={() => setFresh(null)} closeOnClickOutside={false} title={t('projects.osCredentials.newTitle')} size="xl" centered>
                 {fresh && <FreshCloudsYaml yaml={fresh.clouds_yaml} onClose={() => setFresh(null)} />}
             </Modal>
         </Paper>
@@ -152,6 +153,7 @@ function downloadYaml(yaml) {
 // FreshCloudsYaml is the dialog body after creating: the file once, to download or copy, with the warning that it holds credentials.
 function FreshCloudsYaml({ yaml, onClose }) {
     const { t } = useTranslation();
+    const { showError } = useErrorModal();
     const [copied, setCopied] = useState(false);
     useEffect(() => {
         if (!copied) return undefined;
@@ -162,7 +164,9 @@ function FreshCloudsYaml({ yaml, onClose }) {
         try {
             await navigator.clipboard.writeText(yaml);
             setCopied(true);
-        } catch { /* the file can still be downloaded */ }
+        } catch {
+            showError(t('projects.osCredentials.copyFailed'));
+        }
     };
     return (
         <Stack gap="sm">
