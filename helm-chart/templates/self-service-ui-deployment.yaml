@@ -89,6 +89,11 @@ spec:
               value: "{{ .Values.selfServiceUI.cloudResourcesBaseUrl }}"
             - name: CLOUD_RESOURCES_MCP_URL
               value: "{{ .Values.selfServiceUI.cloudResourcesMcpUrl }}"
+            # Public addresses of the APIs for the OpenTofu setup; empty -> derived from the MCP addresses, else the setup is hidden.
+            - name: OS_MGT_PUBLIC_URL
+              value: "{{ .Values.selfServiceUI.osMgtPublicUrl }}"
+            - name: DNS_PUBLIC_URL
+              value: "{{ .Values.selfServiceUI.dnsPublicUrl }}"
             # Empty -> LLM section disabled.
             - name: LLM_BASE_URL
               value: "{{ .Values.selfServiceUI.llmBaseUrl }}"

@@ -1,9 +1,5 @@
 // The two files the OpenTofu setup hands out. Pure text builders, so the dialog stays free of format knowledge.
 
-// The endpoints the provider uses when credentials.json names none.
-export const DEFAULT_OS_MGT_URL = 'https://os-mgt-api.apps.dhbw.cloud';
-export const DEFAULT_DNS_URL = 'https://dyndnsapi.dhbw.cloud';
-
 // The origin of an absolute http(s) URL, or '' for anything else.
 function originOf(value) {
     try {
@@ -14,22 +10,23 @@ function originOf(value) {
     }
 }
 
-// publicApiUrl is the address an API answers on for a client with only its token. The UI's base URLs may be BFF paths (https://ui/api/projects/) that answer a bearer token with a login redirect, so they count only when they are a bare host. The MCP address is always the API's own host, so its origin is preferred. Neither set (older deployment, or no MCP endpoint): the default endpoint.
-export function publicApiUrl({ mcpUrl, baseUrl } = {}, fallback) {
+// publicApiUrl is the address an API answers on for a client with only its token, or '' where nothing says it. In order: the explicit public URL of the deployment; the origin of the MCP address (always the API's own host); the base URL, but only as a bare host, because the UI's base URLs may be BFF paths (https://ui/api/projects/) that answer a bearer token with a login redirect. There is deliberately no default endpoint: a token issued on staging must never be paired with a production address, so an unknown address hides the setup instead.
+export function publicApiUrl({ publicUrl, mcpUrl, baseUrl } = {}) {
+    const explicit = originOf(publicUrl);
+    if (explicit) return explicit;
     const fromMcp = originOf(mcpUrl);
     if (fromMcp) return fromMcp;
     try {
-        const u = new URL(baseUrl);
-        if ((u.pathname === '/' || u.pathname === '') && originOf(baseUrl)) return u.origin;
+        if (new URL(baseUrl).pathname === '/') return originOf(baseUrl);
     } catch { /* not a URL */ }
-    return fallback;
+    return '';
 }
 
-// publicApiUrls reads both from the runtime config (window.appconfig).
+// publicApiUrls reads both from the runtime config (window.appconfig: osMgtPublicUrl and dnsPublicUrl, set by the helm values selfServiceUI.osMgtPublicUrl and selfServiceUI.dnsPublicUrl).
 export function publicApiUrls(appconfig) {
     return {
-        osMgt: publicApiUrl({ mcpUrl: appconfig?.cloudResourcesMcpUrl, baseUrl: appconfig?.cloudResourcesBaseUrl }, DEFAULT_OS_MGT_URL),
-        dns: publicApiUrl({ mcpUrl: appconfig?.dynamicZonesMcpUrl, baseUrl: appconfig?.dynamicZonesBaseUrl }, DEFAULT_DNS_URL),
+        osMgt: publicApiUrl({ publicUrl: appconfig?.osMgtPublicUrl, mcpUrl: appconfig?.cloudResourcesMcpUrl, baseUrl: appconfig?.cloudResourcesBaseUrl }),
+        dns: publicApiUrl({ publicUrl: appconfig?.dnsPublicUrl, mcpUrl: appconfig?.dynamicZonesMcpUrl, baseUrl: appconfig?.dynamicZonesBaseUrl }),
     };
 }
 

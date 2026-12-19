@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildCredentialsFile, buildExampleMainTf, publicApiUrl, publicApiUrls, DEFAULT_OS_MGT_URL, DEFAULT_DNS_URL } from './opentofu-files.js';
+import { buildCredentialsFile, buildExampleMainTf, publicApiUrl, publicApiUrls } from './opentofu-files.js';
 
 describe('buildCredentialsFile', () => {
     it('writes the format the provider reads', () => {
@@ -10,23 +10,30 @@ describe('buildCredentialsFile', () => {
 });
 
 describe('publicApiUrl', () => {
-    it('takes the origin of the MCP address, which is the API own host', () => {
-        expect(publicApiUrl({ mcpUrl: 'https://os-mgt-api.staging.dhbw.cloud/mcp', baseUrl: 'https://ui.staging.dhbw.cloud/api/projects/' }, DEFAULT_OS_MGT_URL)).toBe('https://os-mgt-api.staging.dhbw.cloud');
+    it('prefers the explicit public URL over everything else', () => {
+        expect(publicApiUrl({ publicUrl: 'https://os-mgt-api.staging.dhbw.cloud/', mcpUrl: 'https://other.example/mcp', baseUrl: 'https://base.example' })).toBe('https://os-mgt-api.staging.dhbw.cloud');
+    });
+    it('falls back to the origin of the MCP address, which is the API own host', () => {
+        expect(publicApiUrl({ mcpUrl: 'https://os-mgt-api.staging.dhbw.cloud/mcp', baseUrl: 'https://ui.staging.dhbw.cloud/api/projects/' })).toBe('https://os-mgt-api.staging.dhbw.cloud');
     });
     it('takes a base URL without a path, but never a BFF path', () => {
-        expect(publicApiUrl({ mcpUrl: '', baseUrl: 'https://dyndnsapi.staging.dhbw.cloud' }, DEFAULT_DNS_URL)).toBe('https://dyndnsapi.staging.dhbw.cloud');
-        expect(publicApiUrl({ mcpUrl: '', baseUrl: 'https://ui.example/api/dyndns/' }, DEFAULT_DNS_URL)).toBe(DEFAULT_DNS_URL);
+        expect(publicApiUrl({ baseUrl: 'https://dyndnsapi.staging.dhbw.cloud' })).toBe('https://dyndnsapi.staging.dhbw.cloud');
+        expect(publicApiUrl({ baseUrl: 'https://ui.example/api/dyndns/' })).toBe('');
     });
-    it('falls back to the default endpoint', () => {
-        expect(publicApiUrl({}, DEFAULT_OS_MGT_URL)).toBe('https://os-mgt-api.apps.dhbw.cloud');
-        expect(publicApiUrl({ mcpUrl: 'nonsense' }, DEFAULT_DNS_URL)).toBe('https://dyndnsapi.dhbw.cloud');
+    it('does not invent a default: unknown stays empty', () => {
+        expect(publicApiUrl({})).toBe('');
+        expect(publicApiUrl({ publicUrl: 'nonsense', mcpUrl: 'nonsense' })).toBe('');
     });
 });
 
 describe('publicApiUrls', () => {
     it('reads both APIs from the runtime config', () => {
+        expect(publicApiUrls({ osMgtPublicUrl: 'https://o.example', dnsPublicUrl: 'https://d.example' })).toEqual({ osMgt: 'https://o.example', dns: 'https://d.example' });
         expect(publicApiUrls({ cloudResourcesMcpUrl: 'https://o.example/mcp', dynamicZonesBaseUrl: 'https://d.example' })).toEqual({ osMgt: 'https://o.example', dns: 'https://d.example' });
-        expect(publicApiUrls(undefined)).toEqual({ osMgt: DEFAULT_OS_MGT_URL, dns: DEFAULT_DNS_URL });
+    });
+    it('is empty per API where nothing says the address', () => {
+        expect(publicApiUrls(undefined)).toEqual({ osMgt: '', dns: '' });
+        expect(publicApiUrls({ osMgtPublicUrl: 'https://o.example', dynamicZonesBaseUrl: 'https://ui.example/api/dyndns/' })).toEqual({ osMgt: 'https://o.example', dns: '' });
     });
 });
 

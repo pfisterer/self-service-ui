@@ -238,6 +238,7 @@ The image serves `dist/` through Caddy and generates `config.js` at container st
 | `DYN_ZONES_BASE_URL` | yes | Base URL of dynamic-zones-api, with trailing slash |
 | `CLOUD_RESOURCES_BASE_URL` | no | Base URL of openstack-management-api; empty hides the Cloud and Budgets sections entirely |
 | `DYN_ZONES_MCP_URL`, `CLOUD_RESOURCES_MCP_URL` | no | Where an MCP client reaches each API, shown with its API tokens; empty shows nothing about MCP for that API. Deliberately not derived from the base URLs: those may be BFF paths, which answer a bearer token with a login redirect |
+| `OS_MGT_PUBLIC_URL`, `DNS_PUBLIC_URL` | no | The public address of the projects API and of the DNS API as a client with only a token reaches them; written into the credentials.json of "Für OpenTofu einrichten". Empty: derived from the MCP URL (its origin) or a base URL without a path; if neither exists the setup is hidden, there is no default. Chart values `selfServiceUI.osMgtPublicUrl` and `selfServiceUI.dnsPublicUrl` |
 | `OIDC_CLIENT_ID`, `OIDC_ISSUER_URL` | yes | The login itself is done by the proxy in front; the app uses these for sign-out, sending the browser on to the issuer's logout endpoint (Keycloak's `/protocol/openid-connect/logout` path) with this client ID |
 | `OIDC_END_SESSION_URL` | no | The issuer's logout endpoint, where it is not Keycloak's path below `OIDC_ISSUER_URL` |
 | `ACME_SERVER` | no | ACME endpoint advertised in the certificate instructions (default `https://certificates.dhbw.cloud`) |

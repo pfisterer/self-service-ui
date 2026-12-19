@@ -14,6 +14,7 @@ import { getAuthUserEmail } from '/projects/util-project.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useErrorModal } from '/providers/error-modal.jsx';
 import { credentialProjects } from '/storage/eligible.js';
+import { TOKEN_SCOPES } from '/tokens/scopes.js';
 import { DEFAULT_LIFETIME, scopeLifetimes } from '/tokens/token-scope-panel.jsx';
 import { buildCredentialsFile, buildExampleMainTf, publicApiUrls } from './opentofu-files.js';
 
@@ -24,10 +25,13 @@ export function OpenTofuSetup() {
     const zonesApi = useZonesApi();
     // Without both APIs there is no complete set of credentials to offer.
     if (!nodesApi || !zonesApi) return null;
-    return <Card t={t} nodesApi={nodesApi} zonesApi={zonesApi} />;
+    // Without a known public address of both APIs the file would carry a guess, so nothing is offered.
+    const urls = publicApiUrls(window.appconfig);
+    if (!urls.osMgt || !urls.dns) return null;
+    return <Card t={t} nodesApi={nodesApi} zonesApi={zonesApi} urls={urls} />;
 }
 
-function Card({ t, nodesApi, zonesApi }) {
+function Card({ t, nodesApi, zonesApi, urls }) {
     const { user } = useAuth();
     const config = useProjectConfig();
     const queryClient = useQueryClient();
@@ -43,7 +47,9 @@ function Card({ t, nodesApi, zonesApi }) {
     const actAs = useQuery({ queryKey: ['act-as', 'cloud'], queryFn: () => nodesApi.getActAs(), enabled: opened, retry: false, staleTime: 5 * 60 * 1000 });
     const projects = credentialProjects(mine.data?.items, getAuthUserEmail(user), config?.resources, actAs.data?.effective_tokens).map(p => ({ id: p.id, name: p.name }));
 
-    const options = scopeLifetimes({}, t);
+    // What both services accept: the choices of the two real token scopes, so a service that stops allowing one drops it here too.
+    const scopes = ['projects', 'dns'].map(id => TOKEN_SCOPES.find(s => s.id === id) ?? {});
+    const options = scopeLifetimes(scopes[0], t).filter(o => scopeLifetimes(scopes[1], t).some(x => x.value === o.value));
 
     function close() {
         setOpened(false);
@@ -60,7 +66,6 @@ function Card({ t, nodesApi, zonesApi }) {
         try {
             first = await nodesApi.createApiToken(body);
             const second = await zonesApi.createToken(body);
-            const urls = publicApiUrls(window.appconfig);
             setFiles({
                 credentials: buildCredentialsFile({ osMgt: { url: urls.osMgt, token: first.token_string }, dns: { url: urls.dns, token: second.token_string } }),
                 mainTf: buildExampleMainTf(projects),

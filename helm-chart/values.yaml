@@ -29,6 +29,9 @@ selfServiceUI:
   # and would answer a bearer token with a login redirect. This has to be the
   # API's own host. Empty -> the UI shows nothing about MCP.
   cloudResourcesMcpUrl: ""
+  # The public addresses of the two APIs as a client with only a token reaches them (e.g. "https://os-mgt-api.apps.dhbw.cloud", "https://dyndnsapi.dhbw.cloud"), written into the credentials.json of "Für OpenTofu einrichten". NOT the base URLs above (those may be BFF paths). Empty -> derived from the MCP addresses; if that fails too, the setup is not offered (there is no default, so a staging token is never paired with a production address).
+  osMgtPublicUrl: ""
+  dnsPublicUrl: ""
   # The ACME server shown on the "TLS Certificates" tab; set per deployment.
   acmeServer: https://certificates.example.org
   # Hosts that may send people to the start page (/projects/start) with a return address (?back=): exact host names (optionally host:port), https only; the UI's own origin is always allowed. Look-alikes and subdomains are not. Empty list -> only the UI itself. Set per deployment: the JupyterHub, the chat and, once it runs here, the Moodle LTI.

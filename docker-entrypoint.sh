@@ -20,6 +20,8 @@ window.appconfig = {
   appVersion: "${APP_VERSION}",
   dynamicZonesBaseUrl: "${DYN_ZONES_BASE_URL}",
   cloudResourcesBaseUrl: "${CLOUD_RESOURCES_BASE_URL}",
+  osMgtPublicUrl: "${OS_MGT_PUBLIC_URL}",
+  dnsPublicUrl: "${DNS_PUBLIC_URL}",
   cloudResourcesMcpUrl: "${CLOUD_RESOURCES_MCP_URL}",
   dynamicZonesMcpUrl: "${DYN_ZONES_MCP_URL}",
   llmBaseUrl: "${LLM_BASE_URL}",
