@@ -147,7 +147,8 @@ function downloadYaml(yaml) {
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    // Revoking right after the click can cancel the download in Safari and older Firefox.
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // FreshCloudsYaml is the dialog body after creating: the file once, to download or copy, with the warning that it holds credentials.
