@@ -54,4 +54,10 @@ describe('buildExampleMainTf', () => {
         expect(tf).toMatch(/separate stacks/);
         expect(tf).not.toMatch(/^ephemeral /m);
     });
+    it('declares the openstack provider source and leaves auth_type out of its block', () => {
+        const tf = buildExampleMainTf([]);
+        expect(tf).toMatch(/openstack = \{\n\s+source\s+= "terraform-provider-openstack\/openstack"\n\s+version = "~> 3\.0"/);
+        expect(tf).not.toContain('auth_type');
+        expect(tf).toContain('#   application_credential_secret = ephemeral.dhbwcloud_openstack_credentials.p.application_credential_secret');
+    });
 });

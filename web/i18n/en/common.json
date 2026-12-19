@@ -205,7 +205,7 @@
         "onceTitle": "The tokens are shown only once",
         "onceText": "The tokens cannot be retrieved later. They are lost when this dialog is closed; then the only way is to create new tokens.",
         "warning": "The file contains credentials. Do not commit it to Git or share it.",
-        "credentialsHint": "Put the file at ~/.config/dhbw-cloud/credentials.json.",
+        "credentialsHint": "Put the file at ~/.config/dhbw-cloud/credentials.json and protect it from other users with chmod 600 ~/.config/dhbw-cloud/credentials.json.",
         "mainTfHint": "Example for a directory with OpenTofu 1.11 or Terraform 1.10 or newer: tofu init, then tofu apply.",
         "download": "Download",
         "downloadFile": "Download {{name}}",

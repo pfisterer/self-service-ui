@@ -57,6 +57,7 @@ describe('OpenTofuSetup', () => {
         expect(await screen.findByText('Die Datei enthält Zugangsdaten. Nicht in Git einchecken oder weitergeben.')).toBeTruthy();
         const text = document.body.textContent;
         expect(text).toContain('~/.config/dhbw-cloud/credentials.json');
+        expect(text).toContain('chmod 600 ~/.config/dhbw-cloud/credentials.json');
         expect(text).toContain('"url": "https://os-mgt-api.staging.dhbw.cloud"');
         expect(text).toContain('"token": "os_mgt_GEHEIM1"');
         expect(text).toContain('"token": "dynz_token_GEHEIM2"');

@@ -35,7 +35,7 @@ export function buildCredentialsFile({ osMgt, dns }) {
     return `${JSON.stringify({ os_mgt: { url: osMgt.url, token: osMgt.token }, dns: { url: dns.url, token: dns.token } }, null, 2)}\n`;
 }
 
-// buildExampleMainTf is a starting main.tf: the provider, one data source that lists the projects, and (commented out) the credentials of a project feeding the openstack provider. projects is [{ id, name }], listed as a comment so the project_id is at hand.
+// buildExampleMainTf is a starting main.tf: the provider (and the openstack provider's source, which tofu init would otherwise look for as hashicorp/openstack), one data source that lists the projects, and (commented out) the credentials of a project feeding the openstack provider, which infers application-credential sign-in from application_credential_id and _secret (no auth_type). projects is [{ id, name }], listed as a comment so the project_id is at hand.
 export function buildExampleMainTf(projects = []) {
     const ids = projects.length > 0
         ? projects.map(p => `#   ${p.name || p.id} = ${p.id}`).join('\n')
@@ -45,6 +45,10 @@ terraform {
   required_providers {
     dhbwcloud = {
       source = "pfisterer/dhbwcloud"
+    }
+    openstack = {
+      source  = "terraform-provider-openstack/openstack"
+      version = "~> 3.0"
     }
   }
 }
@@ -73,7 +77,6 @@ ${ids}
 # provider "openstack" {
 #   auth_url                      = ephemeral.dhbwcloud_openstack_credentials.p.auth_url
 #   region                        = ephemeral.dhbwcloud_openstack_credentials.p.region
-#   auth_type                     = "v3applicationcredential"
 #   application_credential_id     = ephemeral.dhbwcloud_openstack_credentials.p.application_credential_id
 #   application_credential_secret = ephemeral.dhbwcloud_openstack_credentials.p.application_credential_secret
 # }
