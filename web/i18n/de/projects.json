@@ -1360,7 +1360,8 @@
             "history": "Verlauf",
             "link": "Link kopieren",
             "release": "Löschen",
-            "delete-for-good": "Endgültig löschen"
+            "delete-for-good": "Endgültig löschen",
+            "clouds": "clouds.yaml"
         },
         "hint": {
             "openstack": "das Projekt im OpenStack-Dashboard",
@@ -1378,7 +1379,8 @@
             "history": "Änderungen und Anträge",
             "link": "zum Teilen",
             "release": "Projekt beenden, die Ressourcen gehen ans Budget zurück",
-            "delete-for-good": "mit allen Daten, nicht umkehrbar"
+            "delete-for-good": "mit allen Daten, nicht umkehrbar",
+            "clouds": "OpenStack-Zugangsdaten für die Kommandozeile und OpenTofu"
         },
         "flag": {
             "deleting": "wird gelöscht",
@@ -1632,5 +1634,38 @@
         "unavailable": "Der Objektspeicher ist zurzeit nicht verfügbar.",
         "bytes": "{{value}} GB",
         "actingAs": "Schlüssel legt die Person selbst in ihrer eigenen Anmeldung an."
+    },
+    "osCredentials": {
+        "title": "OpenStack-Zugangsdaten",
+        "intro": "Zugangsdaten für die openstack-Kommandozeile und OpenTofu: je gewähltem Projekt eine Application Credential, ausgeliefert als clouds.yaml. Sie gelten nur für dieses Projekt und enden mit der Mitgliedschaft, dem Projekt oder dem Ablaufdatum.",
+        "noProject": "Zugangsdaten gibt es für aktive Cloud-Projekte, in denen die Rolle Inhaberin bzw. Inhaber, Mitglied oder Leserin bzw. Leser besteht.",
+        "projects": "Projekte",
+        "projectsHint": "Es können bis zu 20 Projekte gewählt werden; die Datei enthält dann je Projekt einen Eintrag.",
+        "name": "Name",
+        "project": "Projekt",
+        "lifetimeLabel": "Laufzeit",
+        "lifetime": {
+            "never": "unbefristet",
+            "day1": "1 Tag",
+            "days30": "30 Tage",
+            "days90": "90 Tage"
+        },
+        "create": "Zugangsdaten anlegen",
+        "expires": "Läuft ab",
+        "unlimited": "unbefristet",
+        "none": "Es sind noch keine Zugangsdaten angelegt.",
+        "delete": "Löschen",
+        "deleteTitle": "Zugangsdaten löschen?",
+        "deleteMessage": "Die Zugangsdaten {{name}} für das Projekt {{project}} werden gelöscht. Programme, die sie verwenden, verlieren den Zugriff.",
+        "deleteConfirm": "Zugangsdaten löschen",
+        "newTitle": "Neue clouds.yaml",
+        "onceTitle": "Die Datei wird nur einmal angezeigt",
+        "onceText": "Das Secret kann später nicht mehr abgerufen werden. Nach dem Schließen dieses Dialogs ist es verloren; dann hilft nur das Anlegen neuer Zugangsdaten.",
+        "warning": "Die Datei enthält Zugangsdaten. Nicht in Git einchecken oder weitergeben.",
+        "usage": "Ablegen unter ~/.config/openstack/clouds.yaml oder im Arbeitsverzeichnis; dann genügt OS_CLOUD=<Name des Eintrags> bzw. --os-cloud.",
+        "download": "Herunterladen",
+        "copy": "Kopieren",
+        "copied": "Kopiert",
+        "close": "Schließen"
     }
 }

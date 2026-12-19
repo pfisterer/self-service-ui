@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { storageProjects } from './eligible.js';
+import { credentialProjects, storageProjects } from './eligible.js';
 
 const ME = 'me@dhbw.de';
 const base = { kind: 'project', status: 'approved', limit: { cores: 2 } };
@@ -37,5 +37,19 @@ describe('storageProjects', () => {
             expect(ids(grp('group:x', 'member'), undefined)).toEqual([]);
             expect(ids(grp('group:x', 'member'), [])).toEqual([]);
         });
+    });
+});
+
+describe('credentialProjects', () => {
+    it('also offers a project in which the viewer is a reader, directly or through a group', () => {
+        const items = [
+            { ...base, id: 'own', viewer_relation: 'owner', owner: `user:${ME}` },
+            { ...base, id: 'rdr', viewer_relation: 'member', authorized_users: [{ token: `user:${ME}`, role: 'reader' }] },
+            { ...base, id: 'grp', viewer_relation: 'member', authorized_users: [{ token: 'group:kurs-a', role: 'reader' }] },
+            { ...base, id: 'adm', viewer_relation: 'admin', owner: 'user:other@dhbw.de' },
+            { ...base, id: 'pend', status: 'pending', viewer_relation: 'owner', owner: `user:${ME}` },
+            { ...base, id: 'llm', viewer_relation: 'owner', owner: `user:${ME}`, limit: { 'llm-tokens': 5 } },
+        ];
+        expect(credentialProjects(items, ME, resources, ['group:kurs-a']).map(p => p.id)).toEqual(['own', 'rdr', 'grp']);
     });
 });

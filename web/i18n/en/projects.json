@@ -1360,7 +1360,8 @@
             "history": "History",
             "link": "Copy Link",
             "release": "Delete",
-            "delete-for-good": "Delete for Good"
+            "delete-for-good": "Delete for Good",
+            "clouds": "clouds.yaml"
         },
         "hint": {
             "openstack": "the project in the OpenStack dashboard",
@@ -1378,7 +1379,8 @@
             "history": "changes and requests",
             "link": "to share",
             "release": "ends the project, its resources go back to the budget",
-            "delete-for-good": "with all data, cannot be undone"
+            "delete-for-good": "with all data, cannot be undone",
+            "clouds": "OpenStack credentials for the command line and OpenTofu"
         },
         "flag": {
             "deleting": "being deleted",
@@ -1632,5 +1634,38 @@
         "unavailable": "The object storage is currently unavailable.",
         "bytes": "{{value}} GB",
         "actingAs": "The person creates keys in their own sign-in."
+    },
+    "osCredentials": {
+        "title": "OpenStack credentials",
+        "intro": "Credentials for the openstack command line and OpenTofu: one application credential per chosen project, delivered as clouds.yaml. They apply to that project only and end with the membership, the project or the expiry date.",
+        "noProject": "Credentials are available for active cloud projects in which you are the owner, a member or a reader.",
+        "projects": "Projects",
+        "projectsHint": "Up to 20 projects can be chosen; the file then holds one entry per project.",
+        "name": "Name",
+        "project": "Project",
+        "lifetimeLabel": "Lifetime",
+        "lifetime": {
+            "never": "no expiry",
+            "day1": "1 day",
+            "days30": "30 days",
+            "days90": "90 days"
+        },
+        "create": "Create credentials",
+        "expires": "Expires",
+        "unlimited": "no expiry",
+        "none": "No credentials have been created yet.",
+        "delete": "Delete",
+        "deleteTitle": "Delete credentials?",
+        "deleteMessage": "The credentials {{name}} for the project {{project}} will be deleted. Programs that use them lose access.",
+        "deleteConfirm": "Delete credentials",
+        "newTitle": "New clouds.yaml",
+        "onceTitle": "The file is shown only once",
+        "onceText": "The secret cannot be retrieved later. It is lost once this dialog is closed; only creating new credentials helps then.",
+        "warning": "The file contains credentials. Do not commit it to Git or share it.",
+        "usage": "Save it as ~/.config/openstack/clouds.yaml or in the working directory; then OS_CLOUD=<name of the entry> or --os-cloud is enough.",
+        "download": "Download",
+        "copy": "Copy",
+        "copied": "Copied",
+        "close": "Close"
     }
 }

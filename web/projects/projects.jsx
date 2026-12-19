@@ -17,6 +17,7 @@ import { ProjectLink } from './view-project-link.jsx';
 import { MyBudgetsView } from './view-my-budgets.jsx';
 import { RootAdminView } from './root-admin-view.jsx';
 import { ApiTokens } from '/tokens/api-tokens.jsx';
+import { OpenstackCredentials } from '/tokens/openstack-credentials.jsx';
 import { AssistantPanel } from './component-assistant.jsx';
 import { StorageView } from '/storage/view-storage.jsx';
 
@@ -106,7 +107,11 @@ export function CloudSection() {
                 <Route path="/projects"><MyProjectsView area="cloud" /></Route>
                 <Route path="/resources"><AreaOffersView area="cloud" /></Route>
                 <Route path="/storage" component={StorageView} />
-                <Route path="/tokens"><ApiTokens scope="projects" /></Route>
+                <Route path="/tokens">
+                    <ApiTokens scope="projects" />
+                    {/* Under the tokens, only where the server offers OpenStack credentials (it renders nothing otherwise). */}
+                    <Container size="lg" pb="xl"><OpenstackCredentials /></Container>
+                </Route>
                 <Route path="/api-doc" component={CloudProjectsApiSwagger} />
                 <Route><Redirect to="/projects" replace /></Route>
             </Switch>

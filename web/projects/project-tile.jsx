@@ -33,13 +33,13 @@ export function panelTab(tab) {
     return { access: 'members' }[tab] ?? 'overview';
 }
 
-// useTileModel gathers what a tile, a row and the panel show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
+// useTileModel gathers what a tile, a row and the panel show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), clouds (where its clouds.yaml is made, relative to the site), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
 export function useTileModel(node, ctx) {
     const { t } = useTranslation();
     const config = useProjectConfig();
     const { user } = useAuth();
     const { llmArea } = useAiAreasVisible();
-    const { resources = [], allResources = resources, filter = 'all', perspective = 'owner', start = null, jobsHref = null, active = null, envBuild = null, managedIds = null, isRoot = false } = ctx;
+    const { resources = [], allResources = resources, filter = 'all', perspective = 'owner', start = null, jobsHref = null, clouds = null, active = null, envBuild = null, managedIds = null, isRoot = false } = ctx;
     const me = getAuthUserEmail(user).toLowerCase();
     const memberView = perspective === 'member' || isMemberView(node);
     const can = memberView ? { details: true } : projectActions(node, { manager: perspective === 'manager', canDelete: deletesOnRequest(config?.retirement) });
@@ -58,7 +58,7 @@ export function useTileModel(node, ctx) {
     const overleaf = overleafUrl && (node.status === 'approved' || node.status === 'change_pending') && !deletionRequested(node) ? overleafUrl : null;
     const actions = tileActions({
         kind, can, openstackUrl, start, keys: kind === 'llm' && llmArea === 'member' && node.status === 'approved', overleaf,
-        jobs: !!jobsHref, llm: projectKinds(node, allResources).includes('llm'), decide: !!decideOn, releasable, usage, memberView,
+        jobs: !!jobsHref, clouds, llm: projectKinds(node, allResources).includes('llm'), decide: !!decideOn, releasable, usage, memberView,
     });
     const limit = node.limit || {};
     const inUse = measuredUse(node);
@@ -84,7 +84,7 @@ export function useTileModel(node, ctx) {
     // The purpose, unless it already is the title (a project without a name is called by its purpose).
     const description = node.reason && node.reason !== title ? node.reason : '';
     return {
-        node, kind, kinds, allKinds, kindOnPage: filter !== 'all' && allKinds.length === 1 && allKinds[0] === filter, actions, flag, bars, rowBars, inUse, limit, budgets, budgetPaths, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, active,
+        node, kind, kinds, allKinds, kindOnPage: filter !== 'all' && allKinds.length === 1 && allKinds[0] === filter, actions, flag, bars, rowBars, inUse, limit, budgets, budgetPaths, members, title, description, memberView, holder, decideOn, openstackUrl, overleaf, start, jobsHref, clouds, active,
         owner: ownerEmail(node), allocations,
         // Without bars the tile says what is granted in words, but never the rates (limits per minute are read in the details); a project with only rates then says nothing rather than "no resources yet", which would be wrong.
         summary: resourceSummaryText(t, resources.filter(r => !isRate(r)), limit),
@@ -96,7 +96,7 @@ export function useTileModel(node, ctx) {
 export function useTileActs(model, { onAction, onOpen }) {
     const [, navigate] = useLocation();
     const clipboard = useClipboard({ timeout: 1500 });
-    const { node, decideOn, openstackUrl, overleaf, start, jobsHref } = model;
+    const { node, decideOn, openstackUrl, overleaf, start, jobsHref, clouds } = model;
     const run = (id) => {
         switch (id) {
             case 'openstack': window.open(openstackUrl, '_blank', 'noopener'); break;
@@ -104,6 +104,7 @@ export function useTileActs(model, { onAction, onOpen }) {
             case 'keys': navigate('~/llm/keys'); break;
             case 'overleaf': window.open(overleaf, '_blank', 'noopener'); break;
             case 'jobs': navigate(`~${jobsHref}`); break;
+            case 'clouds': navigate(`~${clouds}`); break;
             case 'decide': onAction?.('decide', decideOn ? allocationNode(decideOn, node) : node); break;
             case 'edit': onAction?.('change', node); break;
             case 'limits': onAction?.('change', node, LIMITS_TAB); break;

@@ -38,6 +38,13 @@ const RESOURCES = [
     { id: 'llm-mtokens', name: 'LLM tokens', unit: 'M tokens', kind: 'window', window: '30d', group: 'LLM', area: 'llm', provider: 'aiaas', default: 0, min: 0, max: 100000, show_on_ui: true },
 ];
 
+// The cloud config with OpenStack credentials switched on, and two credentials already made (invented ids, no secret: the list never carries one).
+export const OS_CREDENTIALS_CONFIG = { resources: RESOURCES, providers: ['aiaas'], roles: ['member'], provisioningEnabled: true, openstackCredentials: { maxTtlHours: 0, authUrl: 'https://keystone.dhbw.example:5000/v3', region: 'DHBW-MA' } };
+export const OS_CREDENTIALS = [
+    { id: '7f3a1c0e5b9d4e6f8a2b1c3d4e5f6a7b', name: 'opentofu-laptop', node_id: 'p_web', project_name: 'Webserver Projektarbeit', keystone_project_id: 'e1d2c3b4a5968778695a4b3c2d1e0f9a', expires_at: null, roles: ['member'] },
+    { id: '0a1b2c3d4e5f60718293a4b5c6d7e8f9', name: 'ci-pipeline', node_id: 'p_iot', project_name: 'IoT-Labor', keystone_project_id: '9f8e7d6c5b4a39281706f5e4d3c2b1a0', expires_at: '2027-03-01T08:00:00Z', roles: ['reader'] },
+];
+
 // The budget tree: a lecturer's budget below the faculty, with a course, a thesis and a cloud project.
 const node = (n) => ({ status: 'approved', created_at: '2026-10-01T10:00:00Z', child_count: 0, ...n });
 const B_ROOT = node({ id: 'b_root', kind: 'budget', name: 'DHBW', child_count: 1, child_budget_count: 1 });

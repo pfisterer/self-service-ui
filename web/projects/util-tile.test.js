@@ -20,6 +20,12 @@ describe('tileActions', () => {
         expect(a.menu.filter(m => m.danger).map(m => m.id)).toEqual(['release']);
     });
 
+    it('puts the clouds.yaml of a project it names in the menu, after the batch jobs', () => {
+        const a = tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os', clouds: '/cloud/tokens?project=p1', jobs: true });
+        expect(a.menu.map(m => m.id)).toEqual(['jobs', 'clouds', 'members', 'history', 'link']);
+        expect(tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os' }).menu.map(m => m.id)).not.toContain('clouds');
+    });
+
     it('starts a workspace, with its batch jobs in the menu', () => {
         const a = tileActions({ kind: 'workspaces', can: OWNER, start: '/servers/start?project=x', jobs: true, releasable: true });
         expect([a.primary, a.secondary]).toEqual(['start', 'edit']);

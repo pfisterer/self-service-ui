@@ -20,6 +20,7 @@ import { useEndAllocation } from './component-allocations.jsx';
 import { useNodeDialog } from './use-node-dialog.jsx';
 import { useProjectConfig } from './projects.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
+import { credentialProjects } from '/storage/eligible.js';
 import { useObjectStorageConfig } from '/storage/use-object-storage.js';
 import { useTranslation } from 'react-i18next';
 import { llmEnabled } from '/features.js';
@@ -97,6 +98,9 @@ export function MyProjectsView({ area = 'cloud' }) {
         return `/servers/start?project=${encodeURIComponent(p.slug)}`;
     };
 
+    // OpenStack credentials (clouds.yaml): the token page with the project chosen, for the projects the person gets credentials for, where the server offers them. The effective tokens (cache shared with the act-as provider) say which groups the person is in.
+    const actAs = useQuery({ queryKey: ['act-as', 'cloud'], queryFn: () => api.getActAs(), enabled: !!api && !!config?.openstackCredentials && area === 'cloud', retry: false, staleTime: 5 * 60 * 1000 });
+
     const [projectsQuery, myBudgetsQuery, eligibleQuery] = useQueries({
         queries: [
             { queryKey: projectKeys.mine(), queryFn: () => api.listMine(), enabled: !!api, refetchInterval: pollWhileDeleting },
@@ -126,6 +130,9 @@ export function MyProjectsView({ area = 'cloud' }) {
 
     const resources = config.resources || [];
     const projects = projectsQuery.data ?? { items: [], total: 0 };
+    const cloudsIds = new Set(config.openstackCredentials && area === 'cloud'
+        ? credentialProjects(projects.items, getAuthUserEmail(user), resources, actAs.data?.effective_tokens).map(p => p.id) : []);
+    const cloudsOf = (node) => (cloudsIds.has(node.id) ? `/cloud/tokens?project=${encodeURIComponent(node.id)}` : null);
     // The projects of this area. One that holds nothing yet belongs to every
     // area, so it never goes missing.
     const kinds = [area];
@@ -182,6 +189,7 @@ export function MyProjectsView({ area = 'cloud' }) {
         // allResources: what the page's filter leaves out still counts for actions that are about another kind ("Modelle und Grenzen" on a cloud project that also has LLM resources).
         resources: areaResources, allResources: resources, filter: area, perspective: memberOnly(node) ? 'member' : 'owner', start: startOf(node), envBuild: envBuildOf(node),
         active: activeOf(node),
+        clouds: cloudsOf(node),
         jobsHref: jobsOf(node) && slugOf(node) ? `/workspaces/jobs?project=${encodeURIComponent(slugOf(node))}` : null,
         managedIds, isRoot: cloudStatus.isRoot,
     });
