@@ -29,7 +29,7 @@ const lifetimes = (t) => [
     { value: '8760', label: t('tokens.panel.lifetime.year1') },
     { value: '-1', label: t('tokens.panel.lifetime.never') },
 ];
-const DEFAULT_LIFETIME = '8760';
+export const DEFAULT_LIFETIME = '8760';
 
 // Whether a scope's service accepts a token without expiry: always unless allowNever is false; with 'readOnlyOrAdmin' only for a read-only token or for an admin's own (scope.isAdmin) — not while acting on behalf (scope.actingAs), where isAdmin is the person's role and the token is not the admin's.
 export const neverAllowed = (scope, readOnly) => scope.allowNever === 'readOnlyOrAdmin' ? !!(readOnly || (scope.isAdmin && !scope.actingAs)) : scope.allowNever !== false;

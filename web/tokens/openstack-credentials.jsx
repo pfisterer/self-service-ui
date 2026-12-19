@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Button, Checkbox, Code, Group, Modal, Paper, Select, Stack, Table, Text, TextInput, Title } from '@mantine/core';
 import { Copy, Download, Plus, Trash2 } from 'lucide-react';
 import { formatDateTime } from '/format-date.js';
+import { downloadTextFile } from '/helper/download-file.js';
 import { LoadError, Loading, useApiMutation } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useErrorModal } from '/providers/error-modal.jsx';
@@ -138,19 +139,6 @@ function Section({ settings }) {
     );
 }
 
-// Hands the file to the browser as a download named clouds.yaml; the Blob lives only for that click.
-function downloadYaml(yaml) {
-    const url = URL.createObjectURL(new Blob([yaml], { type: 'text/yaml' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'clouds.yaml';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    // Revoking right after the click can cancel the download in Safari and older Firefox.
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
 // FreshCloudsYaml is the dialog body after creating: the file once, to download or copy, with the warning that it holds credentials.
 export function FreshCloudsYaml({ yaml, onClose }) {
     const { t } = useTranslation();
@@ -179,7 +167,7 @@ export function FreshCloudsYaml({ yaml, onClose }) {
             <Text size="xs" c="dimmed">{t('projects.osCredentials.usage')}</Text>
             <Group justify="flex-end">
                 <Button variant="default" leftSection={<Copy size={14} />} onClick={copy}>{copied ? t('projects.osCredentials.copied') : t('projects.osCredentials.copy')}</Button>
-                <Button leftSection={<Download size={14} />} onClick={() => downloadYaml(yaml)}>{t('projects.osCredentials.download')}</Button>
+                <Button leftSection={<Download size={14} />} onClick={() => downloadTextFile('clouds.yaml', yaml, 'text/yaml')}>{t('projects.osCredentials.download')}</Button>
                 <Button variant="default" onClick={onClose}>{t('projects.osCredentials.close')}</Button>
             </Group>
         </Stack>

@@ -189,5 +189,29 @@
         "markApproval": "Depending on the budget, changes are granted at once or requested and approved.",
         "markInstant": "Applies at once, without approval.",
         "groupProject": "Project"
+    },
+    "opentofu": {
+        "title": "OpenTofu",
+        "intro": "Creates one API token each for the projects API and the DNS API and provides the credentials.json file and an example main.tf for the provider pfisterer/dhbwcloud.",
+        "open": "Set up for OpenTofu",
+        "dialogTitle": "Set up for OpenTofu",
+        "explain": "Two API tokens with the same lifetime are created (projects API and DNS API, both with write access), described as \"OpenTofu (date)\". Both tokens then also appear under API tokens, where they can be revoked.",
+        "lifetime": "Lifetime",
+        "create": "Create tokens",
+        "cancel": "Cancel",
+        "close": "Close",
+        "failed": "Nothing was created: {{message}}",
+        "failedLeftover": "The second token could not be created ({{message}}) and the first one could not be deleted again. Please revoke the \"OpenTofu\" token under the API tokens of the projects API.",
+        "onceTitle": "The tokens are shown only once",
+        "onceText": "The tokens cannot be retrieved later. They are lost when this dialog is closed; then the only way is to create new tokens.",
+        "warning": "The file contains credentials. Do not commit it to Git or share it.",
+        "credentialsHint": "Put the file at ~/.config/dhbw-cloud/credentials.json.",
+        "mainTfHint": "Example for a directory with OpenTofu 1.11 or Terraform 1.10 or newer: tofu init, then tofu apply.",
+        "download": "Download",
+        "downloadFile": "Download {{name}}",
+        "copy": "Copy",
+        "copyFile": "Copy {{name}}",
+        "copied": "Copied",
+        "copyFailed": "The text was not copied to the clipboard. Please download the file instead."
     }
 }

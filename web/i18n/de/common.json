@@ -189,5 +189,29 @@
         "markApproval": "Änderungen werden je nach Budget sofort gewährt oder beantragt und genehmigt.",
         "markInstant": "Gilt sofort, ohne Genehmigung.",
         "groupProject": "Projekt"
+    },
+    "opentofu": {
+        "title": "OpenTofu",
+        "intro": "Legt je einen API-Token für die Projekte-API und die DNS-API an und liefert die Datei credentials.json sowie ein Beispiel für main.tf für den Provider pfisterer/dhbwcloud.",
+        "open": "Für OpenTofu einrichten",
+        "dialogTitle": "Für OpenTofu einrichten",
+        "explain": "Es werden zwei API-Tokens mit gleicher Laufzeit angelegt (Projekte-API und DNS-API, jeweils mit Schreibrecht), Beschreibung „OpenTofu (Datum)“. Beide Tokens stehen danach auch unter den API-Tokens und können dort widerrufen werden.",
+        "lifetime": "Laufzeit",
+        "create": "Tokens anlegen",
+        "cancel": "Abbrechen",
+        "close": "Schließen",
+        "failed": "Es wurde nichts angelegt: {{message}}",
+        "failedLeftover": "Das zweite Token konnte nicht angelegt werden ({{message}}), und das erste ließ sich nicht wieder löschen. Bitte unter den API-Tokens der Projekte-API das Token „OpenTofu“ widerrufen.",
+        "onceTitle": "Die Tokens werden nur einmal angezeigt",
+        "onceText": "Die Tokens können später nicht mehr abgerufen werden. Nach dem Schließen dieses Dialogs sind sie verloren; dann hilft nur das Anlegen neuer Tokens.",
+        "warning": "Die Datei enthält Zugangsdaten. Nicht in Git einchecken oder weitergeben.",
+        "credentialsHint": "Datei nach ~/.config/dhbw-cloud/credentials.json legen.",
+        "mainTfHint": "Beispiel für ein Verzeichnis mit OpenTofu 1.11 oder Terraform 1.10 oder neuer: tofu init, danach tofu apply.",
+        "download": "Herunterladen",
+        "downloadFile": "{{name}} herunterladen",
+        "copy": "Kopieren",
+        "copyFile": "{{name}} kopieren",
+        "copied": "Kopiert",
+        "copyFailed": "Der Text wurde nicht in die Zwischenablage kopiert. Bitte stattdessen die Datei herunterladen."
     }
 }
