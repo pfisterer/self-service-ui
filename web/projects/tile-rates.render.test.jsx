@@ -4,7 +4,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { CAPS, renderView } from '/test/render-harness.jsx';
 import i18n from '/i18n/index.js';
 
-// Rates (limits per minute) are read in the side panel only: the tile shows none, and not an empty bar area when only rates are granted. Amounts from 1000 on carry the thousands separator.
+// Rates (limits per minute) are read in the project's dialog only: the tile shows none, and not an empty bar area when only rates are granted. Amounts from 1000 on carry the thousands separator.
 
 vi.mock('/projects/cloud-status.jsx', () => ({
     useCloudStatus: () => ({ isRoot: false, pending: 0, hasBudgets: false, ready: true, offered: [], refresh: () => {} }),
@@ -19,7 +19,8 @@ vi.mock('/projects/token-labels.jsx', () => ({
 // Without the AI service there are no keys to show: the primary action is "Bearbeiten", the rest in "Mehr".
 vi.mock('/ai-areas.jsx', () => ({ useAiAreasVisible: () => ({ llm: {}, workspaces: null, llmArea: null, anyVisible: false }) }));
 
-const { ProjectPanel, ProjectTile } = await import('/projects/project-tile.jsx');
+const { ProjectTile } = await import('/projects/project-tile.jsx');
+const { NodeInspectModal } = await import('/projects/modal-inspect.jsx');
 
 afterEach(cleanup);
 
@@ -40,7 +41,7 @@ const opts = { config: CONFIG, user: { profile: { email: 'owner@example.org' } }
 
 describe('rates', () => {
     it('stay off the tile of a project that has a token pool too', async () => {
-        renderView(<ProjectTile node={project({ 'llm-mtokens': 100, ...RATES })} ctx={ctx} onAction={() => {}} onOpen={() => {}} />, opts);
+        renderView(<ProjectTile node={project({ 'llm-mtokens': 100, ...RATES })} ctx={ctx} onAction={() => {}} />, opts);
         expect(await screen.findByText('Kurs mit Sprachmodell')).toBeTruthy();
         expect(screen.getByText(/100/)).toBeTruthy();
         expect(screen.queryByText(/500/)).toBeNull();
@@ -48,15 +49,15 @@ describe('rates', () => {
     });
 
     it('leave a tile without bars and without a "no resources" line when they are all that is granted', async () => {
-        const { container } = renderView(<ProjectTile node={project(RATES)} ctx={ctx} onAction={() => {}} onOpen={() => {}} />, opts);
+        const { container } = renderView(<ProjectTile node={project(RATES)} ctx={ctx} onAction={() => {}} />, opts);
         expect(await screen.findByText('Kurs mit Sprachmodell')).toBeTruthy();
         expect(container.querySelectorAll('[role="progressbar"]').length).toBe(0);
         expect(screen.queryByText(/500/)).toBeNull();
         expect(screen.queryByText(i18n.t('projects.v2.nothingYet'))).toBeNull();
     });
 
-    it('are listed in the side panel, with the thousands separator', async () => {
-        renderView(<ProjectPanel node={project({ 'llm-mtokens': 100, ...RATES })} ctx={ctx} tab="overview" onTab={() => {}} onClose={() => {}} onAction={() => {}} onOpen={() => {}} />, opts);
+    it('are listed in the project\'s dialog, with the thousands separator', async () => {
+        renderView(<NodeInspectModal opened node={project({ 'llm-mtokens': 100, ...RATES })} resources={RESOURCES} initialTab="resources" onClose={() => {}} />, opts);
         expect((await screen.findAllByText(/500/)).length).toBeGreaterThan(0);
         expect(screen.getAllByText(/5[.,]000[.,]000/).length).toBeGreaterThan(0);
     });

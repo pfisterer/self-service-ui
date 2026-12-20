@@ -1420,24 +1420,7 @@
             "paidFrom": "Paid From",
             "usage": "Utilisation"
         },
-        "tab": {
-            "overview": "Overview",
-            "allocations": "Allocations",
-            "members": "Members",
-            "usage": "Usage",
-            "history": "History"
-        },
-        "fact": {
-            "owner": "Responsible",
-            "paidFrom": "Paid from",
-            "seeAllocations": "see allocations",
-            "members": "Members",
-            "manage": "view",
-            "created": "Created"
-        },
-        "extras": "Batch Jobs and Attributes",
         "limits": "Limits from the Budgets",
-        "editMembers": "Edit Members",
         "heading_service": "Projects",
         "viewLabel": "View",
         "viewCards": "Cards",

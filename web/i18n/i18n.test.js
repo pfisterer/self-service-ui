@@ -94,7 +94,7 @@ function notTitleCase(value) {
 
 describe('English labels of navigation and tabs', () => {
     const NOT_LABELS = new Set(['nav.pendingDot', 'nav.v2.adminNothing']);
-    const TABS = ['groups.tabs', 'dyndns.zoneDetail.tabs', 'projects.v2.tab', 'llm.fleet.page', 'gpu.projects.sub'];
+    const TABS = ['groups.tabs', 'dyndns.zoneDetail.tabs', 'llm.fleet.page', 'gpu.projects.sub'];
     const TAB_KEYS = ['dyndns.policy.tabRules', 'dyndns.policy.tabDelegations', 'dyndns.policy.tabOrphaned', 'dyndns.policy.tabEvents', 'projects.budgetForm.tabAccess', 'projects.budgetForm.tabAutoApprove', 'projects.inspect.tabHistory', 'projects.consumption.tab', 'projects.attributes.tab', 'llm.vscode.tab'];
 
     it('are in title case', () => {

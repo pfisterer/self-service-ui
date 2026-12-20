@@ -84,7 +84,7 @@ export function ProjectsShell({ page, children }) {
     );
 }
 
-// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects): tiles or a list with the side panel.
+// AreaProjects is the project list of one area, for the sections Workspaces and LLM (mounted there under /projects): tiles or a list, each project with its one dialog.
 export function AreaProjects({ area }) {
     return <ProjectsShell page={`projects-${area}`}><MyProjectsView area={area} /></ProjectsShell>;
 }

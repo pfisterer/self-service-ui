@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { listBars, panelActions, rowButtons, tileActions, tileBars, tileFlag, tileHasDetails, tileKind } from './util-tile.js';
+import { listBars, rowButtons, tileActions, tileBars, tileFlag, tileKind } from './util-tile.js';
 
 const OWNER = { details: true, change: true, release: true };
 
@@ -20,10 +20,16 @@ describe('tileActions', () => {
         expect(a.menu.filter(m => m.danger).map(m => m.id)).toEqual(['release']);
     });
 
-    it('puts the clouds.yaml of a project it names in the menu, after the batch jobs', () => {
+    it('makes the clouds.yaml of a project it names a button of its own, not an entry of the menu', () => {
         const a = tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os', clouds: '/cloud/tokens?project=p1', jobs: true });
-        expect(a.menu.map(m => m.id)).toEqual(['jobs', 'clouds', 'members', 'history', 'link']);
-        expect(tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os' }).menu.map(m => m.id)).not.toContain('clouds');
+        expect([a.primary, a.secondary, a.extra]).toEqual(['openstack', 'edit', 'clouds']);
+        expect(a.menu.map(m => m.id)).toEqual(['jobs', 'members', 'history', 'link']);
+        expect(tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os' }).extra).toBeNull();
+    });
+
+    it('names the one dialog of the project: the edit dialog for those who may change it, else the read-only one', () => {
+        expect(tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os' }).open).toBe('edit');
+        expect(tileActions({ kind: 'cloud', can: { details: true }, openstackUrl: 'https://os', memberView: true }).open).toBe('details');
     });
 
     it('starts a workspace, with its batch jobs in the menu', () => {
@@ -40,11 +46,10 @@ describe('tileActions', () => {
         expect(tileActions({ kind: 'cloud', can: OWNER, overleaf: 'https://latex.example' }).primary).toBe('edit');
     });
 
-    it('offers the models and limits of an LLM project to those who may change it, in the menu and so in the side panel\'s "Mehr"', () => {
+    it('offers the models and limits of an LLM project to those who may change it, in the menu', () => {
         const a = tileActions({ kind: 'llm', can: OWNER, keys: true, llm: true, releasable: true });
         expect([a.primary, a.secondary]).toEqual(['keys', 'edit']);
         expect(a.menu.map(m => m.id)).toEqual(['limits', 'members', 'history', 'link', 'release']);
-        expect(panelActions(a).menu.map(m => m.id)).toEqual(['limits', 'release']);
         // Also where the tile speaks for another kind of the project.
         expect(tileActions({ kind: 'cloud', can: OWNER, llm: true }).menu.map(m => m.id)).toContain('limits');
         expect(tileActions({ kind: 'llm', can: { details: true }, llm: true, memberView: true }).menu.map(m => m.id)).not.toContain('limits');
@@ -143,41 +148,13 @@ describe('listBars', () => {
 });
 
 describe('rowButtons', () => {
-    it('stacks primary, second and "Details" in this order', () => {
-        expect(rowButtons({ primary: 'openstack', secondary: 'edit' })).toEqual([{ id: 'openstack', variant: 'filled' }, { id: 'edit', variant: 'outline' }, { id: 'details', variant: 'default' }]);
+    it('stacks primary, second and the clouds.yaml in this order', () => {
+        expect(rowButtons({ primary: 'openstack', secondary: 'edit', extra: 'clouds' })).toEqual([{ id: 'openstack', variant: 'filled' }, { id: 'edit', variant: 'outline' }, { id: 'clouds', variant: 'default' }]);
     });
 
-    it('keeps the order when one is missing and has no second "Details"', () => {
+    it('keeps the order when one is missing', () => {
         expect(rowButtons({ primary: 'openstack', secondary: 'details' }).map(b => b.id)).toEqual(['openstack', 'details']);
-        expect(rowButtons({ primary: null, secondary: 'edit' }).map(b => b.id)).toEqual(['edit', 'details']);
+        expect(rowButtons({ primary: null, secondary: 'edit', extra: 'clouds' }).map(b => b.id)).toEqual(['edit', 'clouds']);
         expect(rowButtons({ primary: 'details', secondary: null }).map(b => b.id)).toEqual(['details']);
-    });
-});
-
-describe('panelActions', () => {
-    it('leaves out what a tab of the panel covers and keeps the rest', () => {
-        const a = tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os', releasable: true, usage: true });
-        expect(panelActions(a)).toEqual({ primary: 'openstack', secondary: 'edit', menu: [{ id: 'release', danger: true }] });
-    });
-
-    it('moves the second action up when the first one is a tab', () => {
-        expect(panelActions({ primary: 'details', secondary: 'edit', menu: [] })).toEqual({ primary: 'edit', secondary: null, menu: [] });
-    });
-
-    it('keeps for a member only what no tab covers', () => {
-        const a = tileActions({ kind: 'cloud', can: { details: true }, openstackUrl: null, usage: true, memberView: true });
-        expect(panelActions(a)).toEqual({ primary: null, secondary: null, menu: [] });
-    });
-
-    it('ends up empty when only tabs were left', () => {
-        expect(panelActions({ primary: 'details', secondary: 'usage', menu: [{ id: 'members', danger: false }] })).toEqual({ primary: null, secondary: null, menu: [] });
-    });
-});
-
-describe('tileHasDetails', () => {
-    it('adds "Details" next to the two actions, unless one of them already is it', () => {
-        expect(tileHasDetails({ primary: 'openstack', secondary: 'edit' })).toBe(true);
-        expect(tileHasDetails({ primary: 'start', secondary: 'details' })).toBe(false);
-        expect(tileHasDetails({ primary: 'details', secondary: 'usage' })).toBe(false);
     });
 });

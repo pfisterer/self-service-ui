@@ -26,7 +26,7 @@ import { withCurrentParent } from './component-budget-select.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
 import { RaiseBudgetOffer, useBudgetChain } from './component-raise-budget.jsx';
 import { autoApproveHeadroom, budgetShortfall, canRaise, changeOutcome, COLOR, managesChainOf, projectNeed, raisePlan, nodeTitle, ownerEmail as nodeOwnerEmail, defaultsWithin, effectiveLimit, getAuthUserEmail, holdsProject, isAvailability, isRate, liveAllocations, payingBudgets, soleBudgetId, isPoolAutoApprove, latestProjectEnd, requestOutcome, resourceSummaryText, roomIn, visibleResources, measuredUse, openstackSide, resourceLabel, budgetKinds, catalogKinds, mostSpecificFirst, projectKinds, resourcesOfKinds, PROJECT_KINDS, NEW_PROJECT_KINDS, kindOfResource, isLab, endDate, endDay, expiryTone, expiryValue, followMaxBudgets, isConsumption } from './util-project.jsx';
-import { nodeExtraTabs } from './modal-inspect.jsx';
+import { BudgetCaps, nodeExtraTabs } from './modal-inspect.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { ExternalGroups } from './component-external-groups.jsx';
 import { LlmLimitHints } from './component-llm-limits.jsx';
@@ -554,7 +554,7 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
     })();
     const resourceTabValue = (kind) => (kind && resourceTabKinds.length > 1 ? `${TAB_RESOURCES}-${kind}` : TAB_RESOURCES);
     const firstResourceTab = resourceTabValue(resourceTabKinds[0]);
-    // A dialog opened on one kind's resources (resources-llm, "Modelle und Grenzen" of the side panel) lands on that kind's tab, and on the one resources tab where the project has no tab per kind: the caller cannot know how the dialog splits them.
+    // A dialog opened on one kind's resources (resources-llm, "Modelle und Grenzen" of the tile's "Mehr") lands on that kind's tab, and on the one resources tab where the project has no tab per kind: the caller cannot know how the dialog splits them.
     const shownTab = activeTab.startsWith(`${TAB_RESOURCES}-`) && !resourceTabKinds.map(resourceTabValue).includes(activeTab) ? firstResourceTab : activeTab;
     const resourceById = Object.fromEntries((resources || []).map(r => [r.id, r]));
     const fieldsByTab = {
@@ -800,6 +800,8 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
                     )}
                 </>
             )}
+            {/* What its budgets set for it, read-only (changed in the budget). */}
+            {isChange && !isAdopt && <BudgetCaps node={node} resources={resources} />}
         </Stack>
     );
 

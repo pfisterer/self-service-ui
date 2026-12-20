@@ -1420,24 +1420,7 @@
             "paidFrom": "Bezahlt aus",
             "usage": "Auslastung"
         },
-        "tab": {
-            "overview": "Übersicht",
-            "allocations": "Zuteilungen",
-            "members": "Mitglieder",
-            "usage": "Verbrauch",
-            "history": "Verlauf"
-        },
-        "fact": {
-            "owner": "Verantwortlich",
-            "paidFrom": "Bezahlt aus",
-            "seeAllocations": "Zuteilungen ansehen",
-            "members": "Mitglieder",
-            "manage": "ansehen",
-            "created": "Angelegt"
-        },
-        "extras": "Batch-Jobs und Merkmale",
         "limits": "Grenzen aus den Budgets",
-        "editMembers": "Mitglieder bearbeiten",
         "heading_service": "Projekte",
         "viewLabel": "Ansicht",
         "viewCards": "Kacheln",

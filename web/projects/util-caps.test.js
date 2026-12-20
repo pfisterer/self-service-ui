@@ -122,7 +122,7 @@ describe('caps', () => {
     });
 });
 
-// The side panel of a project shows what of the caps applies to it: inherited_caps, read-only.
+// The dialog of a project shows what of the caps applies to it: inherited_caps, read-only.
 describe('projectCapLines', () => {
     const WS = (cap) => ({ ...cap, area: 'workspaces' });
     const SIDE = [WS(MINUTES), WS(HOURS), WS(PRIORITY), WS(PER_PERSON), WS(RUN), { id: 'other', name: 'Other', provider: 'q', min: 1, max: 9 }];

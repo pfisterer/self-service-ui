@@ -19,13 +19,13 @@ export const LIMITS_TAB = 'resources-llm';
 //   keys          whether the viewer has LLM keys to show (an LLM project they work in)
 //   overleaf      where a LaTeX project is worked on (Overleaf), else null
 //   jobs          whether the project allows batch jobs
-//   clouds        where the project's OpenStack credentials (clouds.yaml) are made (the token page with it chosen), else null
+//   clouds        where the project's OpenStack credentials (clouds.yaml) are made (the token page with it chosen), else null; a button of its own, not an entry of "Mehr"
 //   llm           whether the project has LLM resources (models, tokens, rate limits), whatever kind the tile speaks for
 //   decide        whether a decision of the viewer waits on it
 //   releasable    whether the viewer may give the whole project back (holders, or managers of every paying budget)
 //   usage         whether a consumption history exists (a cloud project)
 //   memberView    whether the viewer only works in it (no history, no members list)
-// It returns { primary, secondary, menu }: primary and secondary are action ids or null, menu a list of { id, danger }. The ids: openstack, start, keys, overleaf, decide, adopt, edit, details, usage, jobs, clouds, limits, members, history, link, release, delete-for-good.
+// It returns { primary, secondary, extra, open, menu }: primary, secondary and extra are action ids or null (extra: the clouds.yaml, a third button where there is one), open is the action of the project's one dialog ('edit' for those who may change it, else 'details'; the name of the project opens it too), menu a list of { id, danger }. The ids: openstack, start, keys, overleaf, decide, adopt, edit, details, usage, jobs, clouds, limits, members, history, link, release, delete-for-good.
 export function tileActions(facts) {
     const { kind, can = {}, openstackUrl = null, start = null, keys = false, overleaf = null, jobs = false, clouds = null, llm = false, decide = false, releasable = false, usage = false, memberView = false } = facts || {};
     const editOrDetails = can.change ? 'edit' : 'details';
@@ -43,8 +43,7 @@ export function tileActions(facts) {
         own && !taken.has(own) && own,
         usage && !taken.has('usage') && 'usage',
         jobs && 'jobs',
-        clouds && 'clouds',
-        // An LLM project's models and rate limits are resources of the project: changed or requested on the LLM resources tab of the edit dialog, which "Bearbeiten" opens on its first tab. Only for those who may change it; everyone else reads them in the side panel's overview.
+        // An LLM project's models and rate limits are resources of the project: changed or requested on the LLM resources tab of the edit dialog, which "Bearbeiten" opens on its first tab. Only for those who may change it; everyone else reads them in the read-only dialog.
         llm && can.change && 'limits',
         'members',
         !memberView && 'history',
@@ -52,7 +51,7 @@ export function tileActions(facts) {
     ].filter(Boolean).map(id => ({ id, danger: false }));
     if (can.release && releasable) menu.push({ id: 'release', danger: true });
     if (can.deleteForGood) menu.push({ id: 'delete-for-good', danger: true });
-    return { primary, secondary, menu };
+    return { primary, secondary, extra: clouds ? 'clouds' : null, open: editOrDetails, menu };
 }
 
 // tileFlag is the one chip a tile carries, only where something differs from "running as granted", the most pressing first; null otherwise. facts: status, provisioning, decide, overage (any resource over its limit), expiryTone ('red', 'orange' or 'gray'), envFailed, deleting, full (the label of a resource at USAGE_HIGH or more, else null).
@@ -91,27 +90,11 @@ export function listBars(resources, limit, inUse, kind, max = 3) {
     return tileBars(inScope, limit, inUse, Infinity).sort((a, b) => a.order - b.order).slice(0, max);
 }
 
-// PANEL_TAB_ACTIONS are the tile actions that only lead to a tab of the side panel; inside the panel the tabs are right there, so they are no buttons of their own.
-export const PANEL_TAB_ACTIONS = new Set(['details', 'usage', 'members', 'history']);
-
-// panelActions are a tile's actions as the side panel shows them: without those leading to one of its tabs. A second action moves up when the first one goes; "Mehr" keeps only what is left. All three may end up empty, and the panel then has no buttons at all.
-export function panelActions({ primary = null, secondary = null, menu = [] } = {}) {
-    const keep = (id) => (id && !PANEL_TAB_ACTIONS.has(id) ? id : null);
-    const first = keep(primary), second = keep(secondary);
-    // Copying the project's link is left out too: the panel is where one already is, and nobody missed it there.
-    return { primary: first ?? second, secondary: first ? second : null, menu: menu.filter(i => !PANEL_TAB_ACTIONS.has(i.id) && i.id !== 'link') };
-}
-
-// tileHasDetails says whether a tile or row needs its own "Details" button: it takes the place of the "Mehr" menu there, because everything in that menu is in the side panel (as a tab or in the panel's own "Mehr"). Not when one of the two visible actions already is "Details".
-export function tileHasDetails({ primary = null, secondary = null } = {}) {
-    return primary !== 'details' && secondary !== 'details';
-}
-
-// rowButtons are the buttons of a row of the list, one under the other in a fixed order: the primary action, the second one, "Details" (where neither of the two already is it). Each { id, variant }; a missing one leaves the others in their order.
-export function rowButtons({ primary = null, secondary = null } = {}) {
+// rowButtons are the buttons of a row of the list, one under the other in a fixed order: the primary action, the second one, the clouds.yaml ("Mehr" follows them). Each { id, variant }; a missing one leaves the others in their order.
+export function rowButtons({ primary = null, secondary = null, extra = null } = {}) {
     return [
         primary && { id: primary, variant: 'filled' },
         secondary && { id: secondary, variant: 'outline' },
-        tileHasDetails({ primary, secondary }) && { id: 'details', variant: 'default' },
+        extra && { id: extra, variant: 'default' },
     ].filter(Boolean);
 }

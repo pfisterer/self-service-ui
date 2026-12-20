@@ -17,6 +17,7 @@ import { capHistory } from './util-caps.js';
 import { useProjectConfig } from './projects.jsx';
 import { LlmLimitHints } from './component-llm-limits.jsx';
 import { AllocationList } from './component-allocations.jsx';
+import { ProjectCaps } from './component-caps.jsx';
 
 dayjs.extend(relativeTime);
 
@@ -106,12 +107,20 @@ function DetailsTab({ node, resources }) {
                 </Table.Tbody>
             </Table>
             <PendingChange node={node} resources={resources} />
+            {!isBudget(node) && <BudgetCaps node={node} resources={resources} />}
         </Stack>
     );
 }
 
-// PendingChange is the full before/after diff while a change awaits approval (nothing otherwise). Shared with the project's side panel (project-tile.jsx).
-export function PendingChange({ node, resources }) {
+// BudgetCaps is what applies to a project of the caps its budgets set (release times, local storage, batch jobs), read-only: changed in the budget, not in the project. Nothing where none applies. Shared with the project's edit dialog, on its Details tab.
+export function BudgetCaps({ node, resources }) {
+    const { t } = useTranslation();
+    const catalog = useProjectConfig()?.caps ?? [];
+    return <ProjectCaps catalog={catalog} values={node.inherited_caps} kinds={projectKinds(node, resources)} title={t('projects.v2.limits')} />;
+}
+
+// PendingChange is the full before/after diff while a change awaits approval (nothing otherwise).
+function PendingChange({ node, resources }) {
     return (
         <NodeChangesDiff
             resources={resources}
@@ -125,8 +134,8 @@ export function PendingChange({ node, resources }) {
     );
 }
 
-// ProjectResourcesNow is what a project holds: measured use of what it was granted where the services report it, the granted amounts otherwise, and the hints on an LLM project's limits. Shared with the project's side panel (project-tile.jsx).
-export function ProjectResourcesNow({ node, resources }) {
+// ProjectResourcesNow is what a project holds: measured use of what it was granted where the services report it, the granted amounts otherwise, and the hints on an LLM project's limits.
+function ProjectResourcesNow({ node, resources }) {
     return (
         <>
             {measuredUse(node)
@@ -272,6 +281,8 @@ export function ProjectConsumption({ node, resources }) {
 export function nodeExtraTabs(t, node, resources, activeTab) {
     if (!node) return [];
     return [
+        // What a project is booked to (each paying budget sets it on its allocation), sent only to those who look after it; read-only in both forms of the dialog. A budget's own are in its own dialog.
+        ...(!isBudget(node) && hasAttributes(node) ? [{ value: TAB_ATTRIBUTES, label: t('projects.attributes.tab'), content: <AttributesView node={node} /> }] : []),
         // A member gets no history: it names who did what (the API leaves it out).
         ...(isMemberView(node) ? [] : [{
             value: TAB_HISTORY, label: t('projects.inspect.tabHistory'),
@@ -406,7 +417,7 @@ export function NodeInspectModal({ opened, onClose, node, resources, initialTab 
         },
         ...(budget ? [{ value: TAB_AUTO_APPROVE, label: t('projects.budgetForm.tabAutoApprove'), content: <AutoApproveTab node={node} resources={resources} /> }] : []),
         // Sent only to those who look after the node; read-only here.
-        ...(hasAttributes(node) ? [{ value: TAB_ATTRIBUTES, label: t('projects.attributes.tab'), content: <AttributesView node={node} /> }] : []),
+        ...(budget && hasAttributes(node) ? [{ value: TAB_ATTRIBUTES, label: t('projects.attributes.tab'), content: <AttributesView node={node} /> }] : []),
         ...nodeExtraTabs(t, node, resources, tab),
     ];
 

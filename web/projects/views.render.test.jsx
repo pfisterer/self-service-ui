@@ -481,26 +481,27 @@ describe('the cloud project views render', () => {
     });
 });
 
-// The views with the unified tiles, the side panel, the budget sections and "Meine Ressourcen".
-describe('the tiles, the side panel and Meine Ressourcen render', () => {
+// The views with the unified tiles, the project's dialog, the budget sections and "Meine Ressourcen".
+describe('the tiles, the project dialog and Meine Ressourcen render', () => {
 
     it('AreaProjects shows the list with tiles', async () => {
         renderView(<AreaProjects area="cloud" />);
         expect(await screen.findByText(i18n.t('projects.v2.viewCards'))).toBeDefined();
     });
 
-    it('My Projects shows tiles with "Details" instead of "Mehr"; the name and "Details" open the side panel', async () => {
+    it('My Projects shows tiles with "Bearbeiten" and "Mehr"; the name opens the edit dialog, as "Bearbeiten" does', async () => {
         renderView(<MyProjectsView area="cloud" />);
         const name = await screen.findByText('Mein Projekt');
-        expect(screen.queryByRole('button', { name: i18n.t('projects.v2.more') })).toBeNull();
-        fireEvent.click(screen.getAllByRole('button', { name: i18n.t('projects.v2.action.details') })[0]);
-        expect(await screen.findByRole('tab', { name: i18n.t('projects.v2.tab.allocations') })).toBeDefined();
+        expect(screen.getAllByRole('button', { name: i18n.t('projects.v2.more') }).length).toBeGreaterThan(0);
         fireEvent.click(name);
-        expect(await screen.findByRole('tab', { name: i18n.t('projects.v2.tab.allocations') })).toBeDefined();
+        const dialog = await screen.findByRole('dialog');
+        // The edit dialog: fields to change, and the history as one of its tabs.
+        expect(within(dialog).getAllByRole('textbox').length).toBeGreaterThan(0);
+        expect(within(dialog).getAllByText(i18n.t('projects.inspect.tabHistory')).length).toBeGreaterThan(0);
         expectNoRenderFailure();
     });
 
-    it('"Details" of a project opens its side panel, not the details dialog — for a member without the history', async () => {
+    it('"Details" of a project a member works in opens the read-only dialog, without the history', async () => {
         const api = globalThis.__testApi;
         const listMine = api.listMine;
         api.listMine = async () => {
@@ -511,9 +512,10 @@ describe('the tiles, the side panel and Meine Ressourcen render', () => {
         renderView(<MyProjectsView area="cloud" />);
         await screen.findByText('Geteiltes Projekt');
         fireEvent.click(screen.getAllByRole('button', { name: i18n.t('projects.v2.action.details') })[0]);
-        expect(await screen.findByRole('tab', { name: i18n.t('projects.v2.tab.members') })).toBeDefined();
-        expect(screen.queryByRole('tab', { name: i18n.t('projects.v2.tab.history') })).toBeNull();
-        expect(screen.queryByText(i18n.t('projects.inspect.titleProject', { name: 'Geteiltes Projekt' }))).toBeNull();
+        const dialog = await screen.findByRole('dialog');
+        expect(within(dialog).getByText(i18n.t('projects.inspect.titleProject', { name: 'Geteiltes Projekt' }))).toBeDefined();
+        expect(within(dialog).queryAllByRole('textbox')).toHaveLength(0);
+        expect(within(dialog).queryByText(i18n.t('projects.inspect.tabHistory'))).toBeNull();
         expectNoRenderFailure();
     });
 

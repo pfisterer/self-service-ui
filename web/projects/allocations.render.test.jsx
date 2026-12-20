@@ -288,8 +288,7 @@ describe('a budget’s table row of a co-funded project', () => {
         };
         api.listChildren = async () => ({ items: [row], total: 1 });
         const onAction = vi.fn();
-        const onOpen = vi.fn();
-        renderView(<BudgetProjectsTable budget={KURS} resources={RESOURCES} onAction={onAction} onOpen={onOpen} />, { config: { resources: RESOURCES } });
+        renderView(<BudgetProjectsTable budget={KURS} resources={RESOURCES} onAction={onAction} />, { config: { resources: RESOURCES } });
 
         const tr = (await screen.findByText('DSKI Projekt')).closest('tr');
         expect(within(tr).getByText(t('projects.budgetProjects.coFunded', { count: 2 }))).toBeTruthy();
@@ -306,13 +305,15 @@ describe('a budget’s table row of a co-funded project', () => {
         expect(onAction).toHaveBeenLastCalledWith('allocation-end', row, undefined);
         fireEvent.click(within(tr).getByLabelText(t('projects.allocation.change')));
         expect(onAction).toHaveBeenLastCalledWith('allocations', row.project, 'a_kurs');
-        // Its attributes show in the side panel's allocations tab, without opening the row as well.
+        // Its attributes are set in the allocation dialog, without opening the row as well.
+        const calls = onAction.mock.calls.length;
         fireEvent.click(within(tr).getByLabelText(t('projects.allocation.attributes')));
-        expect(onOpen).toHaveBeenLastCalledWith(row.project, 'allocations');
-        expect(onOpen).toHaveBeenCalledTimes(1);
+        expect(onAction).toHaveBeenLastCalledWith('allocations', row.project, 'a_kurs');
+        expect(onAction).toHaveBeenCalledTimes(calls + 1);
 
+        // The row opens the project's one dialog, as its first icon does: editable for a manager of a budget paying for it.
         fireEvent.click(tr);
-        expect(onOpen).toHaveBeenLastCalledWith(row.project);
+        expect(onAction).toHaveBeenLastCalledWith('change', row.project, undefined);
     });
 
     it('offers to go on without an allocation that ends earlier, and marks one left behind', async () => {
@@ -324,7 +325,7 @@ describe('a budget’s table row of a co-funded project', () => {
         ];
         api.listChildren = async () => ({ items: rows, total: 2 });
         const onAction = vi.fn();
-        renderView(<BudgetProjectsTable budget={GRUND} resources={RESOURCES} onAction={onAction} onOpen={() => {}} />, { config: { resources: RESOURCES } });
+        renderView(<BudgetProjectsTable budget={GRUND} resources={RESOURCES} onAction={onAction} />, { config: { resources: RESOURCES } });
 
         const tr = (await screen.findByText('DSKI Projekt')).closest('tr');
         fireEvent.click(within(tr).getByLabelText(t('projects.allocation.endAlone')));

@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, screen } from '@testing-library/react';
 import { CAPS, renderView } from '/test/render-harness.jsx';
 
-// The tile keeps to facts: no purpose (the side panel has it), consumption as "x of y" (the test runs in English), the budget named as such with its path on hover.
+// The tile keeps to facts: no purpose (the project's dialog has it), consumption as "x of y" (the test runs in English), the budget named as such with its path on hover.
 
 vi.mock('/projects/cloud-status.jsx', () => ({
     useCloudStatus: () => ({ isRoot: false, pending: 0, hasBudgets: false, ready: true, offered: [], refresh: () => {} }),
@@ -17,7 +17,8 @@ vi.mock('/projects/token-labels.jsx', () => ({
 }));
 vi.mock('/ai-areas.jsx', () => ({ useAiAreasVisible: () => ({ llm: {}, workspaces: null, llmArea: null, anyVisible: false }) }));
 
-const { ProjectPanel, ProjectTile } = await import('/projects/project-tile.jsx');
+const { ProjectTile } = await import('/projects/project-tile.jsx');
+const { NodeInspectModal } = await import('/projects/modal-inspect.jsx');
 
 afterEach(cleanup);
 
@@ -31,16 +32,16 @@ const project = (allocations, extra = {}) => ({
 });
 const ctx = { resources: RESOURCES, filter: 'all', perspective: 'owner' };
 const opts = { config: CONFIG, user: { profile: { email: 'owner@example.org' } } };
-const tile = (node) => renderView(<ProjectTile node={node} ctx={ctx} onAction={() => {}} onOpen={() => {}} />, opts);
+const tile = (node) => renderView(<ProjectTile node={node} ctx={ctx} onAction={() => {}} />, opts);
 
 describe('tile facts', () => {
-    it('leaves the purpose to the side panel', async () => {
+    it('leaves the purpose to the project\'s dialog', async () => {
         const node = project([alloc('1', 'ZWR', [{ id: 'dhbw', name: 'DHBW' }, { id: 'zwr', name: 'ZWR' }])]);
         tile(node);
         expect(await screen.findByText('Mein LLM')).toBeTruthy();
         expect(screen.queryByText(REASON)).toBeNull();
         cleanup();
-        renderView(<ProjectPanel node={node} ctx={ctx} tab="overview" onTab={() => {}} onClose={() => {}} onAction={() => {}} onOpen={() => {}} />, opts);
+        renderView(<NodeInspectModal opened node={node} resources={RESOURCES} onClose={() => {}} />, opts);
         expect((await screen.findAllByText(REASON)).length).toBeGreaterThan(0);
     });
 

@@ -130,7 +130,7 @@ describe('node dialogs', () => {
         expect(fatal()).toEqual([]);
     });
 
-    // "Modelle und Grenzen" of the side panel opens the dialog on the LLM resources: their own tab where the project has one per kind, the only resources tab otherwise.
+    // "Modelle und Grenzen" of the tile's "Mehr" opens the dialog on the LLM resources: their own tab where the project has one per kind, the only resources tab otherwise.
     it('opened on the LLM resources it lands there, with one tab per kind and with one tab', async () => {
         const mixed = [
             { id: 'cores', name: 'Cores', default: 4, min: 1, max: 64, provider: 'openstack', area: 'cloud' },

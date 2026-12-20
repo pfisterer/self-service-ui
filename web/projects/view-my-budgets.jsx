@@ -14,7 +14,6 @@ import { BudgetCard } from './card-budget.jsx';
 import { ProjectCard } from './card-project.jsx';
 import { BudgetTree, budgetResultsToTreeData, budgetsToTreeData, budgetChildCount } from './component-budget-tree.jsx';
 import { BudgetProjectsTable } from './component-budget-projects.jsx';
-import { ProjectPanel, panelTab } from './project-tile.jsx';
 import { RetireModal } from './modal-retire.jsx';
 import { DecisionModal } from './modal-decide.jsx';
 import { BudgetFormModal } from './modal-budget-form.jsx';
@@ -26,7 +25,7 @@ import { useNodeDialog } from './use-node-dialog.jsx';
 import { useProjectConfig } from './projects.jsx';
 import { useTranslation } from 'react-i18next';
 import { useLocation, useRouter } from 'wouter';
-import { childrenById, COLOR, formatError, getAuthUserEmail, holdsProject, isAllocation, isBudget, requestedBy, requestTypes, requestType } from './util-project.jsx';
+import { childrenById, COLOR, deletesOnRequest, formatError, getAuthUserEmail, holdsProject, isAllocation, isBudget, projectActions, requestedBy, requestTypes, requestType } from './util-project.jsx';
 import { linkedBudgetId, linkedPaths } from './project-link.js';
 import { NodeStatusBadge } from './component-common.jsx';
 import { useCloudStatus } from './cloud-status.jsx';
@@ -116,12 +115,6 @@ export function MyBudgetsView({ params }) {
     // see the whole organization).
     const dlg = useNodeDialog();
     const [budgetForm, setBudgetForm] = useState(null); // { mode, parent?, node? } | null
-    // A project of the table opens in the side panel ({ node, tab }).
-    const [panel, setPanel] = useState(null);
-    // A project from a budget's table is its allocation's copy, without its history: the panel gets the project as it is stored, as the dialogs do.
-    const openPanel = (node, tab = 'overview') => (node?.kind === 'project' && !node.history
-        ? api.getNode(node.id).catch(() => node).then(full => setPanel({ node: full ?? node, tab }))
-        : setPanel({ node, tab }));
     const endAllocation = useEndAllocation();
 
     // Which of the managed budgets are drawn at the top.
@@ -391,14 +384,15 @@ export function MyBudgetsView({ params }) {
         navigate(`/${encodeURIComponent(node.id)}`, { replace: true });
     };
 
-    // A link to a project (from a mail, /projects?project=… for somebody who sees it through a budget) opens the project in its side panel over the budget paying for it, selected in the tree, instead of showing the project in place of a budget. linkedBudgetId prefers a budget the viewer manages.
+    // A link to a project (from a mail, /projects?project=… for somebody who sees it through a budget) opens the project's dialog over the budget paying for it (the edit dialog where the viewer may change it, else the read-only one), selected in the tree, instead of showing the project in place of a budget. linkedBudgetId prefers a budget the viewer manages.
     useEffect(() => {
         if (linked?.kind !== 'project') return;
         const project = linked;
         const budgetId = linkedBudgetId(project, rootBudgets.map(b => b.id));
-        // Panel and budget together, once the budget is known; a budget the viewer may not fetch leaves the project where it is, with its panel open.
+        // Dialog and budget together, once the budget is known; a budget the viewer may not fetch leaves the project where it is, with its dialog open.
         Promise.resolve(budgetId ? api.getNode(budgetId).catch(() => null) : null).then(budget => {
-            setPanel({ node: project, tab: 'overview' });
+            const editable = projectActions(project, { manager: true, canDelete: deletesOnRequest(config?.retirement) }).change;
+            dlg.open(editable ? 'change' : 'details', project);
             if (budget) select(budget);
         });
         // select and api are new every render; the link is what matters.
@@ -445,8 +439,6 @@ export function MyBudgetsView({ params }) {
             return endAllocation(node, { holder: holdsProject(node.project, userEmail), resources: config?.resources, atEnd: action === 'allocation-end-alone' })
                 .then(ok => ok && refresh());
         }
-        // A project's details are its side panel, not a dialog (a budget's stay the dialog).
-        if (action === 'details' && node?.kind === 'project') return openPanel(node, panelTab(tab));
         // A project from a budget's table comes as its allocation's copy, without its history: the dialogs get the project as it is stored.
         if (node?.kind === 'project' && !node.history && ['change', 'details', 'release', 'delete-for-good'].includes(action)) {
             return api.getNode(node.id).catch(() => node).then(full => dlg.open(action, full ?? node, tab));
@@ -690,9 +682,7 @@ export function MyBudgetsView({ params }) {
                                     when another budget is picked. */}
                                 {!selected.request_only && (
                                     <BudgetProjectsTable key={selected.id} budget={selected} resources={resources}
-                                        onAction={handleAction}
-                                        // A row opens its project in the side panel.
-                                        onOpen={(node, tab) => openPanel(node, tab)} />
+                                        onAction={handleAction} />
                                 )}
                             </Stack>
                         ) : (
@@ -705,12 +695,6 @@ export function MyBudgetsView({ params }) {
                     </Box>
                 </Flex>
             )}
-
-
-            <ProjectPanel node={panel?.node ?? null} tab={panel?.tab ?? 'overview'}
-                ctx={{ resources, filter: 'all', perspective: 'manager', managedIds, isRoot: cloudStatus.isRoot }}
-                onTab={(tab) => setPanel(p => (p ? { ...p, tab } : p))} onClose={() => setPanel(null)}
-                onAction={handleAction} onOpen={(node, tab) => openPanel(node, tab || 'overview')} />
 
             {/* ── Dialogs (one instance per view) ────────────────────────── */}
             {/* Keyed like every other dialog here, and for a sharper reason: this

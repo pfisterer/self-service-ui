@@ -36,7 +36,7 @@ const FILTER_STATUSES = ['approved', 'pending', 'change_pending', 'ended', 'reje
 // (change, decide, withdraw) and with the project (its dialog, releasing it
 // where the viewer manages all of it); clicking a row opens the project.
 // One tab per kind (no "all"), a column per resource always (the table scrolls instead of summing up), each cell a two-tone bar (used of granted), two sorts per column (Activity: belegt or verbraucht, Package: zugeteilt; the words in their tooltips), and by default the biggest user of the kind's first resource on top.
-export function BudgetProjectsTable({ budget, resources, onAction, onOpen }) {
+export function BudgetProjectsTable({ budget, resources, onAction }) {
     const { t } = useTranslation();
     const api = useNodesApi();
     const { user } = useAuth();
@@ -283,7 +283,7 @@ export function BudgetProjectsTable({ budget, resources, onAction, onOpen }) {
                                 {items.map(node => (
                                     <ProjectRow key={node.id} node={node} resources={resources} columns={columns}
                                         showBudget={deep && node.parent_id !== budget.id} me={me}
-                                        onAction={onAction} onOpen={onOpen} />
+                                        onAction={onAction} />
                                 ))}
                                 {items.length === 0 && !query.isPending && (
                                     <Table.Tr>
@@ -385,7 +385,7 @@ function ResourceCells({ node, columns }) {
     );
 }
 
-function ProjectRow({ node, resources, columns, onAction, onOpen, showBudget = false, me = '' }) {
+function ProjectRow({ node, resources, columns, onAction, showBudget = false, me = '' }) {
     const { t } = useTranslation();
     const config = useProjectConfig();
     // The row is the budget's allocation; the project it pays for is everything else.
@@ -402,7 +402,8 @@ function ProjectRow({ node, resources, columns, onAction, onOpen, showBudget = f
     const act = (action, target = project, extra) => (e) => { e.stopPropagation(); onAction(action, target, extra); };
 
     return (
-        <Table.Tr style={{ cursor: 'pointer' }} onClick={() => onOpen(project)}>
+        // A click on the row opens the project's one dialog, as its first icon does.
+        <Table.Tr style={{ cursor: 'pointer' }} onClick={act(can.change ? 'change' : 'details')}>
             <Table.Td>
                 <Group gap={6} wrap="nowrap">
                     <Text size="sm" fw={500} style={{ overflowWrap: 'anywhere' }}>{nodeTitle(project)}</Text>
@@ -476,8 +477,7 @@ function ProjectRow({ node, resources, columns, onAction, onOpen, showBudget = f
                     {mine.decide && <RowAction label={t('projects.actions.decide')} color={COLOR.attention} onClick={act('decide', node)}><Scale size="14" /></RowAction>}
                     {mine.change && others.length > 0 && <RowAction label={t('projects.allocation.change')} onClick={act('allocations', project, node.id)}><Package size="14" /></RowAction>}
                     {/* What this budget's part is booked to (cost centre and the like): the allocation dialog, where its managers set it. */}
-                    {/* Shown in the side panel's allocations tab, like everything that only shows a project: the dialog is one click further, behind "Ändern" there. */}
-                    {mine.end && <RowAction label={t('projects.allocation.attributes')} onClick={(e) => { e.stopPropagation(); onOpen(project, 'allocations'); }}><Tags size="14" /></RowAction>}
+                    {mine.end && <RowAction label={t('projects.allocation.attributes')} onClick={act('allocations', project, node.id)}><Tags size="14" /></RowAction>}
                     {mine.endAlone && <RowAction label={t('projects.allocation.endAlone')} color={COLOR.attention} onClick={act('allocation-end-alone', { ...node, project })}><CalendarX size="14" /></RowAction>}
                     {!isAlloc && can.adopt && <RowAction label={t('projects.actions.adopt')} color={COLOR.outside} onClick={act('adopt', node)}><Rocket size="14" /></RowAction>}
                     {/* Every action as its own icon, none behind a menu: a row may

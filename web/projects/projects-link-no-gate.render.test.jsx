@@ -5,7 +5,7 @@ import { Router } from 'wouter';
 import { memoryLocation } from 'wouter/memory-location';
 import { fakeNodesApi, renderView } from '/test/render-harness.jsx';
 
-// The app's routes as the browser mounts them, right after a page load: nothing waits for a gate any more. A notification mail's link /projects?project=<id> lands on the project's service page with its side panel open, and a reload on /admin/... or /latex/access shows the page, never "not found", while the cloud status is still being asked.
+// The app's routes as the browser mounts them, right after a page load: nothing waits for a gate any more. A notification mail's link /projects?project=<id> lands on the project's service page with its dialog open, and a reload on /admin/... or /latex/access shows the page, never "not found", while the cloud status is still being asked.
 
 vi.mock('/features.js', async (importOriginal) => ({ ...(await importOriginal()), cloudProjectsEnabled: true, groupsEnabled: true }));
 vi.mock('/projects/api-nodes.jsx', async (importOriginal) => ({ ...(await importOriginal()), useNodesApi: () => globalThis.__nodesApi }));
@@ -35,11 +35,11 @@ function renderAt(path) {
 afterEach(() => { cleanup(); delete globalThis.__nodesApi; });
 
 describe('the app routes right after a page load', () => {
-    it('sends /projects?project= to the project on its service page and opens its side panel', async () => {
+    it('sends /projects?project= to the project on its service page and opens its dialog', async () => {
         globalThis.__nodesApi = fakeNodesApi();
         const { memory } = renderAt('/projects?project=p_1');
         const dialog = await screen.findByRole('dialog', {}, { timeout: 3000 });
-        expect(within(dialog).getAllByText('Mein Projekt').length).toBeGreaterThan(0);
+        expect(within(dialog).getAllByText(/Mein Projekt/).length).toBeGreaterThan(0);
         expect(memory.history.at(-1)).toBe('/cloud/projects?project=p_1');
     });
 

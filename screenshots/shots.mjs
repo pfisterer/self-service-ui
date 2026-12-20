@@ -37,7 +37,8 @@ export const SHOTS = [
     },
     // projekte-und-budgets: one's budgets and projects.
     { name: 'budgets', path: '/admin/budgets' },
-    { name: 'cloud-projekte', path: '/cloud/projects' },
+    // cloud-projekte: the tiles with the clouds.yaml next to editing, as where the server offers OpenStack credentials.
+    { name: 'cloud-projekte', path: '/cloud/projects', fixtures: { 'projects GET /v1/config': OS_CREDENTIALS_CONFIG } },
     // cloud-api-tokens: the OpenStack credentials (clouds.yaml) under the API tokens of the cloud, with the project of the card chosen.
     {
         name: 'openstack-zugangsdaten', path: '/cloud/tokens?project=p_web',

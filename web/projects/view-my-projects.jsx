@@ -8,11 +8,12 @@ import { Loading, LoadError } from '/helper/query-state.jsx';
 import { useAuth } from '/providers/auth.jsx';
 import { useNodesApi } from './api-nodes.jsx';
 import { projectKeys } from './query-keys.js';
-import { ProjectPanel, ProjectsBoard, panelTab } from './project-tile.jsx';
+import { ProjectsBoard } from './project-tile.jsx';
 import { NewProjectButton } from './component-new-project-button.jsx';
 import { QuickStartButton } from './component-quick-start.jsx';
 import { CreateAnswer, LlmAutoProjectNotice, useLlmAutoProject } from './component-llm-auto-project.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
+import { NodeInspectModal } from './modal-inspect.jsx';
 import { RetireModal } from './modal-retire.jsx';
 import { DecisionModal } from './modal-decide.jsx';
 import { AllocationModal } from './modal-allocation.jsx';
@@ -29,9 +30,9 @@ import { useAiAreasVisible } from '/ai-areas.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
 import { jobMaxHours, projectHasJobs } from '/gpu/jobs.js';
 import { GroupChoices } from '/gpu/group-choice.jsx';
-import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
+import { COLOR, NEW_PROJECT_KINDS, PROJECT_SORTS, budgetKinds, deletesOnRequest, deletionRequested, getAuthUserEmail, holdsProject, isAvailability, isRetired, kindOfResource, mostSpecificFirst, ownerEmail, projectActions, projectKinds, resourcesOfKinds, sortProjects, pollWhileDeleting } from './util-project.jsx';
 
-// MyProjectsView lists the projects of one area (cloud, workspaces, llm) the signed-in user owns or shares, as tiles or a list with a side panel per project, and lets them request new ones, propose changes and release finished projects; what the budgets offer is in the tab Ressourcen of each service. Each section of the menu shows its own (see nav-sections.js). A project of several areas appears in each, its tile showing only that area's resources; the dialogs and the side panel keep the whole project.
+// MyProjectsView lists the projects of one area (cloud, workspaces, llm) the signed-in user owns or shares, as tiles or a list, each project with its one dialog (editable where the viewer may change it), and lets them request new ones, propose changes and release finished projects; what the budgets offer is in the tab Ressourcen of each service. Each section of the menu shows its own (see nav-sections.js). A project of several areas appears in each, its tile showing only that area's resources; the dialogs keep the whole project.
 export function MyProjectsView({ area = 'cloud' }) {
     const { t } = useTranslation();
     // The order the viewer picked last; anything the browser kept that is no
@@ -53,11 +54,11 @@ export function MyProjectsView({ area = 'cloud' }) {
     // The new-project dialog: null = closed, otherwise { kind } of the project.
     const [newProject, setNewProject] = useState(null);
     const dlg = useNodeDialog();
-    // The project a link names (?project=…, from a notification mail via /projects?project=…): its card is marked and scrolled to.
+    // The project a link names (?project=…, from a notification mail via /projects?project=…): its card is marked and scrolled to, and its dialog opens once.
     const linkedProject = new URLSearchParams(useSearch()).get('project');
-    // Cards or list, the viewer's choice kept per browser; the side panel of one project ({ id, tab }), opened on the linked project.
+    const [linkOpened, setLinkOpened] = useState(null);
+    // Cards or list, the viewer's choice kept per browser.
     const [view, setView] = useLocalStorage({ key: 'self-service.projects.view', defaultValue: 'cards', getInitialValueInEffect: false });
-    const [panel, setPanel] = useState(linkedProject ? { id: linkedProject, tab: 'overview' } : null);
 
     // Three lists, one screen. useQueries keeps them independent (a failing
     // eligible-budget lookup does not blank out the projects) while still
@@ -116,14 +117,21 @@ export function MyProjectsView({ area = 'cloud' }) {
         if (!linkedProject || !listed) return;
         document.getElementById(`project-${linkedProject}`)?.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
     }, [linkedProject, listed]);
-    // Giving back one allocation of a project, or extending it without one, is a confirmation, no dialog; everything else opens one. A project's details are its side panel, not a dialog.
+    // Giving back one allocation of a project, or extending it without one, is a confirmation, no dialog; everything else opens one.
     const handleAction = (action, node, tab) => {
         if (action === 'allocation-end' || action === 'allocation-end-alone') {
             return endAllocation(node, { holder: holdsProject(node.project, getAuthUserEmail(user)), resources: config?.resources, atEnd: action === 'allocation-end-alone' });
         }
-        if (action === 'details') return setPanel({ id: node.id, tab: panelTab(tab) });
         return dlg.open(action, node, tab);
     };
+    // The linked project's dialog, once per link, when the list holds it: the edit dialog for those who may change it, the read-only one for everyone else (as its name on the tile opens).
+    const linkedNode = linkedProject ? (projectsQuery.data?.items ?? []).find(n => n.id === linkedProject) ?? null : null;
+    // Set while rendering, not in an effect: the dialog's state changes once for the link, in the same pass that first finds the node.
+    if (linkedNode && linkOpened !== linkedProject) {
+        setLinkOpened(linkedProject);
+        const editable = linkedNode.viewer_relation !== 'member' && projectActions(linkedNode, { manager: false, canDelete: deletesOnRequest(config?.retirement) }).change;
+        dlg.open(editable ? 'change' : 'details', linkedNode);
+    }
 
     if (!api || !config || projectsQuery.isPending) return <Loading />;
     if (projectsQuery.isError) return <LoadError query={projectsQuery} title={t('projects.myProjects.loadError')} />;
@@ -193,7 +201,6 @@ export function MyProjectsView({ area = 'cloud' }) {
         jobsHref: jobsOf(node) && slugOf(node) ? `/workspaces/jobs?project=${encodeURIComponent(slugOf(node))}` : null,
         managedIds, isRoot: cloudStatus.isRoot,
     });
-    const panelNode = panel ? projects.items.find(n => n.id === panel.id) ?? null : null;
 
     return (
         <Stack>
@@ -256,13 +263,8 @@ export function MyProjectsView({ area = 'cloud' }) {
             {/* Workspaces: projects where the person chooses a group themself right now, above the cards, so it is not missed. */}
             {area === 'workspaces' && <GroupChoices projects={workspaceProjects.data} />}
 
-            <ProjectsBoard nodes={ordered} ctxOf={tileCtx} view={view} onAction={handleAction} marked={linkedProject}
-                onOpen={(node, tab) => setPanel({ id: node.id, tab: tab || 'overview' })} />
+            <ProjectsBoard nodes={ordered} ctxOf={tileCtx} view={view} onAction={handleAction} marked={linkedProject} />
             </Stack>
-
-            <ProjectPanel node={panelNode} ctx={panelNode ? tileCtx(panelNode) : {}} tab={panel?.tab ?? 'overview'}
-                onTab={(tab) => setPanel(p => (p ? { ...p, tab } : p))} onClose={() => setPanel(null)}
-                onAction={handleAction} onOpen={(node, tab) => setPanel({ id: node.id, tab: tab || 'overview' })} />
 
             {/* ── Dialogs (one instance per view) ────────────────────────── */}
             <ProjectFormModal
@@ -297,6 +299,8 @@ export function MyProjectsView({ area = 'cloud' }) {
                 onBudgetChanged={cloudStatus.refresh}
                 initialTab={dlg.tab}
             />
+            {/* The read-only form of the project's dialog, for those who may not change it. */}
+            <NodeInspectModal key={`details:${dlg.key}`} opened={dlg.is('details')} onClose={dlg.close} node={dlg.node} resources={resources} initialTab={dlg.tab} />
             <RetireModal key={`retire:${dlg.key}`} opened={dlg.is('release') || dlg.is('delete-for-good')}
                 mode={dlg.is('delete-for-good') ? 'delete' : 'release'} onClose={dlg.close} node={dlg.node} />
             {/* What each budget pays for a project: change it, give it back, or ask another budget for more. */}
