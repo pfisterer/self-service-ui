@@ -1363,6 +1363,10 @@
             "delete-for-good": "Endgültig löschen",
             "clouds": "clouds.yaml"
         },
+        "short": {
+            "openstack": "OpenStack",
+            "overleaf": "Overleaf"
+        },
         "hint": {
             "openstack": "das Projekt im OpenStack-Dashboard",
             "start": "JupyterLab oder VS Code im Browser",

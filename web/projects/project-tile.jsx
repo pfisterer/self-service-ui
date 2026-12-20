@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useLocation } from 'wouter';
 import { useTranslation } from 'react-i18next';
 import { useClipboard } from '@mantine/hooks';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, ExternalLink } from 'lucide-react';
 import { Anchor, Badge, Box, Button, Card, Group, Menu, Progress, Stack, Table, Text, Tooltip, UnstyledButton } from '@mantine/core';
 import { formatDate } from '../format-date.js';
 import { useProjectConfig } from './projects.jsx';
@@ -19,7 +19,7 @@ import {
 } from './util-project.jsx';
 import { LIMITS_TAB, listBars, rowButtons, tileActions, tileBars, tileFlag, tileKind } from './util-tile.js';
 
-// The unified project tile and what belongs to it: the list row and the "Mehr" menu. One shape for every kind: the kind, a chip only where something differs, the name (opening the project's one dialog: the edit dialog for those who may change it, the read-only one for everyone else), at most three bars, one line of facts, two buttons, the clouds.yaml where there is one, and "Mehr". The decisions are in util-tile.js.
+// The unified project tile and what belongs to it: the list row and the "Mehr" menu. One shape for every kind: the kind, a chip only where something differs, the name (opening the project's one dialog: the edit dialog for those who may change it, the read-only one for everyone else), at most three bars, one line of facts, two buttons and the clouds.yaml where there is one, the dialog's button with an arrow to the rest ("Mehr"). The decisions are in util-tile.js.
 
 // useTileModel gathers what a tile and a row show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), clouds (where its clouds.yaml is made, relative to the site), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
 export function useTileModel(node, ctx) {
@@ -109,54 +109,65 @@ export function useTileActs(model, { onAction }) {
     return { run, copied: clipboard.copied };
 }
 
-// MoreMenu is the "Mehr" button: well visible (a labelled, bordered button, not three dots), each entry with a short explanation, the dangerous ones red behind a divider. fullWidth: as wide as its column (the list).
-export function MoreMenu({ items, run, copied, size = 'sm', fullWidth = false }) {
+// MenuEntries are the entries of the menu behind a dialog button's arrow: each with a short explanation, the dangerous ones red behind a divider.
+function MenuEntries({ items, run, copied }) {
+    const { t } = useTranslation();
+    const firstDanger = items.findIndex(i => i.danger);
+    return items.map((item, i) => (
+        <Box key={item.id}>
+            {i === firstDanger && i > 0 && <Menu.Divider />}
+            <Menu.Item color={item.danger ? 'red' : undefined} onClick={() => run(item.id)} closeMenuOnClick={item.id !== 'link'}>
+                <Text size="sm" fw={600} c={item.danger ? 'red.7' : undefined}>
+                    {item.id === 'link' && copied ? t('projects.actions.linkCopied') : t(`projects.v2.action.${item.id}`)}
+                </Text>
+                <Text size="xs" c="dimmed">{t(`projects.v2.hint.${item.id}`)}</Text>
+            </Menu.Item>
+        </Box>
+    ));
+}
+
+// EXTERNAL are the actions that open another site in a new tab: they carry the external-link icon.
+const EXTERNAL = new Set(['openstack', 'overleaf']);
+
+// ActionButton is one button of a tile or a row. The button of the project's dialog ("Bearbeiten" or "Details", actions.open) carries the rest of the actions: a split button whose arrow opens them as a menu, labelled "Mehr" for screen readers. Without a menu it is a plain button. style and fullWidth size the whole. compact (the tile, where three buttons share one row): the short label where there is one ("OpenStack" for "In OpenStack öffnen"), the full one on hover.
+export function ActionButton({ id, variant = 'filled', size = 'sm', style, fullWidth = false, compact = false, menu = [], run, copied }) {
     const { t } = useTranslation();
     const [opened, setOpened] = useState(false);
-    if (!items.length) return null;
-    // A menu of one entry is a detour: the entry is its own button then (red when it is a dangerous one).
-    if (items.length === 1) {
-        const [item] = items;
-        return (
-            <Button variant={item.danger ? 'light' : 'default'} color={item.danger ? 'red' : undefined} size={size} fullWidth={fullWidth} title={t(`projects.v2.hint.${item.id}`)} onClick={() => run(item.id)}>
-                {item.id === 'link' && copied ? t('projects.actions.linkCopied') : t(`projects.v2.action.${item.id}`)}
-            </Button>
-        );
-    }
-    const firstDanger = items.findIndex(i => i.danger);
+    const color = id === 'decide' ? COLOR.attention : undefined;
+    const full = t(`projects.v2.action.${id}`);
+    const label = compact ? t(`projects.v2.short.${id}`, { defaultValue: full }) : full;
+    const title = id === 'clouds' ? t(`projects.v2.hint.${id}`) : label !== full ? full : undefined;
+    const icon = EXTERNAL.has(id) ? <ExternalLink size={14} /> : undefined;
+    if (!menu.length) return <Button size={size} variant={variant} color={color} style={style} fullWidth={fullWidth} title={title} rightSection={icon} onClick={() => run(id)}>{label}</Button>;
+    // The arrow is a button of its own, set off by a line: on a filled button the two would otherwise read as one.
+    const divider = variant === 'filled' ? '1px solid rgba(255, 255, 255, 0.5)' : undefined;
     return (
-        <Menu opened={opened} onChange={setOpened} position="bottom-end" width={270} shadow="md" withinPortal>
-            <Menu.Target>
-                <Button variant="default" size={size} fullWidth={fullWidth} rightSection={<ChevronDown size={14} />} aria-haspopup="menu">{t('projects.v2.more')}</Button>
-            </Menu.Target>
-            <Menu.Dropdown>
-                {items.map((item, i) => (
-                    <Box key={item.id}>
-                        {i === firstDanger && i > 0 && <Menu.Divider />}
-                        <Menu.Item color={item.danger ? 'red' : undefined} onClick={() => run(item.id)} closeMenuOnClick={item.id !== 'link'}>
-                            <Text size="sm" fw={600} c={item.danger ? 'red.7' : undefined}>
-                                {item.id === 'link' && copied ? t('projects.actions.linkCopied') : t(`projects.v2.action.${item.id}`)}
-                            </Text>
-                            <Text size="xs" c="dimmed">{t(`projects.v2.hint.${item.id}`)}</Text>
-                        </Menu.Item>
-                    </Box>
-                ))}
-            </Menu.Dropdown>
-        </Menu>
+        <Button.Group style={{ ...style, ...(fullWidth ? { width: '100%' } : {}) }}>
+            <Button size={size} variant={variant} color={color} style={{ flex: '1 1 auto' }} title={title} rightSection={icon} onClick={() => run(id)}>{label}</Button>
+            <Menu opened={opened} onChange={setOpened} position="bottom-end" width={270} shadow="md" withinPortal>
+                <Menu.Target>
+                    <Button size={size} variant={variant} color={color} px={8} style={divider ? { borderLeft: divider } : undefined} aria-label={t('projects.v2.more')} title={t('projects.v2.more')} aria-haspopup="menu"><ChevronDown size={14} /></Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                    <MenuEntries items={menu} run={run} copied={copied} />
+                </Menu.Dropdown>
+            </Menu>
+        </Button.Group>
     );
 }
 
-// TileButtons: the primary action (filled), the second one (outlined), the clouds.yaml (where there is one) and "Mehr". actions defaults to the tile's; nothing to show draws nothing.
-export function TileButtons({ model, acts, actions = model.actions, size = 'sm', grow = true }) {
-    const { t } = useTranslation();
-    const { primary, secondary, extra = null, menu } = actions;
-    if (!primary && !secondary && !extra && menu.length === 0) return null;
+// TileButtons: the primary action (filled), the second one (outlined) and the clouds.yaml (where there is one), in one row, each as wide as its label with the short labels (compact); the button of the project's dialog carries the menu of the rest. actions defaults to the tile's; nothing to show draws nothing.
+export function TileButtons({ model, acts, actions = model.actions, size = 'sm' }) {
+    const { primary, secondary, extra = null, open, menu } = actions;
+    if (!primary && !secondary && !extra) return null;
+    const button = (id, variant) => (
+        <ActionButton key={id} id={id} variant={variant} size={size} compact menu={id === open ? menu : []} run={acts.run} copied={acts.copied} />
+    );
     return (
         <Group gap="xs" wrap="wrap">
-            {primary && <Button size={size} style={grow ? { flex: '1 0 auto' } : undefined} color={primary === 'decide' ? COLOR.attention : undefined} onClick={() => acts.run(primary)}>{t(`projects.v2.action.${primary}`)}</Button>}
-            {secondary && <Button size={size} variant="outline" style={grow ? { flex: '1 0 auto' } : undefined} onClick={() => acts.run(secondary)}>{t(`projects.v2.action.${secondary}`)}</Button>}
-            {extra && <Button size={size} variant="default" title={t(`projects.v2.hint.${extra}`)} onClick={() => acts.run(extra)}>{t(`projects.v2.action.${extra}`)}</Button>}
-            <MoreMenu items={menu} run={acts.run} copied={acts.copied} size={size} />
+            {primary && button(primary, 'filled')}
+            {secondary && button(secondary, 'outline')}
+            {extra && button(extra, 'default')}
         </Group>
     );
 }
@@ -268,19 +279,15 @@ export function ProjectTile({ node, ctx, onAction, marked = false }) {
     );
 }
 
-// RowButtons are the buttons of a row of the list: one under the other, each as wide as the column, always in the same order (primary, second, clouds.yaml, "Mehr"), so they stand at the same place from row to row.
+// RowButtons are the buttons of a row of the list: one under the other, each as wide as the column, always in the same order (primary, second, clouds.yaml), so they stand at the same place from row to row; the button of the project's dialog carries the menu of the rest, as on the tile.
 export function RowButtons({ actions, run, copied }) {
-    const { t } = useTranslation();
     const buttons = rowButtons(actions);
-    if (!buttons.length && !actions.menu.length) return null;
+    if (!buttons.length) return null;
     return (
         <Stack gap={4}>
             {buttons.map(b => (
-                <Button key={b.id} size="xs" fullWidth variant={b.variant} color={b.id === 'decide' ? COLOR.attention : undefined} onClick={() => run(b.id)}>
-                    {t(`projects.v2.action.${b.id}`)}
-                </Button>
+                <ActionButton key={b.id} id={b.id} variant={b.variant} size="xs" fullWidth menu={b.id === actions.open ? actions.menu : []} run={run} copied={copied} />
             ))}
-            <MoreMenu items={actions.menu} run={run} copied={copied} size="xs" fullWidth />
         </Stack>
     );
 }

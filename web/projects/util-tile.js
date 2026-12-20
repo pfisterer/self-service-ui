@@ -90,7 +90,7 @@ export function listBars(resources, limit, inUse, kind, max = 3) {
     return tileBars(inScope, limit, inUse, Infinity).sort((a, b) => a.order - b.order).slice(0, max);
 }
 
-// rowButtons are the buttons of a row of the list, one under the other in a fixed order: the primary action, the second one, the clouds.yaml ("Mehr" follows them). Each { id, variant }; a missing one leaves the others in their order.
+// rowButtons are the buttons of a row of the list, one under the other in a fixed order: the primary action, the second one, the clouds.yaml (the button of the project's dialog among them carries "Mehr"). Each { id, variant }; a missing one leaves the others in their order.
 export function rowButtons({ primary = null, secondary = null, extra = null } = {}) {
     return [
         primary && { id: primary, variant: 'filled' },
