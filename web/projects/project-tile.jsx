@@ -21,7 +21,7 @@ import { LIMITS_TAB, listBars, rowButtons, tileActions, tileBars, tileFlag, tile
 
 // The unified project tile and what belongs to it: the list row and the "Mehr" menu. One shape for every kind: the kind, a chip only where something differs, the name (opening the project's one dialog: the edit dialog for those who may change it, the read-only one for everyone else), at most three bars, one line of facts, two buttons and the clouds.yaml where there is one, the dialog's button with an arrow to the rest ("Mehr"). The decisions are in util-tile.js.
 
-// useTileModel gathers what a tile and a row show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), clouds (where its clouds.yaml is made, relative to the site), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
+// useTileModel gathers what a tile and a row show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), clouds (whether the viewer gets a clouds.yaml for it: the tile's button opens its dialog), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
 export function useTileModel(node, ctx) {
     const { t } = useTranslation();
     const config = useProjectConfig();
@@ -84,7 +84,7 @@ export function useTileModel(node, ctx) {
 export function useTileActs(model, { onAction }) {
     const [, navigate] = useLocation();
     const clipboard = useClipboard({ timeout: 1500 });
-    const { node, decideOn, openstackUrl, overleaf, start, jobsHref, clouds } = model;
+    const { node, decideOn, openstackUrl, overleaf, start, jobsHref } = model;
     const editable = model.actions?.open === 'edit';
     const openOn = (tab) => onAction?.(editable ? 'change' : 'details', node, tab);
     const run = (id) => {
@@ -94,7 +94,7 @@ export function useTileActs(model, { onAction }) {
             case 'keys': navigate('~/llm/keys'); break;
             case 'overleaf': window.open(overleaf, '_blank', 'noopener'); break;
             case 'jobs': navigate(`~${jobsHref}`); break;
-            case 'clouds': navigate(`~${clouds}`); break;
+            case 'clouds': onAction?.('clouds', node); break;
             case 'decide': onAction?.('decide', decideOn ? allocationNode(decideOn, node) : node); break;
             case 'edit': onAction?.('change', node); break;
             case 'limits': onAction?.('change', node, LIMITS_TAB); break;

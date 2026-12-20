@@ -1623,6 +1623,14 @@
         "actingAs": "The person creates keys in their own sign-in."
     },
     "osCredentials": {
+        "createFile": "Create clouds.yaml",
+        "dialogTitle": "clouds.yaml for {{name}}",
+        "dialogIntro": "Credentials for the openstack command line and OpenTofu, for this project only. They end with the membership, the project or the expiry date.",
+        "nameHint": "What for, e.g. “laptop” or “OpenTofu”",
+        "existing": "Existing credentials for this project",
+        "noneHere": "None yet.",
+        "expiresAt": "expires {{date}}",
+        "all": "All OpenStack credentials",
         "title": "OpenStack credentials",
         "intro": "Credentials for the openstack command line and OpenTofu: one application credential per chosen project, delivered as clouds.yaml. They apply to that project only and end with the membership, the project or the expiry date.",
         "noProject": "Credentials are available for active cloud projects in which you are the owner, a member or a reader.",

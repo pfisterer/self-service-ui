@@ -1623,6 +1623,14 @@
         "actingAs": "Schlüssel legt die Person selbst in ihrer eigenen Anmeldung an."
     },
     "osCredentials": {
+        "createFile": "clouds.yaml erstellen",
+        "dialogTitle": "clouds.yaml für {{name}}",
+        "dialogIntro": "Zugangsdaten für die openstack-Kommandozeile und OpenTofu, nur für dieses Projekt. Sie enden mit der Mitgliedschaft, dem Projekt oder dem Ablaufdatum.",
+        "nameHint": "Wofür, z. B. „Laptop“ oder „OpenTofu“",
+        "existing": "Vorhandene Zugangsdaten für dieses Projekt",
+        "noneHere": "Noch keine.",
+        "expiresAt": "läuft ab am {{date}}",
+        "all": "Alle OpenStack-Zugangsdaten",
         "title": "OpenStack-Zugangsdaten",
         "intro": "Zugangsdaten für die openstack-Kommandozeile und OpenTofu: je gewähltem Projekt eine Application Credential, ausgeliefert als clouds.yaml. Sie gelten nur für dieses Projekt und enden mit der Mitgliedschaft, dem Projekt oder dem Ablaufdatum.",
         "noProject": "Zugangsdaten gibt es für aktive Cloud-Projekte, in denen die Rolle Inhaberin bzw. Inhaber, Mitglied oder Leserin bzw. Leser besteht.",

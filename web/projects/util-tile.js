@@ -19,7 +19,7 @@ export const LIMITS_TAB = 'resources-llm';
 //   keys          whether the viewer has LLM keys to show (an LLM project they work in)
 //   overleaf      where a LaTeX project is worked on (Overleaf), else null
 //   jobs          whether the project allows batch jobs
-//   clouds        where the project's OpenStack credentials (clouds.yaml) are made (the token page with it chosen), else null; a button of its own, not an entry of "Mehr"
+//   clouds        whether the viewer gets OpenStack credentials (clouds.yaml) for the project; a button of its own that opens their dialog, not an entry of "Mehr"
 //   llm           whether the project has LLM resources (models, tokens, rate limits), whatever kind the tile speaks for
 //   decide        whether a decision of the viewer waits on it
 //   releasable    whether the viewer may give the whole project back (holders, or managers of every paying budget)

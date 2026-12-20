@@ -152,7 +152,7 @@ function downloadYaml(yaml) {
 }
 
 // FreshCloudsYaml is the dialog body after creating: the file once, to download or copy, with the warning that it holds credentials.
-function FreshCloudsYaml({ yaml, onClose }) {
+export function FreshCloudsYaml({ yaml, onClose }) {
     const { t } = useTranslation();
     const { showError } = useErrorModal();
     const [copied, setCopied] = useState(false);

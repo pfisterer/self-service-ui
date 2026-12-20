@@ -14,6 +14,7 @@ import { QuickStartButton } from './component-quick-start.jsx';
 import { CreateAnswer, LlmAutoProjectNotice, useLlmAutoProject } from './component-llm-auto-project.jsx';
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { NodeInspectModal } from './modal-inspect.jsx';
+import { CloudsYamlModal } from '/tokens/clouds-yaml-modal.jsx';
 import { RetireModal } from './modal-retire.jsx';
 import { DecisionModal } from './modal-decide.jsx';
 import { AllocationModal } from './modal-allocation.jsx';
@@ -99,7 +100,7 @@ export function MyProjectsView({ area = 'cloud' }) {
         return `/servers/start?project=${encodeURIComponent(p.slug)}`;
     };
 
-    // OpenStack credentials (clouds.yaml): the token page with the project chosen, for the projects the person gets credentials for, where the server offers them. The effective tokens (cache shared with the act-as provider) say which groups the person is in.
+    // OpenStack credentials (clouds.yaml): the dialog of the tile's button, for the projects the person gets credentials for, where the server offers them. The effective tokens (cache shared with the act-as provider) say which groups the person is in.
     const actAs = useQuery({ queryKey: ['act-as', 'cloud'], queryFn: () => api.getActAs(), enabled: !!api && !!config?.openstackCredentials && area === 'cloud', retry: false, staleTime: 5 * 60 * 1000 });
 
     const [projectsQuery, myBudgetsQuery, eligibleQuery] = useQueries({
@@ -140,7 +141,7 @@ export function MyProjectsView({ area = 'cloud' }) {
     const projects = projectsQuery.data ?? { items: [], total: 0 };
     const cloudsIds = new Set(config.openstackCredentials && area === 'cloud'
         ? credentialProjects(projects.items, getAuthUserEmail(user), resources, actAs.data?.effective_tokens).map(p => p.id) : []);
-    const cloudsOf = (node) => (cloudsIds.has(node.id) ? `/cloud/tokens?project=${encodeURIComponent(node.id)}` : null);
+    const cloudsOf = (node) => cloudsIds.has(node.id);
     // The projects of this area. One that holds nothing yet belongs to every
     // area, so it never goes missing.
     const kinds = [area];
@@ -301,6 +302,8 @@ export function MyProjectsView({ area = 'cloud' }) {
             />
             {/* The read-only form of the project's dialog, for those who may not change it. */}
             <NodeInspectModal key={`details:${dlg.key}`} opened={dlg.is('details')} onClose={dlg.close} node={dlg.node} resources={resources} initialTab={dlg.tab} />
+            {/* The clouds.yaml of one project, made right here. */}
+            <CloudsYamlModal key={`clouds:${dlg.key}`} project={dlg.is('clouds') ? dlg.node : null} onClose={dlg.close} />
             <RetireModal key={`retire:${dlg.key}`} opened={dlg.is('release') || dlg.is('delete-for-good')}
                 mode={dlg.is('delete-for-good') ? 'delete' : 'release'} onClose={dlg.close} node={dlg.node} />
             {/* What each budget pays for a project: change it, give it back, or ask another budget for more. */}
