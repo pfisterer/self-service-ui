@@ -18,24 +18,50 @@ import { TOKEN_SCOPES } from '/tokens/scopes.js';
 import { DEFAULT_LIFETIME, scopeLifetimes } from '/tokens/token-scope-panel.jsx';
 import { buildCredentialsFile, buildExampleMainTf, publicApiUrls } from './opentofu-files.js';
 
-// OpenTofuSetup is the card "Für OpenTofu einrichten" of the developer page: one click makes an API token for each of the two services the provider pfisterer/dhbwcloud talks to (projects API and DNS API, same lifetime, not read-only) and hands out ~/.config/dhbw-cloud/credentials.json plus an example main.tf. The tokens and the files live in this component's state only, until the dialog is closed.
-export function OpenTofuSetup() {
-    const { t } = useTranslation();
+// useOpenTofuSetup says whether OpenTofu can be set up here: both APIs (projects and DNS) and the public address of both known; { nodesApi, zonesApi, urls } then, else null. Without both APIs there is no complete set of credentials to offer, and without the addresses the file would carry a guess.
+export function useOpenTofuSetup() {
     const nodesApi = useNodesApi();
     const zonesApi = useZonesApi();
-    // Without both APIs there is no complete set of credentials to offer.
     if (!nodesApi || !zonesApi) return null;
-    // Without a known public address of both APIs the file would carry a guess, so nothing is offered.
     const urls = publicApiUrls(window.appconfig);
     if (!urls.osMgt || !urls.dns) return null;
-    return <Card t={t} nodesApi={nodesApi} zonesApi={zonesApi} urls={urls} />;
+    return { nodesApi, zonesApi, urls };
 }
 
-function Card({ t, nodesApi, zonesApi, urls }) {
+// OpenTofuSetup is the card "Für OpenTofu einrichten" of the developer page: its button opens the OpenTofu dialog (OpenTofuDialog). Nothing where OpenTofu cannot be set up.
+export function OpenTofuSetup() {
+    const { t } = useTranslation();
+    const setup = useOpenTofuSetup();
+    const [opened, setOpened] = useState(false);
+    if (!setup) return null;
+    return (
+        <Paper withBorder radius="md" p="md">
+            <Group justify="space-between" align="center" wrap="wrap">
+                <div style={{ flex: 1, minWidth: 240 }}>
+                    <Text fw={700}>{t('opentofu.title')}</Text>
+                    <Text size="sm" c="dimmed">{t('opentofu.intro')}</Text>
+                </div>
+                <Button leftSection={<Terminal size={14} />} onClick={() => setOpened(true)}>{t('opentofu.open')}</Button>
+            </Group>
+            <OpenTofuDialog setup={setup} opened={opened} onClose={() => setOpened(false)} />
+        </Paper>
+    );
+}
+
+// OpenTofuModal is the OpenTofu dialog on its own, for the "CLI" menu of a cloud project's tile. Nothing where OpenTofu cannot be set up.
+export function OpenTofuModal({ opened, onClose }) {
+    const setup = useOpenTofuSetup();
+    if (!setup) return null;
+    return <OpenTofuDialog setup={setup} opened={opened} onClose={onClose} />;
+}
+
+// OpenTofuDialog: one click makes an API token for each of the two services the provider pfisterer/dhbwcloud talks to (projects API and DNS API, same lifetime, not read-only) and hands out ~/.config/dhbw-cloud/credentials.json plus an example main.tf. The tokens and the files live in this component's state only, until the dialog is closed.
+function OpenTofuDialog({ setup, opened, onClose }) {
+    const { t } = useTranslation();
+    const { nodesApi, zonesApi, urls } = setup;
     const { user } = useAuth();
     const config = useProjectConfig();
     const queryClient = useQueryClient();
-    const [opened, setOpened] = useState(false);
     const [lifetime, setLifetime] = useState(DEFAULT_LIFETIME);
     const [busy, setBusy] = useState(false);
     const [problem, setProblem] = useState('');
@@ -52,7 +78,7 @@ function Card({ t, nodesApi, zonesApi, urls }) {
     const options = scopeLifetimes(scopes[0], t).filter(o => scopeLifetimes(scopes[1], t).some(x => x.value === o.value));
 
     function close() {
-        setOpened(false);
+        onClose();
         setFiles(null);
         setProblem('');
     }
@@ -84,29 +110,20 @@ function Card({ t, nodesApi, zonesApi, urls }) {
     }
 
     return (
-        <Paper withBorder radius="md" p="md">
-            <Group justify="space-between" align="center" wrap="wrap">
-                <div style={{ flex: 1, minWidth: 240 }}>
-                    <Text fw={700}>{t('opentofu.title')}</Text>
-                    <Text size="sm" c="dimmed">{t('opentofu.intro')}</Text>
-                </div>
-                <Button leftSection={<Terminal size={14} />} onClick={() => setOpened(true)}>{t('opentofu.open')}</Button>
-            </Group>
-            <Modal opened={opened} onClose={close} closeOnClickOutside={false} title={t('opentofu.dialogTitle')} size="xl" centered>
-                {files ? <Files files={files} onClose={close} /> : (
-                    <Stack gap="sm">
-                        <Text size="sm">{t('opentofu.explain')}</Text>
-                        <Select label={t('opentofu.lifetime')} w={200} data={options} value={lifetime} allowDeselect={false}
-                            onChange={v => setLifetime(v ?? DEFAULT_LIFETIME)} comboboxProps={{ withinPortal: true }} />
-                        {problem && <Alert color="red" variant="light">{problem}</Alert>}
-                        <Group justify="flex-end">
-                            <Button variant="default" onClick={close}>{t('opentofu.cancel')}</Button>
-                            <Button loading={busy} onClick={create}>{t('opentofu.create')}</Button>
-                        </Group>
-                    </Stack>
-                )}
-            </Modal>
-        </Paper>
+        <Modal opened={opened} onClose={close} closeOnClickOutside={false} title={t('opentofu.dialogTitle')} size="xl" centered>
+            {files ? <Files files={files} onClose={close} /> : (
+                <Stack gap="sm">
+                    <Text size="sm">{t('opentofu.explain')}</Text>
+                    <Select label={t('opentofu.lifetime')} w={200} data={options} value={lifetime} allowDeselect={false}
+                        onChange={v => setLifetime(v ?? DEFAULT_LIFETIME)} comboboxProps={{ withinPortal: true }} />
+                    {problem && <Alert color="red" variant="light">{problem}</Alert>}
+                    <Group justify="flex-end">
+                        <Button variant="default" onClick={close}>{t('opentofu.cancel')}</Button>
+                        <Button loading={busy} onClick={create}>{t('opentofu.create')}</Button>
+                    </Group>
+                </Stack>
+            )}
+        </Modal>
     );
 }
 

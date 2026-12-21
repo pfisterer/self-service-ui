@@ -15,6 +15,7 @@ import { CreateAnswer, LlmAutoProjectNotice, useLlmAutoProject } from './compone
 import { ProjectFormModal } from './modal-project-form.jsx';
 import { NodeInspectModal } from './modal-inspect.jsx';
 import { CloudsYamlModal } from '/tokens/clouds-yaml-modal.jsx';
+import { OpenTofuModal, useOpenTofuSetup } from '/developer/opentofu-setup.jsx';
 import { RetireModal } from './modal-retire.jsx';
 import { DecisionModal } from './modal-decide.jsx';
 import { AllocationModal } from './modal-allocation.jsx';
@@ -25,7 +26,7 @@ import { useCloudStatus } from './cloud-status.jsx';
 import { credentialProjects } from '/storage/eligible.js';
 import { useObjectStorageConfig } from '/storage/use-object-storage.js';
 import { useTranslation } from 'react-i18next';
-import { llmEnabled } from '/features.js';
+import { cloudProjectsEnabled, dnsZonesEnabled, llmEnabled } from '/features.js';
 import { useGpuApi } from '/gpu/api-gpu.jsx';
 import { useAiAreasVisible } from '/ai-areas.jsx';
 import { gpuKeys } from '/gpu/query-keys.js';
@@ -55,6 +56,7 @@ export function MyProjectsView({ area = 'cloud' }) {
     // The new-project dialog: null = closed, otherwise { kind } of the project.
     const [newProject, setNewProject] = useState(null);
     const dlg = useNodeDialog();
+    const tofu = useOpenTofuSetup() !== null && cloudProjectsEnabled && dnsZonesEnabled && area === 'cloud';
     // The project a link names (?project=…, from a notification mail via /projects?project=…): its card is marked and scrolled to, and its dialog opens once.
     const linkedProject = new URLSearchParams(useSearch()).get('project');
     const [linkOpened, setLinkOpened] = useState(null);
@@ -142,6 +144,7 @@ export function MyProjectsView({ area = 'cloud' }) {
     const cloudsIds = new Set(config.openstackCredentials && area === 'cloud'
         ? credentialProjects(projects.items, getAuthUserEmail(user), resources, actAs.data?.effective_tokens).map(p => p.id) : []);
     const cloudsOf = (node) => cloudsIds.has(node.id);
+    // OpenTofu beside the clouds.yaml (the tile's "CLI" menu), where it can be set up: projects and DNS on, both public API addresses known.
     // The projects of this area. One that holds nothing yet belongs to every
     // area, so it never goes missing.
     const kinds = [area];
@@ -199,6 +202,7 @@ export function MyProjectsView({ area = 'cloud' }) {
         resources: areaResources, allResources: resources, filter: area, perspective: memberOnly(node) ? 'member' : 'owner', start: startOf(node), envBuild: envBuildOf(node),
         active: activeOf(node),
         clouds: cloudsOf(node),
+        tofu,
         jobsHref: jobsOf(node) && slugOf(node) ? `/workspaces/jobs?project=${encodeURIComponent(slugOf(node))}` : null,
         managedIds, isRoot: cloudStatus.isRoot,
     });
@@ -304,6 +308,8 @@ export function MyProjectsView({ area = 'cloud' }) {
             <NodeInspectModal key={`details:${dlg.key}`} opened={dlg.is('details')} onClose={dlg.close} node={dlg.node} resources={resources} initialTab={dlg.tab} />
             {/* The clouds.yaml of one project, made right here. */}
             <CloudsYamlModal key={`clouds:${dlg.key}`} project={dlg.is('clouds') ? dlg.node : null} onClose={dlg.close} />
+            {/* OpenTofu from the tile's "CLI" menu: the dialog of the card on /developer. */}
+            {tofu && <OpenTofuModal key={`opentofu:${dlg.key}`} opened={dlg.is('opentofu')} onClose={dlg.close} />}
             <RetireModal key={`retire:${dlg.key}`} opened={dlg.is('release') || dlg.is('delete-for-good')}
                 mode={dlg.is('delete-for-good') ? 'delete' : 'release'} onClose={dlg.close} node={dlg.node} />
             {/* What each budget pays for a project: change it, give it back, or ask another budget for more. */}

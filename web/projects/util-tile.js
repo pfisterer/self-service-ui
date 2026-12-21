@@ -20,14 +20,15 @@ export const LIMITS_TAB = 'resources-llm';
 //   overleaf      where a LaTeX project is worked on (Overleaf), else null
 //   jobs          whether the project allows batch jobs
 //   clouds        whether the viewer gets OpenStack credentials (clouds.yaml) for the project; a button of its own that opens their dialog, not an entry of "Mehr"
+//   tofu          whether OpenTofu can be set up here: then that button is "CLI", a menu of clouds.yaml and OpenTofu
 //   llm           whether the project has LLM resources (models, tokens, rate limits), whatever kind the tile speaks for
 //   decide        whether a decision of the viewer waits on it
 //   releasable    whether the viewer may give the whole project back (holders, or managers of every paying budget)
 //   usage         whether a consumption history exists (a cloud project)
 //   memberView    whether the viewer only works in it (no history, no members list)
-// It returns { primary, secondary, extra, open, menu }: primary, secondary and extra are action ids or null (extra: the clouds.yaml, a third button where there is one), open is the action of the project's one dialog ('edit' for those who may change it, else 'details'; the name of the project opens it too), menu a list of { id, danger }. The ids: openstack, start, keys, overleaf, decide, adopt, edit, details, usage, jobs, clouds, limits, members, history, link, release, delete-for-good.
+// It returns { primary, secondary, extra, extraMenu, open, menu }: primary, secondary and extra are action ids or null (extra: 'clouds', or 'cli' with tofu, a third button where there is one; extraMenu: the action ids of the 'cli' menu, else empty), open is the action of the project's one dialog ('edit' for those who may change it, else 'details'; the name of the project opens it too), menu a list of { id, danger }. The ids: openstack, start, keys, overleaf, decide, adopt, edit, details, usage, jobs, clouds, limits, members, history, link, release, delete-for-good.
 export function tileActions(facts) {
-    const { kind, can = {}, openstackUrl = null, start = null, keys = false, overleaf = null, jobs = false, clouds = null, llm = false, decide = false, releasable = false, usage = false, memberView = false } = facts || {};
+    const { kind, can = {}, openstackUrl = null, start = null, keys = false, overleaf = null, jobs = false, clouds = null, tofu = false, llm = false, decide = false, releasable = false, usage = false, memberView = false } = facts || {};
     const editOrDetails = can.change ? 'edit' : 'details';
     // What the project is for, by kind: the one thing most people come for.
     const own = kind === 'cloud' && openstackUrl ? 'openstack'
@@ -51,7 +52,8 @@ export function tileActions(facts) {
     ].filter(Boolean).map(id => ({ id, danger: false }));
     if (can.release && releasable) menu.push({ id: 'release', danger: true });
     if (can.deleteForGood) menu.push({ id: 'delete-for-good', danger: true });
-    return { primary, secondary, extra: clouds ? 'clouds' : null, open: editOrDetails, menu };
+    const cli = !!clouds && tofu;
+    return { primary, secondary, extra: clouds ? (cli ? 'cli' : 'clouds') : null, extraMenu: cli ? ['clouds', 'opentofu'] : [], open: editOrDetails, menu };
 }
 
 // tileFlag is the one chip a tile carries, only where something differs from "running as granted", the most pressing first; null otherwise. facts: status, provisioning, decide, overage (any resource over its limit), expiryTone ('red', 'orange' or 'gray'), envFailed, deleting, full (the label of a resource at USAGE_HIGH or more, else null).

@@ -21,13 +21,13 @@ import { LIMITS_TAB, listBars, rowButtons, tileActions, tileBars, tileFlag, tile
 
 // The unified project tile and what belongs to it: the list row and the "Mehr" menu. One shape for every kind: the kind, a chip only where something differs, the name (opening the project's one dialog: the edit dialog for those who may change it, the read-only one for everyone else), at most three bars, one line of facts, two buttons and the clouds.yaml where there is one, the dialog's button with an arrow to the rest ("Mehr"). The decisions are in util-tile.js.
 
-// useTileModel gathers what a tile and a row show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), clouds (whether the viewer gets a clouds.yaml for it: the tile's button opens its dialog), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
+// useTileModel gathers what a tile and a row show of one project. ctx: resources (of the page), filter (the page's kind or 'all'), perspective ('owner' or 'member'), start (where a workspace starts, relative to /workspaces), jobsHref (the project's batch jobs), clouds (whether the viewer gets a clouds.yaml for it: the tile's button opens its dialog), tofu (whether OpenTofu can be set up: the button becomes the "CLI" menu), active ({ count, href } of the viewer's own running workspaces), envBuild, managedIds, isRoot.
 export function useTileModel(node, ctx) {
     const { t } = useTranslation();
     const config = useProjectConfig();
     const { user } = useAuth();
     const { llmArea } = useAiAreasVisible();
-    const { resources = [], allResources = resources, filter = 'all', perspective = 'owner', start = null, jobsHref = null, clouds = null, active = null, envBuild = null, managedIds = null, isRoot = false } = ctx;
+    const { resources = [], allResources = resources, filter = 'all', perspective = 'owner', start = null, jobsHref = null, clouds = null, tofu = false, active = null, envBuild = null, managedIds = null, isRoot = false } = ctx;
     const me = getAuthUserEmail(user).toLowerCase();
     const memberView = perspective === 'member' || isMemberView(node);
     const can = memberView ? { details: true } : projectActions(node, { manager: perspective === 'manager', canDelete: deletesOnRequest(config?.retirement) });
@@ -46,7 +46,7 @@ export function useTileModel(node, ctx) {
     const overleaf = overleafUrl && (node.status === 'approved' || node.status === 'change_pending') && !deletionRequested(node) ? overleafUrl : null;
     const actions = tileActions({
         kind, can, openstackUrl, start, keys: kind === 'llm' && llmArea === 'member' && node.status === 'approved', overleaf,
-        jobs: !!jobsHref, clouds, llm: projectKinds(node, allResources).includes('llm'), decide: !!decideOn, releasable, usage, memberView,
+        jobs: !!jobsHref, clouds, tofu, llm: projectKinds(node, allResources).includes('llm'), decide: !!decideOn, releasable, usage, memberView,
     });
     const limit = node.limit || {};
     const inUse = measuredUse(node);
@@ -95,6 +95,7 @@ export function useTileActs(model, { onAction }) {
             case 'overleaf': window.open(overleaf, '_blank', 'noopener'); break;
             case 'jobs': navigate(`~${jobsHref}`); break;
             case 'clouds': onAction?.('clouds', node); break;
+            case 'opentofu': onAction?.('opentofu', node); break;
             case 'decide': onAction?.('decide', decideOn ? allocationNode(decideOn, node) : node); break;
             case 'edit': onAction?.('change', node); break;
             case 'limits': onAction?.('change', node, LIMITS_TAB); break;
@@ -129,8 +130,8 @@ function MenuEntries({ items, run, copied }) {
 // EXTERNAL are the actions that open another site in a new tab: they carry the external-link icon.
 const EXTERNAL = new Set(['openstack', 'overleaf']);
 
-// ActionButton is one button of a tile or a row. The button of the project's dialog ("Bearbeiten" or "Details", actions.open) carries the rest of the actions: a split button whose arrow opens them as a menu, labelled "Mehr" for screen readers. Without a menu it is a plain button. style and fullWidth size the whole. compact (the tile, where three buttons share one row): the short label where there is one ("OpenStack" for "In OpenStack öffnen"), the full one on hover.
-export function ActionButton({ id, variant = 'filled', size = 'sm', style, fullWidth = false, compact = false, menu = [], run, copied }) {
+// ActionButton is one button of a tile or a row. The button of the project's dialog ("Bearbeiten" or "Details", actions.open) carries the rest of the actions: a split button whose arrow opens them as a menu, labelled "Mehr" for screen readers. With dropdown (action ids) the whole button opens them as a menu ("CLI"). Without either it is a plain button. style and fullWidth size the whole. compact (the tile, where three buttons share one row): the short label where there is one ("OpenStack" for "In OpenStack öffnen"), the full one on hover.
+export function ActionButton({ id, variant = 'filled', size = 'sm', style, fullWidth = false, compact = false, menu = [], dropdown = [], run, copied }) {
     const { t } = useTranslation();
     const [opened, setOpened] = useState(false);
     const color = id === 'decide' ? COLOR.attention : undefined;
@@ -138,6 +139,18 @@ export function ActionButton({ id, variant = 'filled', size = 'sm', style, fullW
     const label = compact ? t(`projects.v2.short.${id}`, { defaultValue: full }) : full;
     const title = id === 'clouds' ? t(`projects.v2.hint.${id}`) : label !== full ? full : undefined;
     const icon = EXTERNAL.has(id) ? <ExternalLink size={14} /> : undefined;
+    if (dropdown.length) {
+        return (
+            <Menu opened={opened} onChange={setOpened} position="bottom-end" width={270} shadow="md" withinPortal>
+                <Menu.Target>
+                    <Button size={size} variant={variant} style={style} fullWidth={fullWidth} title={t(`projects.v2.hint.${id}`)} rightSection={<ChevronDown size={14} />} aria-haspopup="menu">{label}</Button>
+                </Menu.Target>
+                <Menu.Dropdown>
+                    <MenuEntries items={dropdown.map(d => ({ id: d, danger: false }))} run={run} copied={copied} />
+                </Menu.Dropdown>
+            </Menu>
+        );
+    }
     if (!menu.length) return <Button size={size} variant={variant} color={color} style={style} fullWidth={fullWidth} title={title} rightSection={icon} onClick={() => run(id)}>{label}</Button>;
     // The arrow is a button of its own, set off by a line: on a filled button the two would otherwise read as one.
     const divider = variant === 'filled' ? '1px solid rgba(255, 255, 255, 0.5)' : undefined;
@@ -158,10 +171,10 @@ export function ActionButton({ id, variant = 'filled', size = 'sm', style, fullW
 
 // TileButtons: the primary action (filled), the second one (outlined) and the clouds.yaml (where there is one), in one row, each as wide as its label with the short labels (compact); the button of the project's dialog carries the menu of the rest. actions defaults to the tile's; nothing to show draws nothing.
 export function TileButtons({ model, acts, actions = model.actions, size = 'sm' }) {
-    const { primary, secondary, extra = null, open, menu } = actions;
+    const { primary, secondary, extra = null, extraMenu = [], open, menu } = actions;
     if (!primary && !secondary && !extra) return null;
     const button = (id, variant) => (
-        <ActionButton key={id} id={id} variant={variant} size={size} compact menu={id === open ? menu : []} run={acts.run} copied={acts.copied} />
+        <ActionButton key={id} id={id} variant={variant} size={size} compact menu={id === open ? menu : []} dropdown={id === extra ? extraMenu : []} run={acts.run} copied={acts.copied} />
     );
     return (
         <Group gap="xs" wrap="wrap">
@@ -286,7 +299,7 @@ export function RowButtons({ actions, run, copied }) {
     return (
         <Stack gap={4}>
             {buttons.map(b => (
-                <ActionButton key={b.id} id={b.id} variant={b.variant} size="xs" fullWidth menu={b.id === actions.open ? actions.menu : []} run={run} copied={copied} />
+                <ActionButton key={b.id} id={b.id} variant={b.variant} size="xs" fullWidth menu={b.id === actions.open ? actions.menu : []} dropdown={b.id === actions.extra ? actions.extraMenu ?? [] : []} run={run} copied={copied} />
             ))}
         </Stack>
     );

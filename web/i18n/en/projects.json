@@ -1361,7 +1361,9 @@
             "link": "Copy Link",
             "release": "Delete",
             "delete-for-good": "Delete for Good",
-            "clouds": "clouds.yaml"
+            "clouds": "clouds.yaml",
+            "cli": "CLI",
+            "opentofu": "OpenTofu"
         },
         "short": {
             "openstack": "OpenStack",
@@ -1384,7 +1386,9 @@
             "link": "to share",
             "release": "ends the project, its resources go back to the budget",
             "delete-for-good": "with all data, cannot be undone",
-            "clouds": "OpenStack credentials for the command line and OpenTofu"
+            "clouds": "credentials for the openstack command line",
+            "cli": "clouds.yaml or OpenTofu for the command line",
+            "opentofu": "manage projects and DNS as code"
         },
         "flag": {
             "deleting": "being deleted",

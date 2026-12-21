@@ -27,6 +27,15 @@ describe('tileActions', () => {
         expect(tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os' }).extra).toBeNull();
     });
 
+    it('turns the clouds.yaml into the "CLI" menu of clouds.yaml and OpenTofu where OpenTofu can be set up', () => {
+        const a = tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os', clouds: true, tofu: true });
+        expect(a.extra).toBe('cli');
+        expect(a.extraMenu).toEqual(['clouds', 'opentofu']);
+        expect(tileActions({ kind: 'cloud', can: OWNER, clouds: true, tofu: false })).toMatchObject({ extra: 'clouds', extraMenu: [] });
+        // OpenTofu alone makes no button: the menu is for those who get a clouds.yaml for the project.
+        expect(tileActions({ kind: 'cloud', can: OWNER, clouds: false, tofu: true })).toMatchObject({ extra: null, extraMenu: [] });
+    });
+
     it('names the one dialog of the project: the edit dialog for those who may change it, else the read-only one', () => {
         expect(tileActions({ kind: 'cloud', can: OWNER, openstackUrl: 'https://os' }).open).toBe('edit');
         expect(tileActions({ kind: 'cloud', can: { details: true }, openstackUrl: 'https://os', memberView: true }).open).toBe('details');

@@ -26,6 +26,14 @@ describe('ActionButton', () => {
         expect(screen.getByRole('button', { name: i18n.t('projects.v2.more') })).toBeTruthy();
     });
 
+    it('opens its dropdown with the whole button ("CLI") and runs the entry picked', async () => {
+        const ran = [];
+        renderView(<ActionButton id="cli" variant="default" dropdown={['clouds', 'opentofu']} run={(id) => ran.push(id)} copied={false} />);
+        fireEvent.click(screen.getByRole('button', { name: i18n.t('projects.v2.action.cli') }));
+        fireEvent.click(await screen.findByText(i18n.t('projects.v2.action.opentofu')));
+        expect(ran).toEqual(['opentofu']);
+    });
+
     it('is a plain button without a menu', () => {
         const ran = [];
         renderView(<ActionButton id="clouds" variant="default" run={(id) => ran.push(id)} copied={false} />);

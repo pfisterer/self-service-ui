@@ -21,6 +21,8 @@ const CONFIG = `window.appconfig = ${JSON.stringify({
     llmBaseUrl: `${BASE}/mock/llm/`,
     groupsBaseUrl: `${BASE}/mock/groups`,
     cloudResourcesMcpUrl: '', dynamicZonesMcpUrl: '',
+    // The public addresses of both APIs, as prod derives them from its MCP addresses: with them the cloud tiles offer OpenTofu beside the clouds.yaml ("CLI").
+    osMgtPublicUrl: 'https://os-mgt-api.apps.dhbw.cloud', dnsPublicUrl: 'https://dyndnsapi.dhbw.cloud',
     acmeServer: 'https://certificates.dhbw.cloud',
     dummyAuth: true,
     oidc: { client_id: 'screenshots', issuer_url: '', end_session_url: '' },
