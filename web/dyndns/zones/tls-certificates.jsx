@@ -10,6 +10,19 @@ import { AlertCircle } from 'lucide-react';
 import { Trans, useTranslation } from 'react-i18next';
 
 // Compact "label + value" row for the prefilled-values panel.
+// certbotCredentials is certbot's rfc2136.ini for a zone's TSIG key. certbot-dns-rfc2136 refuses a host name as server ("A hostname is not allowed"), so it gets the raw address of the nameserver (dns_server_address), not the advertised name the other clients get.
+export function certbotCredentials(dynDnsConfig, key) {
+    return [
+        `# rfc2136.ini  (run chmod 600 rfc2136.ini to ensure only the user can read it)`,
+        `# certbot accepts only an IP address as server; this one is IPv4, so on a machine with only IPv6 use acme.sh (below) instead`,
+        `dns_rfc2136_server = ${dynDnsConfig?.dns_server_address || '<dns-server-ip>'}`,
+        `dns_rfc2136_port = ${dynDnsConfig?.dns_server_port ?? 53}`,
+        `dns_rfc2136_name = ${key?.keyname || '<keyname>'}`,
+        `dns_rfc2136_secret = ${key?.key || '<tsig-secret>'}`,
+        `dns_rfc2136_algorithm = ${(key?.algorithm || 'hmac-sha512').toUpperCase()}`,
+    ].join('\n');
+}
+
 function InfoItem({ label, value, note }) {
     return (
         <div>
@@ -145,14 +158,7 @@ export function TlsCertificates({ zone }) {
     const cliAlg = key?.algorithm || 'hmac-sha512';
 
     // certbot: credentials file (INI) + the issue command (bash), shown separately.
-    const certbotIni = [
-        `# rfc2136.ini  (run chmod 600 rfc2136.ini to ensure only the user can read it)`,
-        `dns_rfc2136_server = ${cliHost}`,
-        `dns_rfc2136_port = ${cliPort}`,
-        `dns_rfc2136_name = ${cliKeyname}`,
-        `dns_rfc2136_secret = ${cliSecret}`,
-        `dns_rfc2136_algorithm = ${cliAlg.toUpperCase()}`,
-    ].join('\n');
+    const certbotIni = certbotCredentials(dynDnsConfig, key);
 
     const certbotCmd = [
         `certbot certonly --server ${acmeServer} --dns-rfc2136 --dns-rfc2136-credentials ./rfc2136.ini -d www.${zoneName}`,
