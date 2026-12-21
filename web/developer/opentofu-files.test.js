@@ -41,7 +41,8 @@ describe('buildExampleMainTf', () => {
     it('has the provider, the projects data source and the version note', () => {
         const tf = buildExampleMainTf([{ id: 'p1', name: 'Mein Projekt' }]);
         expect(tf).toContain('required_providers');
-        expect(tf).toContain('source = "pfisterer/dhbwcloud"');
+        expect(tf).toContain('source  = "pfisterer/dhbwcloud"');
+        expect(tf).toContain('version = "~> 0.1"');
         expect(tf).toContain('data "dhbwcloud_projects"');
         expect(tf).toMatch(/OpenTofu 1\.11/);
         expect(tf).toMatch(/Terraform 1\.10/);

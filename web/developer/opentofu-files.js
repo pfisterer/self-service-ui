@@ -44,7 +44,8 @@ export function buildExampleMainTf(projects = []) {
 terraform {
   required_providers {
     dhbwcloud = {
-      source = "pfisterer/dhbwcloud"
+      source  = "pfisterer/dhbwcloud"
+      version = "~> 0.1"
     }
     openstack = {
       source  = "terraform-provider-openstack/openstack"

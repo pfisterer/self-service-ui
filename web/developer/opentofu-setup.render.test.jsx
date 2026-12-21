@@ -62,7 +62,8 @@ describe('OpenTofuSetup', () => {
         expect(text).toContain('"token": "os_mgt_GEHEIM1"');
         expect(text).toContain('"token": "dynz_token_GEHEIM2"');
         expect(text).toContain('"url": "https://dyndnsapi.staging.dhbw.cloud"');
-        expect(text).toContain('source = "pfisterer/dhbwcloud"');
+        expect(text).toContain('source  = "pfisterer/dhbwcloud"');
+        expect(text).toContain('version = "~> 0.1"');
         expect(text).toContain('Mein Projekt = p1');
     });
 
