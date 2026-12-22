@@ -657,9 +657,16 @@ export function autoApproveFacts(t, resources, budget) {
 //               requests beyond that — the server refuses it
 //
 // requestOutcome is for a NEW project under `budget`.
+// quotaEmpty reports whether a quota asks for nothing: every value 0, availabilities included, as allZero in the API.
+export function quotaEmpty(quota) {
+    return Object.values(quota || {}).every(v => !v);
+}
+
 export function requestOutcome({ budget, manages, quota, resources, myProjects }) {
     if (!budget) return null;
     if (manages) return quotaFits(budget, quota, resources) ? 'direct' : 'refused';
+    // A request for nothing at all is never auto-approved (placeAllocation in the API): it waits for a manager, or where the budget takes no requests beyond its policy it is refused ('empty').
+    if (hasAutoApprove(budget) && quotaEmpty(quota)) return beyondAutoApproveRefused(budget) ? 'empty' : 'approval';
     const headroom = autoApproveHeadroom(budget, resources, myProjects);
     if (!headroom) return 'approval';
     const fits = (resources || [])

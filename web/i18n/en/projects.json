@@ -380,6 +380,7 @@
         "belowInUse": "OpenStack keeps the existing servers running and only refuses new ones, so this does not free anything up — the project stays over its quota until the resources are actually released.",
         "requested": "Requested",
         "outcomeBlocked": "This budget grants no more than your share, and it takes no requests beyond that. Ask for less, or ask one of its managers to raise your share.",
+        "outcomeEmpty": "The request contains no resources. This budget grants resources only automatically within your share and takes no requests that someone would have to decide. Please select the resources you need.",
         "outcomeRefusedWhich": "Too much: {{list}}.",
         "overItem": "{{name}} {{asked}}, {{free}} free",
         "outcomeRefused": "More than this budget has free — creating the project will be refused. Lower the amount, or raise the budget first.",

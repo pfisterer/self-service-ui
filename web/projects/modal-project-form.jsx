@@ -67,10 +67,10 @@ function OutcomeSentence({ outcome, isChange, budget, hasPolicy, over = [] }) {
     if (!outcome) return null;
     // One whole sentence per outcome — the budget is named by the picker above,
     // so it does not have to be spliced into the sentence as well.
-    if (outcome === 'blocked') {
+    if (outcome === 'blocked' || outcome === 'empty') {
         return (
             <Text size="sm" c={COLOR.negative}>
-                {t('projects.projectForm.outcomeBlocked')}
+                {t(outcome === 'empty' ? 'projects.projectForm.outcomeEmpty' : 'projects.projectForm.outcomeBlocked')}
             </Text>
         );
     }
@@ -1031,10 +1031,12 @@ export function ProjectFormModal({ opened, onClose, onDone, onBudgetChanged, res
                 }
                 // Split over budgets: something has to be placed, and nothing left that no budget takes.
                 if (splitting && outcome === 'blocked') return setActiveTab(firstResourceTab);
+                // Nothing asked of a budget that grants only within its policy: the API refuses it.
+                if (outcome === 'empty') return setActiveTab(firstResourceTab);
                 save.mutate(values);
             }, handleInvalid)}
             submitting={save.isPending}
-            submitDisabled={outcome === 'blocked' || (splitting && (outcome === null || parts.length === 0))}
+            submitDisabled={outcome === 'blocked' || outcome === 'empty' || (splitting && (outcome === null || parts.length === 0))}
             submitError={(save.error && (save.error.stale && workspaces.available
                 // The AI service's part changed meanwhile (another manager, a member choosing a group): its draft is loaded again, the dialog's other changes stay.
                 ? <>{formatError(save.error)} <Button size="compact-xs" variant="light" onClick={async () => { save.reset(); await workspaces.reload(); }}>{t('gpu.projects.conflictReload')}</Button></>

@@ -380,6 +380,7 @@
         "belowInUse": "OpenStack lässt die vorhandenen Server weiterlaufen und lehnt nur neue ab. Dadurch wird nichts frei — das Projekt liegt über seiner Quota, bis die Ressourcen wirklich freigegeben werden.",
         "requested": "Angefragt",
         "outcomeBlocked": "Dieses Budget gewährt nicht mehr als den persönlichen Anteil und nimmt darüber hinaus keine Anfragen an. Entweder weniger anfragen oder eine verwaltende Person um einen höheren Anteil bitten.",
+        "outcomeEmpty": "Die Anfrage enthält keine Ressourcen. Dieses Budget gewährt Ressourcen nur automatisch im Rahmen des persönlichen Anteils und nimmt keine Anfragen an, über die jemand entscheiden müsste. Bitte die benötigten Ressourcen auswählen.",
         "outcomeRefusedWhich": "Zu viel: {{list}}.",
         "overItem": "{{name}} {{asked}}, frei {{free}}",
         "outcomeRefused": "Mehr, als dieses Budget frei hat — das Projekt wird nicht angelegt. Entweder die Menge verringern oder zuerst das Budget erhöhen.",

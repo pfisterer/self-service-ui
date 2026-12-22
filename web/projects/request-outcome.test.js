@@ -130,6 +130,13 @@ describe('a budget that takes no requests beyond auto-approve', () => {
         expect(change({ cpu: 1, ram: 8 })).toBe('instant');
     });
 
+    it('blocks a request for nothing at all, which a softer budget leaves to a manager', () => {
+        expect(requestOutcome({ budget: hard(individual()), quota: { cpu: 0, ram: 0 }, resources: RESOURCES, myProjects: [] })).toBe('empty');
+        expect(requestOutcome({ budget: hard(pool()), quota: {}, resources: RESOURCES, myProjects: [] })).toBe('empty');
+        expect(requestOutcome({ budget: individual(), quota: { cpu: 0 }, resources: RESOURCES, myProjects: [] })).toBe('approval');
+        expect(requestOutcome({ budget: hard(individual()), manages: true, quota: { cpu: 0 }, resources: RESOURCES, myProjects: [] })).toBe('direct');
+    });
+
     it('means nothing without auto-approve', () => {
         expect(requestOutcome({ budget: hard(budget()), quota: { cpu: 1 }, resources: RESOURCES, myProjects: [] })).toBe('approval');
     });
